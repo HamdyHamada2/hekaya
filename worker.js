@@ -1096,7 +1096,7 @@ async function route(req, env, ctx) {
       const okV = Number.isInteger(value) && value >= 1 && value <= (kind === "percent" ? 90 : 100000);
       if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(maxDiscount) || maxDiscount < 0 || maxDiscount > 1000000) return E("bad_input");
       const startsAt=startsText?Date.parse(startsText+"T00:00:00.000Z"):0;
-      if(startsText&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(startsText)||startsText&&!Number.isFinite(startsAt))return E("bad_input");
+      if(startsText&&!/^\d{4}-\d{2}-\d{2}$/.test(startsText)||startsText&&!Number.isFinite(startsAt))return E("bad_input");
       try {
         await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
           .bind(code, kind, value, minT, maxU, 0, days ? Date.now() + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, Date.now(), startsAt, maxDiscount).run();

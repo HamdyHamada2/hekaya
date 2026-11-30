@@ -72,6 +72,17 @@
   </form>
   <div id="coupons" data-permission="coupons"></div>
 
+  <h2 style="margin-top:24px" data-permission="products">مراجعة تقييمات المنتجات</h2>
+  <section class="card" data-permission="products">
+    <div class="row" style="align-items:end;flex-wrap:wrap">
+      <label style="flex:1;min-width:150px">حالة التقييم
+        <select id="reviewStatusFilter"><option value="pending">بانتظار المراجعة</option><option value="approved">منشور</option><option value="rejected">مرفوض</option><option value="">كل التقييمات</option></select>
+      </label>
+      <button class="btn o" id="reviewRefresh" type="button">تحديث التقييمات</button>
+    </div>
+    <div id="reviewQueue" class="mu">جاري تحميل التقييمات…</div>
+  </section>
+
   <h2 style="margin-top:24px" data-permission="products">كتالوج المنتجات</h2>
   <form id="pf" class="card" data-permission="products">
     <label>اسم المنتج<input id="p_n" maxlength="80" required></label>
@@ -639,6 +650,29 @@ async function loadActivity(){
   catch(e){box.textContent=msg(e.message)}
 }
 $("#activityRefresh").onclick=loadActivity;$("#activitySearch").oninput=renderActivity;
+const REVIEW_STATUS_LABELS={pending:"بانتظار المراجعة",approved:"منشور",rejected:"مرفوض"};
+async function loadReviewQueue(){
+  const box=$("#reviewQueue");box.textContent="جاري تحميل التقييمات…";
+  try{
+    const status=$("#reviewStatusFilter").value,rows=await api("/admin/reviews"+(status?"?status="+encodeURIComponent(status):""));
+    box.textContent="";
+    if(!rows.length){box.textContent="لا توجد تقييمات في الحالة المحددة.";return}
+    rows.forEach(item=>{
+      const stars="★".repeat(item.rating)+"☆".repeat(5-item.rating);
+      const card=h("div",{class:"card"},
+        h("b",{},item.product_name+" · "+stars),
+        h("div",{class:"mu"},item.customer_name+" · "+item.customer_email+" · طلب #"+item.order_id),
+        h("p",{},item.review||"تقييم بالنجوم فقط."),
+        h("div",{class:"mu"},date(item.created_at)+" · "+REVIEW_STATUS_LABELS[item.status]));
+      const actions=h("div",{class:"row"});
+      if(item.status!=="approved")actions.append(h("button",{class:"btn",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"approved"});loadReviewQueue();loadActivity()}catch(e){alert(msg(e.message))}}},"نشر التقييم"));
+      if(item.status!=="rejected")actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"rejected"});loadReviewQueue();loadActivity()}catch(e){alert(msg(e.message))}}},"رفض"));
+      if(item.status!=="pending")actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"pending"});loadReviewQueue();loadActivity()}catch(e){alert(msg(e.message))}}},"إعادته للمراجعة"));
+      card.append(actions);box.append(card);
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
+$("#reviewRefresh").onclick=loadReviewQueue;$("#reviewStatusFilter").onchange=loadReviewQueue;
 async function loadCustomers(){
   const box=$("#customers");
   try{
@@ -803,7 +837,7 @@ async function loadProds(){
   if(u.role==="admin"||u.permissions?.customers)loadCustomers();
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();
   if(u.role==="admin"||u.permissions?.coupons){loadCoupons();loadCouponTargets()}
-  if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();loadInventoryReports();}
+  if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();loadInventoryReports();loadReviewQueue();}
 })();
 </script>
 <style>

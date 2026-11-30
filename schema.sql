@@ -98,9 +98,12 @@ CREATE TABLE IF NOT EXISTS orders(
   coupon TEXT,
   discount INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
-  payment_expires_at INTEGER
+  payment_expires_at INTEGER,
+  payment_status TEXT NOT NULL DEFAULT 'pending',
+  paid_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_orders_payment_expiry ON orders(status,method,payment_expires_at);
+CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON orders(payment_status,created_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_gifts_user ON gifts(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);

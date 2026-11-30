@@ -127,7 +127,7 @@
     const sorted = order.map((h) => nav.find((x) => x[0] === h));
     top.innerHTML = '<div class="hk-in"><a class="hk-logo" href="/">' + LOGO + '<span>' + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + '</span></a>' +
       '<nav class="hk-nav" aria-label="Main">' + sorted.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + t(x[1]) + "</a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on"' : "") + ">" + t("nav_admin") + "</a>" : "") + "</nav>" +
-      '<div class="hk-head-actions"><button class="hk-theme" type="button" id="hk-theme" aria-label="' + (theme === "dark" ? "Switch to light theme" : "التبديل للوضع الليلي") + '">' + (theme === "dark" ? "☼" : "☾") + '</button>' +
+      '<div class="hk-head-actions"><button class="hk-theme" type="button" id="hk-theme" aria-label="' + (theme === "dark" ? (lang === "ar" ? "التبديل للوضع الفاتح" : "Switch to light theme") : (lang === "ar" ? "التبديل للوضع الليلي" : "Switch to dark theme")) + '">' + (theme === "dark" ? "☼" : "☾") + '</button>' +
       (localizedPage ? '<button class="hk-lang" type="button" id="hk-lang">' + t("lang_btn") + "</button>" : "") + "</div></div>";
     tabs.innerHTML = MOBILE_LINKS.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + svg(IC[x[2]]) + "<span>" + t(x[1]) + "</span></a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on" aria-current="page"' : "") + ">" + svg(IC.star) + "<span>" + t("nav_admin") + "</span></a>" : "");
     tabs.style.gridTemplateColumns = "repeat(" + (MOBILE_LINKS.length + (admin ? 1 : 0)) + ", minmax(0, 1fr))";

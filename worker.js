@@ -813,8 +813,19 @@ async function route(req, env, ctx) {
         const v = productInput(await readBody(req, 300_000));
         if (!v) return E("bad_input");
         try {
+          const id=Number(x[1]), current=await env.DB.prepare("SELECT stock_tracked,stock_quantity FROM products WHERE id=?").bind(id).first();
+          if (!current) return E("not_found",404);
+          if (current.stock_tracked && !v.stock_tracked) return E("stock_tracking_locked",409);
+          if (current.stock_tracked && v.stock_quantity!==current.stock_quantity) return E("stock_movement_required",409);
+          if (v.category_id && !(await env.DB.prepare("SELECT 1 FROM product_categories WHERE id=? AND active=1").bind(v.category_id).first())) return E("bad_input");
+          const stockQuantity=current.stock_tracked?v.stock_quantity:v.stock_quantity;
+          const now=Date.now();
           const r = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,image=?,active=?,sku=?,category_id=?,cost_price=?,compare_at_price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,featured=?,updated_at=? WHERE id=?")
-            .bind(v.name,v.description,v.price,v.image,v.active,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,Date.now(),Number(x[1])).run();
+            .bind(v.name,v.description,v.price,v.image,v.active,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,stockQuantity,v.low_stock_threshold,v.featured,now,id).run();
+          if (r.meta.changes && !current.stock_tracked && v.stock_tracked && stockQuantity>0) {
+            await env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'opening',?,0,?,'رصيد افتتاحي عند تفعيل التتبع',?)")
+              .bind(id,user.id,stockQuantity,stockQuantity,now).run();
+          }
           return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
         } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("sku_taken",409); throw e; }
       }

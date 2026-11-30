@@ -242,6 +242,32 @@ $("#cf").onsubmit=async e=>{
 };
 async function loadStats(){try{const s=await api("/admin/stats");const st=$("#stats");st.textContent="";
   [["مستخدمين",s.users],["هدايا",s.gifts],["طلبات",s.orders],["إيرادات (ج.م)",s.revenue]].forEach(([l,v])=>st.append(h("div",{},h("b",{},String(v)),l)))}catch(e){}}
+async function loadOrderReturns(orderId,items,box){
+  box.textContent="جاري تحميل المرتجعات…";
+  try{
+    const rows=await api("/admin/orders/"+orderId+"/returns");
+    box.textContent="";
+    const totals=new Map();
+    rows.forEach(r=>{const key=r.product_id+":"+(r.variant_id??"");totals.set(key,(totals.get(key)||0)+r.quantity)});
+    if(!rows.length)box.append(h("div",{class:"mu"},"لا توجد مرتجعات مسجلة لهذا الطلب."));
+    rows.forEach(r=>box.append(h("div",{class:"mu"},"مرتجع "+(r.product_name||"منتج")+" "+(r.variant_name?"· "+r.variant_name:"")+" · "+r.quantity+" قطعة · "+(r.stock_restored?"تمت إعادة المخزون":"بدون إعادة مخزون")+" · "+date(r.created_at)+(r.reason?" · "+r.reason:"")+" · "+(r.employee_name||"النظام"))));
+    items.forEach(item=>{
+      const key=item.id+":"+(item.variant_id??""),returned=totals.get(key)||0,remaining=item.qty-returned;
+      if(remaining<=0)return;
+      const qty=h("input",{type:"number",min:"1",max:String(remaining),value:"1",style:"max-width:76px"});
+      const reason=h("input",{type:"text",maxlength:"240",placeholder:"سبب المرتجع (اختياري)",style:"flex:1;min-width:130px"});
+      const btn=h("button",{class:"btn o",type:"button",onclick:async()=>{
+        const n=Number(qty.value);
+        if(!Number.isInteger(n)||n<1||n>remaining){alert("راجع كمية المرتجع المتبقية.");return}
+        if(!confirm("تسجيل مرتجع بعدد "+n+" قطعة من "+item.name+"؟"))return;
+        btn.disabled=true;
+        try{await api("/admin/orders/"+orderId+"/returns","POST",{product_id:item.id,variant_id:item.variant_id??null,quantity:n,reason:reason.value});await loadOrderReturns(orderId,items,box);loadInventory();loadInventoryReports();loadFinanceReports()}
+        catch(e){alert(msg(e.message));btn.disabled=false}
+      }},"تسجيل المرتجع");
+      box.append(h("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},h("span",{style:"flex:1;min-width:130px"},item.name+" · المتبقي "+remaining),qty,reason,btn));
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
 async function loadOrders(){
   const box=$("#orders");
   try{const os=await api("/admin/orders");box.textContent="";
@@ -264,6 +290,12 @@ async function loadOrders(){
           rc.textContent="…";try{const r=await api("/admin/orders/"+o.id+"/receipt");rc.textContent="";
             rc.append(h("div",{class:"mu"},(WN[r.wallet]||r.wallet)+(r.ref?" — عملية: "+r.ref:"")+" — "+date(r.uploaded_at)),h("img",{src:r.image,alt:"إيصال",style:"max-width:100%;border-radius:12px;margin-top:6px"}))}catch(e){rc.textContent=msg(e.message)}}},"عرض الإيصال"):h("span",{class:"err"},"لسه مرفعش إيصال")):null,
         rc,sel);
+      if(o.status==="done"){
+        const returnsBox=h("div",{class:"card",style:"margin-top:12px"});
+        returnsBox.append(h("b",{},"المرتجعات وإعادة المخزون"));
+        card.append(returnsBox);
+        loadOrderReturns(o.id,o.items,returnsBox);
+      }
       box.append(card)});
     applyOrderFilters();
   }catch(e){box.textContent=msg(e.message)}

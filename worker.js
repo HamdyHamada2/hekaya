@@ -657,6 +657,14 @@ async function route(req, env, ctx) {
   }
 
   // ---- store
+  if ((x=p.match(/^\\/api\\/products\\/(\\d+)\\/reviews$/)) && m === "GET") {
+    const productId=Number(x[1]);
+    const product=await env.DB.prepare("SELECT id FROM products WHERE id=? AND active=1").bind(productId).first();
+    if(!product)return E("not_found",404);
+    const summary=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(AVG(rating),0) AS average FROM product_reviews WHERE product_id=? AND status='approved'").bind(productId).first();
+    const rows=await env.DB.prepare("SELECT r.id,r.rating,r.review,r.created_at,u.name AS reviewer_name FROM product_reviews r JOIN users u ON u.id=r.user_id WHERE r.product_id=? AND r.status='approved' ORDER BY r.created_at DESC LIMIT 30").bind(productId).all();
+    return J({count:summary.count,average:Number(summary.average.toFixed(1)),reviews:rows.results});
+  }
   if (p === "/api/products" && m === "GET") {
     const r = await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name,(SELECT json_group_array(json_object('id',i.id,'image',i.image,'alt',i.alt)) FROM product_images i WHERE i.product_id=p.id) AS images,(SELECT json_group_array(json_object('id',v.id,'name',v.name,'sku',v.sku,'price',v.price,'stock_tracked',v.stock_tracked,'stock_quantity',v.stock_quantity,'low_stock_threshold',v.low_stock_threshold,'options',v.options)) FROM product_variants v WHERE v.product_id=p.id AND v.active=1) AS variants FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
     return J(r.results);
@@ -684,6 +692,23 @@ async function route(req, env, ctx) {
     await releaseInventory(env,orderId);
     if(current.coupon)await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
     return J({ok:true,status:"cancelled"});
+  }
+  if (p === "/api/my/reviews" && m === "GET") {
+    needUser(user);
+    const rows=await env.DB.prepare("SELECT r.id,r.product_id,r.order_id,r.rating,r.review,r.status,r.created_at,r.updated_at,p.name AS product_name,p.image AS product_image FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE r.user_id=? ORDER BY r.updated_at DESC LIMIT 200").bind(user.id).all();
+    return J(rows.results);
+  }
+  if ((x=p.match(/^\\/api\\/my\\/products\\/(\\d+)\\/reviews$/)) && m === "POST") {
+    needUser(user);
+    const productId=Number(x[1]),b=await readBody(req),rating=b.rating,review=typeof b.review==="string"?b.review.trim():null;
+    if(!Number.isSafeInteger(productId)||productId<1||!Number.isInteger(rating)||rating<1||rating>5||review===null||review.length>600)return E("bad_input");
+    const purchased=await env.DB.prepare("SELECT o.id FROM orders o WHERE o.user_id=? AND o.status='done' AND EXISTS (SELECT 1 FROM json_each(o.items) item WHERE CAST(json_extract(item.value,'$.id') AS INTEGER)=?) ORDER BY o.id DESC LIMIT 1").bind(user.id,productId).first();
+    if(!purchased)return E("review_requires_delivered_purchase",403);
+    const now=Date.now();
+    const result=await env.DB.prepare("INSERT INTO product_reviews(product_id,user_id,order_id,rating,review,status,created_at,updated_at) VALUES(?,?,?,?,?,'pending',?,?) ON CONFLICT(product_id,user_id) DO UPDATE SET order_id=excluded.order_id,rating=excluded.rating,review=excluded.review,status='pending',updated_at=excluded.updated_at")
+      .bind(productId,user.id,purchased.id,rating,review,now,now).run();
+    await auditActivity(env,user,"product.review_submitted","product",productId,{rating,review_length:review.length});
+    return J({ok:true,status:"pending",id:result.meta.last_row_id||null},201);
   }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
@@ -821,6 +846,7 @@ async function route(req, env, ctx) {
     if (adminOnlyPath) needAdmin(user);
     else {
       const permissionByPath = (p === "/api/admin/stats" || p.startsWith("/api/admin/expenses") || p.startsWith("/api/admin/finance")) ? "analytics"
+        : p.startsWith("/api/admin/reviews") ? "products"
         : p.startsWith("/api/admin/coupon-target-") ? "coupons"
         : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/movements") || p.startsWith("/api/admin/categories") || p.startsWith("/api/admin/variants")) ? "products"
         : p.startsWith("/api/admin/coupons") ? "coupons"
@@ -837,6 +863,20 @@ async function route(req, env, ctx) {
     if (p === "/api/admin/coupon-target-categories" && m === "GET") {
       const rows=await env.DB.prepare("SELECT id,name,slug FROM product_categories WHERE active=1 ORDER BY sort_order,name COLLATE NOCASE,id LIMIT 200").all();
       return J(rows.results);
+    }
+    if (p === "/api/admin/reviews" && m === "GET") {
+      const status=url.searchParams.get("status")||"";
+      if(status&&!["pending","approved","rejected"].includes(status))return E("bad_input");
+      const rows=await env.DB.prepare("SELECT r.id,r.product_id,r.user_id,r.order_id,r.rating,r.review,r.status,r.created_at,r.updated_at,p.name AS product_name,u.name AS customer_name,u.email AS customer_email FROM product_reviews r JOIN products p ON p.id=r.product_id JOIN users u ON u.id=r.user_id"+(status?" WHERE r.status=?":"")+" ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 300").bind(...(status?[status]:[])).all();
+      return J(rows.results);
+    }
+    if ((x=p.match(/^\\/api\\/admin\\/reviews\\/(\\d+)$/)) && m === "PUT") {
+      const b=await readBody(req),status=b.status,id=Number(x[1]);
+      if(!["pending","approved","rejected"].includes(status))return E("bad_input");
+      const r=await env.DB.prepare("UPDATE product_reviews SET status=?,updated_at=? WHERE id=?").bind(status,Date.now(),id).run();
+      if(!r.meta.changes)return E("not_found",404);
+      await auditActivity(env,user,"product.review_moderated","review",id,{status});
+      return J({ok:true,status});
     }
     if (p === "/api/admin/activity" && m === "GET") {
       const rows=await env.DB.prepare("SELECT a.id,a.actor_role,a.action,a.entity_type,a.entity_id,a.details,a.created_at,u.name AS actor_name,u.email AS actor_email FROM activity_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 400").all();

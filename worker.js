@@ -275,8 +275,11 @@ async function sweepExpiredInventory(env) {
   const now=Date.now();
   const expired=await env.DB.prepare("SELECT id,coupon FROM orders WHERE status='new' AND method='online' AND payment_expires_at IS NOT NULL AND payment_expires_at<=? ORDER BY id LIMIT 100").bind(now).all();
   for(const order of expired.results){
-    const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=? AND status='new' AND method='online'").bind(order.id).run();
-    if(changed.meta.changes){
+    const changed=await env.DB.batch([
+      env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=? AND status='new' AND method='online'").bind(order.id),
+      env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,'new','cancelled',NULL,'انتهاء مهلة الدفع الإلكتروني',? WHERE changes()=1").bind(order.id,now)
+    ]);
+    if(changed[0]?.meta?.changes){
       await releaseInventory(env,order.id);
       if(order.coupon) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(order.coupon).run();
     }
@@ -577,9 +580,14 @@ async function route(req, env, ctx) {
     if(!current)return E("not_found",404);
     if(current.status!=="new"||current.payment_status==="paid")return E("order_not_cancellable",409);
     const nextPayment=current.method==="online"?"failed":current.payment_status;
-    const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status=? WHERE id=? AND user_id=? AND status='new' AND payment_status!='paid'")
-      .bind(nextPayment,orderId,user.id).run();
-    if(!changed.meta.changes)return E("order_status_conflict",409);
+    const now=Date.now();
+    const changed=await env.DB.batch([
+      env.DB.prepare("UPDATE orders SET status='cancelled',payment_status=? WHERE id=? AND user_id=? AND status='new' AND payment_status!='paid'")
+        .bind(nextPayment,orderId,user.id),
+      env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,'new','cancelled',?,'إلغاء الطلب من حساب العميل',? WHERE changes()=1")
+        .bind(orderId,user.id,now)
+    ]);
+    if(!changed[0]?.meta?.changes)return E("order_status_conflict",409);
     await releaseInventory(env,orderId);
     if(current.coupon)await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
     return J({ok:true,status:"cancelled"});

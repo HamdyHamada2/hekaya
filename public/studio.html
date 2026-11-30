@@ -516,9 +516,14 @@ async function giftHTML(D,pw){
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>هدية لك</title><style>'+css+'</style></head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
 }
 g("b_a").onchange=function(){
-  var f=this.files[0];if(!f)return;
-  if(f.size>10*1024*1024){g("b_e").textContent="ملف الصوت أكبر من 10 ميجا، اختار ملف أصغر.";this.value="";AU="";return}
-  var r=new FileReader();r.onload=function(){AU=r.result;g("b_e").textContent="تم تجهيز الموسيقى ✓"};r.readAsDataURL(f);
+  var field=this,f=field.files[0];
+  if(!f){AU="";return}
+  if(f.size>10*1024*1024){g("b_e").textContent="ملف الصوت أكبر من 10 ميجا، اختار ملف أصغر.";field.value="";AU="";return}
+  if(f.type&&!/^audio\//i.test(f.type)){g("b_e").textContent="الملف المحدد مش ملف صوت مدعوم.";field.value="";AU="";return}
+  var reader=new FileReader();
+  reader.onload=function(){AU=reader.result;g("b_e").textContent="تم تجهيز الموسيقى ✓"};
+  reader.onerror=function(){AU="";g("b_e").textContent="تعذر قراءة ملف الصوت. جرّب ملفًا آخر."};
+  reader.readAsDataURL(f);
 };
 g("b_dl").onclick=async function(){
   var nm=V("b_n"),ms=g("b_m").value.trim(),x=T[bt.value],pw=V("b_p");
@@ -659,8 +664,12 @@ function inviteHTML(I){
 g("w_dl").onclick=async function(){
   var gr=V("w_g"),br=V("w_b"),d=g("w_d").value,hl=V("w_h"),mp=V("w_m"),ph=V("w_p").replace(/\D/g,"");
   if(!gr||!br||!d||!hl||!ph){g("w_e").textContent="املأ الأسماء والموعد والمكان ورقم الواتساب.";return}
-  if(mp&&mp.indexOf("https://")!==0){g("w_e").textContent="رابط الخريطة لازم يبدأ بـ https://";return}
   if(ph.charAt(0)==="0")ph="20"+ph.slice(1);
+  if(!/^\d{8,15}$/.test(ph)){g("w_e").textContent="اكتب رقم واتساب صحيحًا مع كود الدولة.";return}
+  if(mp){
+    try{var mapUrl=new URL(mp);if(mapUrl.protocol!=="https:")throw new Error("protocol")}
+    catch(e){g("w_e").textContent="رابط الخريطة لازم يكون رابط HTTPS صحيحًا.";return}
+  }
   g("w_dl").disabled=true;
   try{await saveFile("invite.html",inviteHTML({gr:gr,br:br,ts:new Date(d).getTime(),hall:hl,map:mp,phone:ph,msg:V("w_t"),photo:WP}),"w_e")}
   catch(e){g("w_e").textContent="تعذر إنشاء الدعوة."}

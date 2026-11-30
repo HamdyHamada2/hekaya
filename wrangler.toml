@@ -13,6 +13,7 @@ binding = "GIFTS"
 [[d1_databases]]
 binding = "DB"
 database_name = "hekaya-test"
+database_id = "64129d2e-54a8-4527-bda1-52add8c7198d"
 
 [vars]
 WA_PHONE = "201040682654"

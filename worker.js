@@ -940,14 +940,14 @@ async function route(req, env, ctx) {
   // Hekaya shared moments stored in the test KV namespace
   if (p === "/api/moments" && m === "POST") {
     await limit(env, "moments:" + ip(req), 8, 86400);
-    const b = await readBody(req, 30000);
+    const b = await readBody(req, 3_000_000);
     const allowed = ["story","future","album","vouchers","countdown","daily"];
     const kind = allowed.includes(b.kind) ? b.kind : "";
     const title = str(b.title, 2, 90), owner = str(b.owner, 1, 40), d = b.data;
-    if (!kind || !title || !owner || !d || typeof d !== "object" || JSON.stringify(d).length > 18000) return E("bad_input");
+    if (!kind || !title || !owner || !d || typeof d !== "object" || JSON.stringify(d).length > (kind === "album" ? 2_500_000 : 18000)) return E("bad_input");
     if (kind === "story" && (!Array.isArray(d.events) || !d.events.length || d.events.length > 30 || d.events.some(v => !str(v.date,1,30) || !str(v.text,2,300)))) return E("bad_input");
     if (kind === "future" && (!str(d.unlockAt,10,30) || !str(d.ciphertext,20,12000) || !str(d.iv,10,100) || !Number.isFinite(Date.parse(d.unlockAt)))) return E("bad_input");
-    if (kind === "album" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 12 || d.items.some(v => !str(v.caption,1,120) || !str(v.url,9,1000) || !/^https:\/\//i.test(v.url)) || (d.audioUrl && (!str(d.audioUrl,9,1000) || !/^https:\/\//i.test(d.audioUrl))))) return E("bad_input");
+    if (kind === "album" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 12 || d.items.some(v => !str(v.caption,1,120) || !str(v.url,10,250000) || !(/^https:\/\//i.test(v.url) || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.url))) || (d.audioUrl && (!str(d.audioUrl,9,1000) || !/^https:\/\//i.test(d.audioUrl))))) return E("bad_input");
     if (kind === "vouchers" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 20 || d.items.some(v => !str(v,2,160)))) return E("bad_input");
     if (kind === "countdown" && (!str(d.target,10,30) || !Number.isFinite(Date.parse(d.target)))) return E("bad_input");
     if (kind === "daily" && (!Array.isArray(d.items) || d.items.length < 2 || d.items.length > 31 || d.items.some(v => !str(v,2,500)))) return E("bad_input");

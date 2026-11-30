@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS users(
   pw_hash TEXT NOT NULL,
   pw_salt TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user',
+  permissions TEXT NOT NULL DEFAULT '{}',
+  active INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions(

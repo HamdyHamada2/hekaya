@@ -199,6 +199,7 @@
 <script src="/app.js"></script><script src="/options.js"></script>
 <script>
 const SL={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"ملغي"};
+const ORDER_TRANSITIONS={new:["paid","preparing","cancelled"],paid:["preparing","cancelled"],preparing:["shipped","cancelled"],shipped:["done","cancelled"],done:[],cancelled:[]};
 const WN={vodafone:"فودافون كاش",orange:"أورانج كاش",etisalat:"اتصالات كاش",we:"WE Pay",instapay:"انستاباي",other:"محفظة أخرى"};
 const MN={cod:"عند الاستلام",online:"أونلاين",wallet:"محفظة"};
 let editing=null,img="",editingVariant=null,variantRows=[],selectedColor=null,selectedSize=null;
@@ -274,7 +275,7 @@ async function loadOrders(){
     if(!os.length)box.textContent="مفيش طلبات.";
     os.forEach(o=>{
       const sel=h("select",{onchange:async()=>{try{await api("/admin/orders/"+o.id,"PUT",{status:sel.value});await loadOrders();loadStats()}catch(e){alert(msg(e.message))}}},
-        Object.entries(SL).map(([k,v])=>{const op=h("option",{value:k},v);if(k===o.status)op.selected=true;return op}));
+        Object.entries(SL).filter(([k])=>k===o.status||(ORDER_TRANSITIONS[o.status]||[]).includes(k)).map(([k,v])=>{const op=h("option",{value:k},v);if(k===o.status)op.selected=true;return op}));
       const rc=h("div",{});
       const card=h("div",{class:"card"});
       card.dataset.orderCard="1";card.dataset.status=o.status;

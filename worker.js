@@ -177,6 +177,8 @@ const needUser = (user) => { if (!user) throw E("unauthorized", 401); };
 function productInput(b) {
   const name = str(b.name, 2, 80);
   const description = typeof b.description === "string" && b.description.length <= 500 ? b.description.trim() : null;
+  const seo_title = b.seo_title == null ? "" : (typeof b.seo_title === "string" && b.seo_title.length <= 70 ? b.seo_title.trim() : null);
+  const seo_description = b.seo_description == null ? "" : (typeof b.seo_description === "string" && b.seo_description.length <= 160 ? b.seo_description.trim() : null);
   const price = Number.isInteger(b.price) && b.price >= 1 && b.price <= 1_000_000 ? b.price : null;
   const image = typeof b.image === "string" && (b.image === "" || (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length <= 200_000)) ? b.image : null;
   const sku = b.sku == null || b.sku === "" ? null : (typeof b.sku === "string" && /^[A-Za-z0-9_-]{2,40}$/.test(b.sku.trim()) ? b.sku.trim().toUpperCase() : false);
@@ -188,8 +190,8 @@ function productInput(b) {
   const low_stock_threshold = b.low_stock_threshold === undefined ? 5 : (Number.isInteger(b.low_stock_threshold) && b.low_stock_threshold >= 0 && b.low_stock_threshold <= 100_000 ? b.low_stock_threshold : false);
   const featured = b.featured === true || b.featured === 1 ? 1 : 0;
   const active = b.active === 0 || b.active === false ? 0 : 1;
-  if (!name || description === null || price === null || image === null || sku === false || category_id === false || cost_price === false || compare_at_price === false || stock_quantity === false || low_stock_threshold === false) return null;
-  return { name, description, price, image, active, sku, category_id, cost_price, compare_at_price, stock_tracked, stock_quantity, low_stock_threshold, featured };
+  if (!name || description === null || seo_title === null || seo_description === null || price === null || image === null || sku === false || category_id === false || cost_price === false || compare_at_price === false || stock_quantity === false || low_stock_threshold === false) return null;
+  return { name, description, seo_title, seo_description, price, image, active, sku, category_id, cost_price, compare_at_price, stock_tracked, stock_quantity, low_stock_threshold, featured };
 }
 
 
@@ -1222,8 +1224,8 @@ async function route(req, env, ctx) {
       try {
         if (v.category_id && !(await env.DB.prepare("SELECT 1 FROM product_categories WHERE id=? AND active=1").bind(v.category_id).first())) return E("bad_input");
         const now=Date.now();
-        const r = await env.DB.prepare("INSERT INTO products(name,description,price,image,active,created_at,sku,category_id,cost_price,compare_at_price,stock_tracked,stock_quantity,low_stock_threshold,featured,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-          .bind(v.name,v.description,v.price,v.image,v.active,now,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,now).run();
+        const r = await env.DB.prepare("INSERT INTO products(name,description,price,image,active,created_at,sku,category_id,cost_price,compare_at_price,stock_tracked,stock_quantity,low_stock_threshold,featured,seo_title,seo_description,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(v.name,v.description,v.price,v.image,v.active,now,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,v.seo_title,v.seo_description,now).run();
         if (v.stock_tracked && v.stock_quantity>0) await env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'opening',?,0,?,'رصيد افتتاحي عند إنشاء المنتج',?)")
           .bind(r.meta.last_row_id,user.id,v.stock_quantity,v.stock_quantity,now).run();
         await auditActivity(env,user,"product.created","product",r.meta.last_row_id,{name:v.name,price:v.price,sku:v.sku});
@@ -1243,8 +1245,8 @@ async function route(req, env, ctx) {
           if (v.category_id && !(await env.DB.prepare("SELECT 1 FROM product_categories WHERE id=? AND active=1").bind(v.category_id).first())) return E("bad_input");
           const stockQuantity=current.stock_tracked?v.stock_quantity:v.stock_quantity;
           const now=Date.now();
-          const r = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,image=?,active=?,sku=?,category_id=?,cost_price=?,compare_at_price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,featured=?,updated_at=? WHERE id=?")
-            .bind(v.name,v.description,v.price,v.image,v.active,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,stockQuantity,v.low_stock_threshold,v.featured,now,id).run();
+          const r = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,image=?,active=?,sku=?,category_id=?,cost_price=?,compare_at_price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,featured=?,seo_title=?,seo_description=?,updated_at=? WHERE id=?")
+            .bind(v.name,v.description,v.price,v.image,v.active,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,stockQuantity,v.low_stock_threshold,v.featured,v.seo_title,v.seo_description,now,id).run();
           if (r.meta.changes && !current.stock_tracked && v.stock_tracked && stockQuantity>0) {
             await env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'opening',?,0,?,'رصيد افتتاحي عند تفعيل التتبع',?)")
               .bind(id,user.id,stockQuantity,stockQuantity,now).run();

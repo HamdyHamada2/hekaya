@@ -921,7 +921,7 @@ g("ph_download").onclick=function(){
  if(!messageNow){g("ph_status").textContent="اكتب الرسالة الأول.";return}
  try{
   var blob=new Blob([g("ph_title").textContent+"\n\n"+messageNow],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="hekaya-message.txt";a.click();setTimeout(function(){URL.revokeObjectURL(url)},120000);
+  a.href=url;a.download="hekaya-message.txt";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},120000);
   g("ph_status").textContent="تم تجهيز ملف الرسالة للتنزيل.";
  }catch(e){g("ph_status").textContent="تعذر تجهيز الملف للتنزيل."}
 };

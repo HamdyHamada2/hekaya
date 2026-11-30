@@ -796,8 +796,9 @@ async function route(req, env, ctx) {
     }
     if (p === "/api/admin/inventory" && m === "GET") {
       const r=await env.DB.prepare("SELECT id,name,sku,stock_quantity,low_stock_threshold,active,CASE WHEN stock_quantity=0 THEN 'out' WHEN stock_quantity<=low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM products WHERE stock_tracked=1 ORDER BY CASE WHEN stock_quantity=0 THEN 0 WHEN stock_quantity<=low_stock_threshold THEN 1 ELSE 2 END,stock_quantity,id DESC LIMIT 500").all();
-      const summary=await env.DB.prepare("SELECT COUNT(*) tracked,SUM(CASE WHEN stock_quantity=0 THEN 1 ELSE 0 END) out_of_stock,SUM(CASE WHEN stock_quantity>0 AND stock_quantity<=low_stock_threshold THEN 1 ELSE 0 END) low_stock FROM products WHERE stock_tracked=1 AND active=1").first();
-      return J({products:r.results,summary});
+      const variants=await env.DB.prepare("SELECT v.id,v.product_id,p.name AS product_name,v.name AS variant_name,v.sku,v.stock_quantity,v.low_stock_threshold,v.active,CASE WHEN v.stock_quantity=0 THEN 'out' WHEN v.stock_quantity<=v.low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.stock_tracked=1 AND v.active=1 ORDER BY CASE WHEN v.stock_quantity=0 THEN 0 WHEN v.stock_quantity<=v.low_stock_threshold THEN 1 ELSE 2 END,v.stock_quantity LIMIT 500").all();
+      const summary=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM products WHERE stock_tracked=1 AND active=1)+(SELECT COUNT(*) FROM product_variants WHERE stock_tracked=1 AND active=1) tracked,(SELECT COUNT(*) FROM products WHERE stock_tracked=1 AND active=1 AND stock_quantity=0)+(SELECT COUNT(*) FROM product_variants WHERE stock_tracked=1 AND active=1 AND stock_quantity=0) out_of_stock,(SELECT COUNT(*) FROM products WHERE stock_tracked=1 AND active=1 AND stock_quantity>0 AND stock_quantity<=low_stock_threshold)+(SELECT COUNT(*) FROM product_variants WHERE stock_tracked=1 AND active=1 AND stock_quantity>0 AND stock_quantity<=low_stock_threshold) low_stock").first();
+      return J({products:r.results,variants:variants.results,summary});
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/variants$/))) {
       const productId=Number(x[1]),parent=await env.DB.prepare("SELECT id,stock_tracked FROM products WHERE id=?").bind(productId).first();

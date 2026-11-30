@@ -427,7 +427,7 @@ $("#financeExport").onclick=()=>{
   if(!financeReportCache){alert("حمّل الملخص أولًا.");return}
   const r=financeReportCache,rows=[["المؤشر","القيمة"],["من تاريخ",r.from||"كل الفترات"],["إلى تاريخ",r.to||"كل الفترات"],["الإيرادات المحصلة",r.revenue],["تكلفة البضاعة المعروفة",r.cost_of_goods],["إجمالي المصروفات",r.expenses],["مجمل الربح المعروف",r.gross_profit_known],["صافي الربح التقديري",r.net_profit_known],["الطلبات المدفوعة",r.paid_orders],["وحدات مباعة بلا تكلفة مسجلة",r.uncosted_sale_units]];
   const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
-  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="hekaya-finance-report.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
 let inventoryReportCache=null;

@@ -93,6 +93,14 @@ const MAX_E = 20_000_000;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const STATUSES = ["new", "paid", "preparing", "shipped", "done", "cancelled"];
+const ALLOWED_STATUS_TRANSITIONS = {
+  new: ["paid", "preparing", "cancelled"],
+  paid: ["preparing", "cancelled"],
+  preparing: ["shipped", "cancelled"],
+  shipped: ["done", "cancelled"],
+  done: [],
+  cancelled: [],
+};
 
 const J = (o, s = 200, h = {}) =>
   new Response(JSON.stringify(o), {
@@ -633,8 +641,16 @@ async function route(req, env, ctx) {
       const b = await readBody(req);
       if (!STATUSES.includes(b.status)) return E("bad_status");
       const orderId = Number(x[1]);
-      const r = await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(b.status, orderId).run();
-      if (!r.meta.changes) return E("not_found", 404);
+      const current = await env.DB.prepare("SELECT status,user_id FROM orders WHERE id=?").bind(orderId).first();
+      if (!current) return E("not_found", 404);
+      // Allow a repeated status request so a failed referral-reward attempt
+      // can be retried, but reject backwards/terminal-state transitions.
+      if (b.status !== current.status) {
+        if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
+        const changed = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?")
+          .bind(b.status, orderId, current.status).run();
+        if (!changed.meta.changes) return E("order_status_conflict", 409);
+      }
       if (b.status === "done") {
         const referral = await env.DB.prepare("SELECT referrer_user_id,rewarded_at FROM referrals WHERE referred_user_id=?").bind(
           (await env.DB.prepare("SELECT user_id FROM orders WHERE id=?").bind(orderId).first())?.user_id

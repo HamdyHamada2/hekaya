@@ -828,15 +828,17 @@ async function route(req, env, ctx) {
       if(m==="PUT"){
         const b=await readBody(req),name=str(b.name,1,80),sku=b.sku==null||b.sku===""?null:(typeof b.sku==="string"&&/^[A-Za-z0-9_-]{2,40}$/.test(b.sku.trim())?b.sku.trim().toUpperCase():false);
         const price=b.price==null||b.price===""?null:(Number.isInteger(b.price)&&b.price>=1&&b.price<=1000000?b.price:false);
-        const current=await env.DB.prepare("SELECT stock_tracked,stock_quantity FROM product_variants WHERE id=?").bind(variantId).first();
+        const current=await env.DB.prepare("SELECT v.stock_tracked,v.stock_quantity,v.product_id,p.stock_tracked AS product_stock_tracked FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.id=?").bind(variantId).first();
         if(!current)return E("not_found",404);
         const tracked=b.stock_tracked===true||b.stock_tracked===1?1:0,quantity=Number.isInteger(b.stock_quantity)&&b.stock_quantity>=0?b.stock_quantity:0;
-        if(!name||sku===false||price===false||(current.stock_tracked&&!tracked))return E("bad_input");
+        if(!name||sku===false||price===false||(current.stock_tracked&&!tracked)||(tracked&&current.product_stock_tracked))return E("bad_input",409);
         if(current.stock_tracked&&quantity!==current.stock_quantity)return E("stock_movement_required",409);
         const options=b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?JSON.stringify(b.options):"{}";
         try{
-          const r=await env.DB.prepare("UPDATE product_variants SET name=?,sku=?,options=?,price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,active=?,updated_at=? WHERE id=?")
-            .bind(name,sku,options,price,tracked,current.stock_tracked?current.stock_quantity:quantity,Number.isInteger(b.low_stock_threshold)?b.low_stock_threshold:5,b.active===false?0:1,Date.now(),variantId).run();
+          const now=Date.now(),r=await env.DB.prepare("UPDATE product_variants SET name=?,sku=?,options=?,price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,active=?,updated_at=? WHERE id=?")
+            .bind(name,sku,options,price,tracked,current.stock_tracked?current.stock_quantity:quantity,Number.isInteger(b.low_stock_threshold)?b.low_stock_threshold:5,b.active===false?0:1,now,variantId).run();
+          if(r.meta.changes&&!current.stock_tracked&&tracked&&quantity>0)await env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?,'opening',?,0,?,'رصيد افتتاحي للمتغير',?)")
+            .bind(current.product_id,variantId,user.id,quantity,quantity,now).run();
           return r.meta.changes?J({ok:true}):E("not_found",404);
         }catch(e){if(/UNIQUE/i.test(String(e.message||e)))return E("sku_taken",409);throw e}
       }
@@ -860,7 +862,7 @@ async function route(req, env, ctx) {
       return r[0]?.meta?.changes?J({ok:true,stock_quantity:next}):E("stock_conflict",409);
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/movements$/)) && m === "GET") {
-      const r=await env.DB.prepare("SELECT m.id,m.movement_type,m.quantity,m.before_quantity,m.after_quantity,m.note,m.created_at,m.order_id,u.name AS employee_name FROM inventory_movements m LEFT JOIN users u ON u.id=m.employee_id WHERE m.product_id=? ORDER BY m.id DESC LIMIT 100").bind(Number(x[1])).all();
+      const r=await env.DB.prepare("SELECT m.id,m.variant_id,m.movement_type,m.quantity,m.before_quantity,m.after_quantity,m.note,m.created_at,m.order_id,u.name AS employee_name FROM inventory_movements m LEFT JOIN users u ON u.id=m.employee_id WHERE m.product_id=? ORDER BY m.id DESC LIMIT 100").bind(Number(x[1])).all();
       return J(r.results);
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/images$/))) {

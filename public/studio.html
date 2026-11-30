@@ -839,6 +839,63 @@ function localLetter(nm,oc,tn,dy,dt){
 }
 var _ll=localLetter;
 localLetter=function(nm){var r=_ll.apply(this,arguments);r.letter=r.letter.split("\\n").join("\n");r.passwords[0]="حب"+nm.replace(/\s+/g,"");return r};
+// ===== Hekaya message library =====
+var MESSAGE_BANK={
+love:["وجودك في حياتي خلّى للحاجات الصغيرة معنى كبير.","معاك عرفت إن الطمأنينة ممكن تبقى شخص مش مكان.","كل مرة بتضحك فيها بحس إن الدنيا لسه بخير.","مش محتاج مناسبة عشان أقولك إنك غالي عندي."],
+birthday:["كل سنة وإنت أقرب لأحلامك وأبعد عن أي حاجة تضايق قلبك.","أتمنى سنتك الجديدة تبقى مليانة لحظات تستاهل تتحكي.","النهارده يوم ميلاد شخص وجوده بيخلّي الدنيا ألطف.","يا رب تفضل ضحكتك منورة أيامك وأيام اللي بيحبوك."],
+anniversary:["كل سنة وإحنا بنختار بعض من جديد، مهما اتغيرت الأيام.","الذكريات اللي بنيناها سوا أغلى من أي هدية.","مشوارنا علّمني إن أجمل حاجة هي إننا نكبر ونتغير وإيدينا في إيد بعض.","لسه عندي معاك حكايات كتير نفسي نعيشها."],
+wedding:["ربنا يجعل بيتكم مليان مودة ورحمة وضحك وراحة بال.","النهارده بداية فصل جديد، وأجمل فصوله إنكم مع بعض.","أتمنى كل يوم في حياتكم يبقى سبب جديد للامتنان.","ألف مبروك، وربنا يكتب لكم أيامًا أحنّ من كل التوقعات."],
+sorry:["أنا آسف على اللي ضايقك، ومش عايز أعدّي زعلك كأنه مش مهم.","كان المفروض أسمعك وأفهمك أكتر، ودي حاجة هحاول أصلحها بالفعل.","مش بطلب منك تنسى بسرعة، بس أتمنى تديني فرصة أثبتلك إني اتعلمت.","العلاقة الغالية تستاهل صراحة واعتذار وتغيير حقيقي."],
+mother:["مهما كبرت، هيفضل دعاؤك وحنانك أمان لقلبي.","كل حاجة حلوة فيّ وراها لمسة منك وتعبك معايا.","شكرًا على حبك اللي عمره ما استنى مقابل.","ربنا يديكي الصحة وراحة البال زي ما اديتينا عمر من الحنان."],
+father:["شكرًا لأنك كنت سند حتى في الأوقات اللي ماعرفتش أطلب فيها المساعدة.","اتعلمت منك إن المسؤولية أفعال قبل ما تكون كلام.","تعبك ومواقفك محفورة جوايا، وربنا يقدرني أرد جزء من فضلك.","ربنا يديك الصحة وراحة البال ويخلّيني دايمًا سبب فخر ليك."],
+grad:["النهارده نتيجة تعب طويل، وبداية حلم أكبر.","فخور بكل خطوة مشيتَها حتى في الأيام الصعبة.","الشهادة دي مش نهاية الطريق؛ دي أول صفحة في حكايات نجاح كتير.","تعبك ما راحش، واللي جاي بإذن الله أجمل."],
+friend:["في ناس وجودها مكسب، وإنت من الناس اللي وجودها بيهوّن كتير.","شكرًا على الضحك والسند والذكريات اللي مبتتكررش.","الصداقة الحقيقية مش بعدد السنين، بالمواقف اللي بتفضل في القلب.","أتمنى تفضل أيامك خفيفة وقلبك مطمّن."],
+thanks:["يمكن كلمة شكر متكفيش، بس لازم تعرف إن موقفك فرق معايا.","ممتن لوقتك واهتمامك ووجودك وقت ما احتجتك.","الجميل اللي عملته مش منسي، وربنا يردّهولك أضعاف.","شكرًا لأنك كنت سبب في يوم أحسن."],
+support:["عارف إن الطريق مش سهل، بس كل خطوة بتقربك من اللي تستحقه.","خد وقتك، وافتكر إن التقدم الصغير برضه تقدم.","أنا مؤمن بقدرتك، وموجود لو احتجت حد يسمعك أو يساعدك.","مش لازم تكون قوي طول الوقت؛ المهم متستسلمش لنفسك."],
+eid:["كل عيد وإنت بخير وراحة بال، والفرحة قريبة من قلبك.","يا رب أيامك كلها أعياد وخير وبركة.","العيد بيحلى بالناس اللي وجودهم نعمة، وإنت منهم.","أتمنى لك عيد مليان لمّة حلوة وذكريات أجمل."],
+baby:["ألف مبروك أجمل وصول، ربنا يجعله من مواليد السعادة.","يا رب يكبر وسط الحب والصحة والضحكات.","بيتكم ابتدى حكاية جديدة، ربنا يملأها بركة وفرح.","ربنا يحفظ الصغير ويجعله قرة عين ليكم."]
+};
+var messageNow="";
+function buildMessage(){
+ var kind=g("ph_kind").value,tone=g("ph_tone").value,name=g("ph_name").value.trim(),memory=g("ph_memory").value.trim(),length=g("ph_length").value,sign=g("ph_sign").value.trim();
+ var who=name||"يا أغلى الناس",bank=MESSAGE_BANK[kind]||MESSAGE_BANK.love,first=pick(bank);
+ var intros={
+ warm:["حبيت أكتبلك كام كلمة من قلبي يا "+who+"،","يا "+who+"، في كلام حلو لازم يتقال:","إلى "+who+"،"],
+ romantic:["يا "+who+"، إنت حكاية قلبي الحلوة.","إلى "+who+"، وجودك بيخلّي الكلام قليل قدام الإحساس.","يا "+who+"، في حاجات القلب بيعرفها من غير شرح."],
+ funny:["يا "+who+"، استعد لجرعة مشاعر غير مسؤولة!","يا "+who+"، متاخدش الكلام ده على قلبك... خده كله!","تنبيه مهم يا "+who+": الرسالة دي مليانة تقدير ومحبة."],
+ poetic:["يا "+who+"، بعض الأشخاص قصيدة من غير ورق.","إلى "+who+"، وفي القلب كلام يشبه النور.","يا "+who+"، لو للمحبة صوت فاسمك أول نغماته."],
+ formal:["إلى "+who+"، أبعث إليك أصدق الأمنيات وأطيب المشاعر.","عزيزي "+who+"، يسعدني أن أشاركك هذه الكلمات.","إلى "+who+"، خالص التقدير والمحبة."]
+ };
+ var endings={warm:"ربنا يديم عليك الخير والفرح، وتفضل دايمًا غالي.",romantic:"وأتمنى نفضل نكتب سوا فصول أحلى من كل اللي فات.",funny:"وخليك فاكر إنك غالي... حتى لو بتتأخر في الرد!",poetic:"ولتبقَ أيامك ضوءًا، وقلبك مطمئنًا، وحكايتك جميلة.",formal:"مع خالص المحبة والتقدير، وأطيب الأمنيات لك دائمًا."};
+ var middle=first;
+ if(length==="medium")middle+="\n\n"+bank[(bank.indexOf(first)+1)%bank.length];
+ if(length==="long")middle+="\n\n"+bank[(bank.indexOf(first)+1)%bank.length]+" "+bank[(bank.indexOf(first)+2)%bank.length];
+ var text=intros[tone][Math.floor(Math.random()*intros[tone].length)]+"\n\n"+middle;
+ if(memory)text+="\n\nومن أجمل الحاجات اللي مش بنساها: "+memory+".";
+ text+="\n\n"+endings[tone];
+ if(sign)text+="\n\n"+sign;
+ messageNow=text;
+ g("ph_title").textContent="رسالة إلى "+who+" ♥";
+ g("ph_text").textContent=text;
+ g("ph_status").textContent="تقدر تعدّل الرسالة أو تنسخها أو تضيفها لهديتك.";
+}
+g("ph_generate").onclick=buildMessage;
+g("ph_another").onclick=buildMessage;
+g("ph_copy").onclick=async function(){
+ if(!messageNow){g("ph_status").textContent="اكتب الرسالة الأول.";return}
+ try{await navigator.clipboard.writeText(messageNow);g("ph_status").textContent="تم نسخ الرسالة ✓"}
+ catch(e){var ta=document.createElement("textarea");ta.value=messageNow;document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(x){}ta.remove();g("ph_status").textContent=ok?"تم نسخ الرسالة ✓":"حدد النص وانسخه يدويًا."}
+};
+g("ph_whatsapp").onclick=function(){if(!messageNow){g("ph_status").textContent="اكتب الرسالة الأول.";return}window.open("https://wa.me/?text="+encodeURIComponent(messageNow),"_blank","noopener")};
+g("ph_use").onclick=function(){
+ if(!messageNow){g("ph_status").textContent="اكتب الرسالة الأول.";return}
+ if(g("b_m"))g("b_m").value=messageNow;
+ if(g("ph_name").value.trim()&&g("b_n"))g("b_n").value=g("ph_name").value.trim();
+ if(typeof prev==="function")prev();
+ g("build").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+ g("ph_status").textContent="اتنقلت الرسالة لصانع الهدية. كمّل إضافة الصورة والصوت وكلمة السر.";
+};
+
 // ===== gift link (needs the server) =====
 g("b_lk").onclick=async function(){
   var nm=V("b_n"),ms=g("b_m").value.trim(),x=T[bt.value],pw=V("b_p"),ud=g("b_u").value;

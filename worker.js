@@ -657,7 +657,7 @@ async function route(req, env, ctx) {
   }
 
   // ---- store
-  if ((x=p.match(/^\\/api\\/products\\/(\\d+)\\/reviews$/)) && m === "GET") {
+  if ((x=p.match(/^\/api\/products\/(\d+)\/reviews$/)) && m === "GET") {
     const productId=Number(x[1]);
     const product=await env.DB.prepare("SELECT id FROM products WHERE id=? AND active=1").bind(productId).first();
     if(!product)return E("not_found",404);
@@ -698,7 +698,7 @@ async function route(req, env, ctx) {
     const rows=await env.DB.prepare("SELECT r.id,r.product_id,r.order_id,r.rating,r.review,r.status,r.created_at,r.updated_at,p.name AS product_name,p.image AS product_image FROM product_reviews r JOIN products p ON p.id=r.product_id WHERE r.user_id=? ORDER BY r.updated_at DESC LIMIT 200").bind(user.id).all();
     return J(rows.results);
   }
-  if ((x=p.match(/^\\/api\\/my\\/products\\/(\\d+)\\/reviews$/)) && m === "POST") {
+  if ((x=p.match(/^\/api\/my\/products\/(\d+)\/reviews$/)) && m === "POST") {
     needUser(user);
     const productId=Number(x[1]),b=await readBody(req),rating=b.rating,review=typeof b.review==="string"?b.review.trim():null;
     if(!Number.isSafeInteger(productId)||productId<1||!Number.isInteger(rating)||rating<1||rating>5||review===null||review.length>600)return E("bad_input");
@@ -870,7 +870,7 @@ async function route(req, env, ctx) {
       const rows=await env.DB.prepare("SELECT r.id,r.product_id,r.user_id,r.order_id,r.rating,r.review,r.status,r.created_at,r.updated_at,p.name AS product_name,u.name AS customer_name,u.email AS customer_email FROM product_reviews r JOIN products p ON p.id=r.product_id JOIN users u ON u.id=r.user_id"+(status?" WHERE r.status=?":"")+" ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 300").bind(...(status?[status]:[])).all();
       return J(rows.results);
     }
-    if ((x=p.match(/^\\/api\\/admin\\/reviews\\/(\\d+)$/)) && m === "PUT") {
+    if ((x=p.match(/^\/api\/admin\/reviews\/(\d+)$/)) && m === "PUT") {
       const b=await readBody(req),status=b.status,id=Number(x[1]);
       if(!["pending","approved","rejected"].includes(status))return E("bad_input");
       const r=await env.DB.prepare("UPDATE product_reviews SET status=?,updated_at=? WHERE id=?").bind(status,Date.now(),id).run();

@@ -674,21 +674,27 @@ async function createOrder(req, env, user) {
   if (method === "wallet") return E("wallet_unavailable");
   const { lines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal);
+  const total = subtotal - cp.discount;
+  const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()];
+  let r;
   if (cp.code) {
     const now = Date.now();
-    const use = await env.DB.prepare(
-      "UPDATE coupons SET used=used+1 WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) AND (owner IS NULL OR owner=?)"
-    ).bind(cp.code, now, user ? user.id : -1).run();
-    if (!use.meta.changes) return E("coupon_used");
-  }
-  const total = subtotal - cp.discount;
-  let r;
-  try {
+    // Reserve the coupon and insert the order in one D1 batch. The final
+    // first-order check is part of the conditional UPDATE, not the earlier
+    // advisory validation in priceWithCoupon().
+    const results = await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE coupons SET used=used+1 WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) AND (owner IS NULL OR owner=?) AND (first_order_only=0 OR (? IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders WHERE user_id=? AND status!='cancelled')))"
+      ).bind(cp.code, now, user ? user.id : -1, user ? user.id : null, user ? user.id : null),
+      env.DB.prepare(
+        "INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
+      ).bind(...orderValues)
+    ]);
+    if (!results[1]?.meta?.changes) return E("coupon_unavailable", 409);
+    r = results[1];
+  } else {
     r = await env.DB.prepare("INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-      .bind(user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()).run();
-  } catch (e) {
-    if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
-    throw e;
+      .bind(...orderValues).run();
   }
   const id = r.meta.last_row_id;
   const base = { order_id: id, subtotal, discount: cp.discount, total };

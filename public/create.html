@@ -365,15 +365,46 @@ HK.add({
   $("#sug").onclick = function () { var l = PH[HK.lang][st.o] || PH[HK.lang].other; sc[st.o] = ((sc[st.o] === undefined ? -1 : sc[st.o]) + 1) % l.length; $("#f_msg").value = l[sc[st.o]]; };
 
   function compress(f, cb, bad) {
-    var im = new Image(), u = URL.createObjectURL(f);
-    im.onload = function () { var s = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); cb(c.toDataURL("image/jpeg", 0.8)); };
-    im.onerror = bad; im.src = u;
+    var fail = typeof bad === "function" ? bad : function () {};
+    if (!f || (f.type && !/^image\//i.test(f.type))) { var typeErr = new Error("bad_image"); typeErr.code = "bad_image"; fail(typeErr); return; }
+    if (f.size > 15 * 1024 * 1024) { var sizeErr = new Error("too_large"); sizeErr.code = "too_large"; fail(sizeErr); return; }
+    var im = new Image(), u;
+    try { u = URL.createObjectURL(f); } catch (e) { fail(e); return; }
+    var released = false;
+    function release() { if (!released) { released = true; URL.revokeObjectURL(u); } }
+    im.onload = function () {
+      try {
+        if (!im.naturalWidth || !im.naturalHeight || im.naturalWidth > 10000 || im.naturalHeight > 10000) throw new Error("bad_dimensions");
+        var scale = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(im.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(im.naturalHeight * scale));
+        var ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("canvas_unavailable");
+        ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+        var data = canvas.toDataURL("image/jpeg", 0.8);
+        release(); cb(data);
+      } catch (e) { release(); fail(e); }
+    };
+    im.onerror = function () { release(); var e = new Error("bad_image"); e.code = "bad_image"; fail(e); };
+    im.src = u;
   }
-  $("#f_photo").onchange = function () { var f = this.files[0]; if (!f) { st.photo = ""; return; } compress(f, function (d) { st.photo = d; }, function () { st.photo = ""; $("#err").textContent = t("c_e_file"); }); };
+  $("#f_photo").onchange = function () {
+    var field = this, f = field.files[0];
+    if (!f) { st.photo = ""; return; }
+    compress(f, function (d) { st.photo = d; $("#err").textContent = ""; }, function (e) {
+      st.photo = ""; field.value = "";
+      $("#err").textContent = e && e.code === "too_large" ? t("c_e_big") : t("c_e_file");
+    });
+  };
   $("#f_music").onchange = function () {
-    var f = this.files[0]; if (!f) { st.music = ""; return; }
-    if (f.size > 10 * 1024 * 1024) { this.value = ""; st.music = ""; $("#err").textContent = t("c_e_big"); return; }
-    var r = new FileReader(); r.onload = function () { st.music = r.result; }; r.readAsDataURL(f);
+    var field = this, f = field.files[0]; if (!f) { st.music = ""; return; }
+    if (f.size > 10 * 1024 * 1024) { field.value = ""; st.music = ""; $("#err").textContent = t("c_e_big"); return; }
+    if (f.type && !/^audio\//i.test(f.type)) { field.value = ""; st.music = ""; $("#err").textContent = t("c_e_file"); return; }
+    var r = new FileReader();
+    r.onload = function () { st.music = r.result; $("#err").textContent = ""; };
+    r.onerror = function () { st.music = ""; $("#err").textContent = t("c_e_file"); };
+    r.readAsDataURL(f);
   };
   $("#rec").onclick = async function () {
     if (mr && mr.state === "recording") { mr.stop(); return; }

@@ -246,7 +246,7 @@
   };
   let selectedAddressId=null;
   const useSavedAddress=addr=>{
-    if(!addr){selectedAddressId=null;$("#c_name").value="";$("#c_phone").value="";$("#c_addr").value="";return}
+    if(!addr){selectedAddressId=null;return}
     selectedAddressId=addr.id;$("#c_name").value=addr.recipient_name;$("#c_phone").value=addr.phone;
     $("#c_addr").value=[addr.governorate,addr.city,addr.area,addr.street,addr.building,addr.floor,addr.apartment,addr.notes].filter(Boolean).join("، ");
   };

@@ -19,7 +19,7 @@ async function api(path, method = "GET", body) {
 const ERR = {
   bad_credentials: "الإيميل أو كلمة السر غلط", bad_current_password: "كلمة السر الحالية غير صحيحة", wallet_unavailable: "الدفع بالمحفظة غير متاح حاليًا", email_taken: "الإيميل ده مسجل قبل كده",
   weak_password: "كلمة السر لازم تكون 8 حروف على الأقل", bad_input: "راجع البيانات المكتوبة",
-  rate_limited: "محاولات كتير، جرّب بعد شوية", bad_items: "فيه منتج في السلة مش متاح، حدّث الصفحة",
+  rate_limited: "محاولات كتير، جرّب بعد شوية", address_limit: "وصلت للحد الأقصى للعناوين المحفوظة (20 عنوانًا).", bad_items: "فيه منتج في السلة مش متاح، حدّث الصفحة",
   online_unavailable: "الدفع الأونلاين مش متاح دلوقتي", payment_failed: "تعذر بدء الدفع، جرّب تاني أو اختار الدفع عند الاستلام",
   unauthorized: "لازم تسجّل دخول الأول", forbidden: "مش مسموح لك بالعملية دي", not_configured: "السيرفر لسه مش متظبط",
   too_large: "الحجم كبير جدًا",

@@ -105,7 +105,7 @@
   }catch(e){}
   async function loadMyOrders(){
     try{
-      const orders=await api("/my/orders"),box=$("#myOrders");box.textContent="";
+      const response=await api("/my/orders"),orders=response.orders||[],box=$("#myOrders");box.textContent="";
       if(!orders.length){box.textContent="لسه معندكش طلبات مرتبطة بالحساب.";return}
       const labels={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"ملغي"};
       const steps=["new","paid","preparing","shipped","done"];

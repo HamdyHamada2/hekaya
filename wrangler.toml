@@ -6,22 +6,22 @@ compatibility_date = "2025-01-01"
 directory = "./public"
 binding = "ASSETS"
 
-# بدون id: كلودفلير بتنشئهم تلقائيًا أول نشر (wrangler 4.45+)
+# موارد اختبار فقط. Wrangler 4.45+ يدعم الإنشاء التلقائي بدون IDs.
 [[kv_namespaces]]
 binding = "GIFTS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "hekaya"
+database_name = "hekaya-test"
 
 [vars]
 WA_PHONE = "201040682654"
 PAYMOB_INTEGRATION_ID = ""
 PAYMOB_IFRAME_ID = ""
-# الإيميل (Resend): ضع عنوان المرسل بعد توثيق الدومين، مثال: حكاية حب <hello@yourdomain.com>
+# الإيميل (Resend): ضع عنوان المرسل بعد توثيق الدومين
 MAIL_FROM = ""
-# رابط موقعك النهائي بدون / في الآخر، مثال: https://yourdomain.com
+# رابط موقع الاختبار بدون / في الآخر
 SITE_URL = ""
-# دفع المحفظة اليدوي: رقم محفظتك (فودافون كاش/أورانج/اتصالات). اتركه فاضي لتعطيل الخيار
+# اترك بيانات المحفظة فارغة لتعطيل الدفع اليدوي في الاختبار
 WALLET_NUMBER = ""
 WALLET_NAME = ""

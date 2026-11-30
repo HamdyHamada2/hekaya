@@ -224,6 +224,7 @@ async function loadCategories(){
     rows.forEach(c=>{
       if(c.active)sel.append(h("option",{value:c.id},c.name));
       box.append(h("div",{class:"card row"},h("div",{style:"flex:1"},h("b",{},c.name),h("div",{class:"mu",dir:"ltr"},c.slug+" · "+c.product_count+" منتج")),
+        h("button",{class:"btn o",type:"button",onclick:async()=>{const name=prompt("اسم التصنيف",c.name);if(name===null)return;const slug=prompt("الرابط المختصر بالإنجليزية",c.slug);if(slug===null)return;try{await api("/admin/categories/"+c.id,"PUT",{name,slug,active:!!c.active,sort_order:c.sort_order||0});loadCategories();loadProds()}catch(e){alert(msg(e.message))}}},"تعديل"),
         h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("إخفاء التصنيف؟ المنتجات ستظل محفوظة بدون حذف."))return;try{await api("/admin/categories/"+c.id,"DELETE");loadCategories();loadProds()}catch(e){alert(msg(e.message))}}},"إخفاء")));
     });
     if(current)sel.value=current;

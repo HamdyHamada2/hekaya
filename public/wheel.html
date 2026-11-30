@@ -45,7 +45,12 @@
   }catch(e){$("#msg").textContent=msg(e.message);return}
   $("#spin").onclick=async()=>{
     $("#spin").disabled=true;$("#msg").textContent="";$("#prize").hidden=true;
-    let r;try{r=await api("/wheel/spin","POST")}catch(e){$("#msg").textContent=msg(e.message);return}
+    let r;try{r=await api("/wheel/spin","POST")}catch(e){
+      $("#msg").textContent=msg(e.message);
+      // A daily-spin conflict is final; network or temporary errors should allow retry.
+      $("#spin").disabled=e.message==="already_spun";
+      return;
+    }
     const seg=360/prizes.length,c=r.index*seg+seg/2;
     cur=cur+1800+((360-((c+cur)%360))%360);
     cv.style.transform="rotate("+cur+"deg)";

@@ -20,6 +20,44 @@
   <h1 id="hello"></h1>
   <div class="row"><a class="btn o" href="/create">اصنع هدية جديدة</a><button class="btn o" id="out" type="button">تسجيل خروج</button></div>
   <section class="card" style="margin-top:20px">
+    <h2>بياناتي الشخصية</h2>
+    <form id="profileForm">
+      <label>الاسم<input id="profileName" maxlength="60" required></label>
+      <label>رقم الموبايل<input id="profilePhone" type="tel" dir="ltr" maxlength="16" placeholder="01012345678" required></label>
+      <div class="mu" id="profileEmail"></div>
+      <button class="btn" type="submit">حفظ بياناتي</button>
+      <div class="err" id="profileMsg" role="status"></div>
+    </form>
+  </section>
+  <section class="card" style="margin-top:20px">
+    <h2>عناويني المحفوظة</h2>
+    <div id="addressesList" class="mu">جاري تحميل العناوين…</div>
+    <h3>إضافة عنوان / تعديل عنوان</h3>
+    <form id="addressForm">
+      <input id="addressId" type="hidden">
+      <div class="row">
+        <label style="flex:1;min-width:120px">اسم العنوان<input id="addressLabel" maxlength="40" value="المنزل" required></label>
+        <label style="flex:1;min-width:120px">اسم المستلم<input id="addressRecipient" maxlength="60" required></label>
+      </div>
+      <label>رقم الموبايل<input id="addressPhone" type="tel" dir="ltr" maxlength="16" required></label>
+      <div class="row">
+        <label style="flex:1;min-width:130px">المحافظة<input id="addressGovernorate" maxlength="60" required></label>
+        <label style="flex:1;min-width:130px">المدينة / المركز<input id="addressCity" maxlength="60" required></label>
+      </div>
+      <label>المنطقة / الحي<input id="addressArea" maxlength="80"></label>
+      <label>الشارع والعلامة المميزة<input id="addressStreet" maxlength="120" required></label>
+      <div class="row">
+        <label style="flex:1;min-width:100px">رقم العقار<input id="addressBuilding" maxlength="40"></label>
+        <label style="flex:1;min-width:100px">الدور<input id="addressFloor" maxlength="30"></label>
+        <label style="flex:1;min-width:100px">الشقة<input id="addressApartment" maxlength="30"></label>
+      </div>
+      <label>ملاحظات للتوصيل<textarea id="addressNotes" rows="2" maxlength="240"></textarea></label>
+      <label class="row"><input id="addressDefault" type="checkbox"> اجعل هذا عنواني الافتراضي</label>
+      <div class="row"><button class="btn" id="addressSubmit" type="submit">حفظ العنوان</button><button class="btn o" id="addressCancel" type="button" hidden>إلغاء التعديل</button></div>
+      <div class="err" id="addressMsg" role="status"></div>
+    </form>
+  </section>
+  <section class="card" style="margin-top:20px">
     <h2>ادعُ أصحابك واكسبوا مع بعض 🎁</h2>
     <p class="mu">شارك رابطك. بعد إتمام أول طلب للمدعو وتسليمه، تحصل أنت وهو على كوبون خصم 50 جنيه على طلب لا يقل عن 200 جنيه. الكوبون صالح 60 يومًا.</p>
     <div id="referralBox" class="mu">جاري تجهيز رابط الدعوة…</div>
@@ -47,6 +85,70 @@ const referralFromUrl=new URLSearchParams(location.search).get("ref")||"";
 if(referralFromUrl)$("#u_ref").value=referralFromUrl.toUpperCase();
 $("#f_up").onsubmit=async e=>{e.preventDefault();$("#u_err").textContent="";try{await api("/auth/register","POST",{name:$("#u_n").value,email:$("#u_e").value,password:$("#u_p").value,setup:$("#u_s").value,referral:$("#u_ref").value.trim()});location.reload()}catch(er){$("#u_err").textContent=er.message==="referral_invalid"?"كود الدعوة غير صحيح.":msg(er.message)}};
 $("#out").onclick=async()=>{try{await api("/auth/logout","POST")}catch(e){}location.reload()};
+let savedAddresses=[];
+function addressBodyFromForm(){
+  return {label:$("#addressLabel").value,recipient_name:$("#addressRecipient").value,phone:$("#addressPhone").value,
+    governorate:$("#addressGovernorate").value,city:$("#addressCity").value,area:$("#addressArea").value,
+    street:$("#addressStreet").value,building:$("#addressBuilding").value,floor:$("#addressFloor").value,
+    apartment:$("#addressApartment").value,notes:$("#addressNotes").value,is_default:$("#addressDefault").checked};
+}
+function resetAddressForm(){
+  $("#addressForm").reset();$("#addressId").value="";$("#addressLabel").value="المنزل";
+  $("#addressSubmit").textContent="حفظ العنوان";$("#addressCancel").hidden=true;$("#addressMsg").textContent="";
+}
+function renderAddresses(){
+  const box=$("#addressesList");box.textContent="";
+  if(!savedAddresses.length){box.textContent="لم تحفظ أي عنوان بعد.";return}
+  savedAddresses.forEach(addr=>{
+    const full=[addr.governorate,addr.city,addr.area,addr.street,addr.building,addr.floor,addr.apartment,addr.notes].filter(Boolean).join("، ");
+    const card=h("div",{class:"card"},h("div",{class:"row"},h("b",{},addr.label),addr.is_default?h("span",{class:"ok"},"العنوان الافتراضي"):null),
+      h("div",{},"المستلم: "+addr.recipient_name),h("div",{class:"mu",dir:"ltr"},addr.phone),h("div",{class:"mu"},full),
+      h("div",{class:"row"}));
+    const actions=card.lastChild;
+    actions.append(h("button",{class:"btn o",type:"button",onclick:()=>{
+      $("#addressId").value=addr.id;$("#addressLabel").value=addr.label;$("#addressRecipient").value=addr.recipient_name;$("#addressPhone").value=addr.phone;
+      $("#addressGovernorate").value=addr.governorate;$("#addressCity").value=addr.city;$("#addressArea").value=addr.area||"";
+      $("#addressStreet").value=addr.street;$("#addressBuilding").value=addr.building||"";$("#addressFloor").value=addr.floor||"";
+      $("#addressApartment").value=addr.apartment||"";$("#addressNotes").value=addr.notes||"";$("#addressDefault").checked=!!addr.is_default;
+      $("#addressSubmit").textContent="حفظ التعديلات";$("#addressCancel").hidden=false;$("#addressMsg").textContent="";
+      $("#addressForm").scrollIntoView({behavior:"smooth",block:"start"});
+    }},"تعديل"));
+    if(!addr.is_default)actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{
+      try{await api("/my/addresses/"+addr.id,"PUT",{...addr,is_default:true});await loadCustomerData()}catch(e){alert(msg(e.message))}
+    }},"جعله افتراضيًا"));
+    actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{
+      if(!confirm("حذف العنوان ده؟"))return;
+      try{await api("/my/addresses/"+addr.id,"DELETE");await loadCustomerData()}catch(e){alert(msg(e.message))}
+    }},"حذف"));
+    box.append(card);
+  });
+}
+async function loadCustomerData(){
+  try{
+    const data=await api("/my/profile");
+    $("#profileName").value=data.profile.name||"";$("#profilePhone").value=data.profile.phone||"";
+    $("#profileEmail").textContent="البريد الإلكتروني: "+data.profile.email;
+    savedAddresses=data.addresses||[];renderAddresses();
+  }catch(e){$("#addressesList").textContent=msg(e.message)}
+}
+$("#profileForm").onsubmit=async e=>{
+  e.preventDefault();$("#profileMsg").className="err";$("#profileMsg").textContent="";
+  const submit=$("#profileForm button[type=submit]");submit.disabled=true;
+  try{await api("/my/profile","PUT",{name:$("#profileName").value,phone:$("#profilePhone").value});$("#profileMsg").className="ok";$("#profileMsg").textContent="تم حفظ بياناتك.";await mountHeader()}
+  catch(er){$("#profileMsg").textContent=msg(er.message)}
+  finally{submit.disabled=false}
+};
+$("#addressForm").onsubmit=async e=>{
+  e.preventDefault();$("#addressMsg").className="err";$("#addressMsg").textContent="";
+  const submit=$("#addressSubmit");submit.disabled=true;
+  try{
+    const payload=addressBodyFromForm(),id=$("#addressId").value;
+    if(id)await api("/my/addresses/"+id,"PUT",payload);else await api("/my/addresses","POST",payload);
+    resetAddressForm();await loadCustomerData();
+  }catch(er){$("#addressMsg").textContent=msg(er.message)}
+  finally{submit.disabled=false}
+};
+$("#addressCancel").onclick=resetAddressForm;
 $("#f_pw").onsubmit=async e=>{
   e.preventDefault();
   const msgBox=$("#pw_msg"); msgBox.className="err"; msgBox.textContent="";
@@ -98,7 +200,7 @@ $("#f_fg").onsubmit=async e=>{e.preventDefault();$("#fg_msg").className="err";$(
   if(!u){$("#auth").hidden=false;return}
   $("#panel").hidden=false;$("#hello").textContent="أهلًا "+u.name+" 👋";
   if(u.role==="admin")$("#hello").after(h("p",{},h("a",{class:"btn",href:"/admin"},"فتح لوحة الإدارة")));
-  loadGifts();loadOrders();loadReferral();
+  loadGifts();loadOrders();loadReferral();loadCustomerData();
 })();
 async function loadOrders(){
   const box=$("#orders");

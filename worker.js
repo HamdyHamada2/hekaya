@@ -92,7 +92,7 @@ const ORDER_STATUS_EMAIL_LABELS={new:"تم استلام الطلب",paid:"تم �
 function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
   if(!mailReady(env)||!ctx||typeof ctx.waitUntil!=="function")return;
   const task=(async()=>{
-    const order=await env.DB.prepare("SELECT o.id,o.name,o.total,o.items,o.status,o.payment_status,o.method,o.shipping_provider,o.tracking_number,o.tracking_url,u.email FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?").bind(orderId).first();
+    const order=await env.DB.prepare("SELECT o.id,o.name,o.total,o.items,o.status,o.payment_status,o.method,o.shipping_provider,o.tracking_number,o.tracking_url,COALESCE(NULLIF(o.customer_email,''),u.email) AS email FROM orders o LEFT JOIN users u ON u.id=o.user_id WHERE o.id=?").bind(orderId).first();
     if(!order||!order.email)return;
     let items=[];try{items=JSON.parse(order.items||"[]")}catch{}
     const itemHtml=items.map(item=>"<li>"+escapeEmailHtml(item.name)+" × "+Number(item.qty||0)+"</li>").join("");
@@ -1616,7 +1616,9 @@ async function createOrder(req, env, user, ctx) {
   const { lines, inventoryLines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal, lines);
   const total = subtotal - cp.discount;
-  const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()];
+  const customerEmail=typeof b.email==="string"?b.email.trim().toLowerCase():(user?.email||"");
+  if(customerEmail&&!EMAIL.test(customerEmail))return E("bad_input");
+  const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now(), customerEmail];
   let r;
   if (cp.code) {
     const now = Date.now();
@@ -1628,13 +1630,13 @@ async function createOrder(req, env, user, ctx) {
         "UPDATE coupons SET used=used+1 WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) AND (starts_at=0 OR starts_at<=?) AND (owner IS NULL OR owner=?) AND (first_order_only=0 OR (? IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders WHERE user_id=? AND status!='cancelled')))"
       ).bind(cp.code, now, now, user ? user.id : -1, user ? user.id : null, user ? user.id : null),
       env.DB.prepare(
-        "INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
+        "INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at,customer_email) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
       ).bind(...orderValues)
     ]);
     if (!results[1]?.meta?.changes) return E("coupon_unavailable", 409);
     r = results[1];
   } else {
-    r = await env.DB.prepare("INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    r = await env.DB.prepare("INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at,customer_email) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
       .bind(...orderValues).run();
   }
   const id = r.meta.last_row_id;

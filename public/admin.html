@@ -123,6 +123,32 @@
   <div id="categories" data-permission="products"></div>
   <h2 style="margin-top:24px" data-permission="products">المخزون والتنبيهات</h2>
   <div id="inventory" data-permission="products" class="mu">جاري تحميل المخزون…</div>
+  <h2 style="margin-top:24px" data-permission="analytics">الحسابات والأرباح والمصروفات</h2>
+  <section class="card" data-permission="analytics">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <b>ملخص مالي</b><button class="btn o" id="financeRefresh" type="button">تحديث</button>
+    </div>
+    <div id="financeStats" class="stats">جاري تحميل الحسابات…</div>
+    <p class="mu">صافي الربح المعروض تقديري للبيانات المسجلة: الإيرادات المدفوعة ناقص تكلفة البضاعة المعروفة والمصروفات. المبيعات القديمة أو المنتجات التي لم يُسجل لها سعر تكلفة قد لا تدخل تكلفتها في الحساب.</p>
+    <h3>تسجيل مصروف جديد</h3>
+    <form id="expenseForm">
+      <label>نوع المصروف
+        <select id="expenseCategory" required>
+          <option value="shipping">شحن وتوصيل</option><option value="marketing">تسويق وإعلانات</option>
+          <option value="packaging">تغليف وخامات</option><option value="rent">إيجار</option>
+          <option value="salaries">رواتب وأجور</option><option value="utilities">مرافق وفواتير</option>
+          <option value="maintenance">صيانة</option><option value="other">أخرى</option>
+        </select>
+      </label>
+      <label>بيان المصروف<input id="expenseDescription" maxlength="180" required placeholder="مثال: شحن طلبات الأسبوع"></label>
+      <label>المبلغ بالجنيه<input id="expenseAmount" type="number" min="1" max="100000000" step="1" required></label>
+      <label>تاريخ المصروف<input id="expenseDate" type="date" required></label>
+      <button class="btn" type="submit">حفظ المصروف</button>
+      <div id="expenseError" class="err" role="status"></div>
+    </form>
+    <h3>سجل المصروفات</h3>
+    <div id="expenseRows" class="mu">جاري تحميل المصروفات…</div>
+  </section>
   <h2 style="margin-top:24px" data-permission="products">تقارير وتحليلات المخزون</h2>
   <section class="card" data-permission="products">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap">
@@ -355,6 +381,37 @@ async function loadInventory(){
     });
   }catch(e){box.textContent=msg(e.message)}
 }
+const EXPENSE_LABELS={rent:"إيجار",shipping:"شحن وتوصيل",marketing:"تسويق وإعلانات",packaging:"تغليف وخامات",salaries:"رواتب وأجور",utilities:"مرافق وفواتير",maintenance:"صيانة",other:"أخرى"};
+async function loadFinanceReports(){
+  const box=$("#financeStats");box.textContent="جاري تحميل الحسابات…";
+  try{
+    const r=await api("/admin/finance/reports");box.textContent="";
+    [["الإيرادات المحصلة",moneyEGP(r.revenue)],["تكلفة البضاعة المعروفة",moneyEGP(r.cost_of_goods)],["إجمالي المصروفات",moneyEGP(r.expenses)],["مجمل الربح المعروف",moneyEGP(r.gross_profit_known)],["صافي الربح التقديري",moneyEGP(r.net_profit_known)],["الطلبات المدفوعة",String(r.paid_orders||0)],["وحدات مباعة بلا تكلفة مسجلة",String(r.uncosted_sale_units||0)]].forEach(([label,value])=>box.append(h("div",{},h("b",{},value),label)));
+  }catch(e){box.textContent=msg(e.message)}
+}
+async function loadExpenses(){
+  const box=$("#expenseRows");box.textContent="جاري تحميل المصروفات…";
+  try{
+    const rows=await api("/admin/expenses");box.textContent="";
+    if(!rows.length){box.textContent="لا توجد مصروفات مسجلة حتى الآن.";return}
+    rows.forEach(e=>box.append(h("div",{class:"card"},
+      h("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},h("b",{},EXPENSE_LABELS[e.category]||e.category),h("b",{},moneyEGP(e.amount))),
+      h("div",{class:"mu"},e.description+" · "+date(e.expense_date)),
+      h("div",{class:"mu"},"سجله: "+(e.employee_name||"الإدارة")),
+      h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("حذف المصروف؟ سيتم تحديث صافي الربح."))return;try{await api("/admin/expenses/"+e.id,"DELETE");loadExpenses();loadFinanceReports()}catch(er){alert(msg(er.message))}}},"حذف المصروف")
+    )));
+  }catch(e){box.textContent=msg(e.message)}
+}
+$("#expenseForm").onsubmit=async e=>{
+  e.preventDefault();$("#expenseError").textContent="";
+  const amount=Number($("#expenseAmount").value);
+  if(!Number.isSafeInteger(amount)||amount<1){$("#expenseError").textContent="اكتب مبلغًا صحيحًا بالجنيه.";return}
+  try{
+    await api("/admin/expenses","POST",{category:$("#expenseCategory").value,description:$("#expenseDescription").value.trim(),amount,date:$("#expenseDate").value});
+    $("#expenseForm").reset();loadExpenses();loadFinanceReports();
+  }catch(er){$("#expenseError").textContent=msg(er.message)}
+};
+$("#financeRefresh").onclick=()=>{loadFinanceReports();loadExpenses()};
 let inventoryReportCache=null;
 const moneyEGP=n=>Number(n||0).toLocaleString("ar-EG")+" ج.م";
 async function loadInventoryReports(){
@@ -537,7 +594,7 @@ async function loadProds(){
   $("#dash").hidden=false;
   if(u.role==="admin"){$("#employeesPanel").hidden=false;loadEmployees()}
   else document.querySelectorAll("[data-permission]").forEach(el=>{if(u.permissions?.[el.dataset.permission]!==true)el.hidden=true});
-  if(u.role==="admin"||u.permissions?.analytics)loadStats();
+  if(u.role==="admin"||u.permissions?.analytics){loadStats();loadFinanceReports();loadExpenses();}
   if(u.role==="admin"||u.permissions?.orders)loadOrders();
   if(u.role==="admin"||u.permissions?.customers)loadCustomers();
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();

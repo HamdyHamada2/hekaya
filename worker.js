@@ -213,7 +213,7 @@ async function priceItems(env, items) {
   for(const it of items){
     const id=it&&it.id,qty=it&&it.qty,variantId=it&&it.variant_id;
     if(!Number.isInteger(id)||!Number.isInteger(qty)||qty<1||qty>20||(variantId!=null&&(!Number.isInteger(variantId)||variantId<1))) throw E("bad_items");
-    const pr=await env.DB.prepare("SELECT id,name,price,sku,stock_tracked FROM products WHERE id=? AND active=1").bind(id).first();
+    const pr=await env.DB.prepare("SELECT id,name,price,sku,category_id,stock_tracked FROM products WHERE id=? AND active=1").bind(id).first();
     if(!pr) throw E("bad_items");
     const variantCount=await env.DB.prepare("SELECT COUNT(*) n FROM product_variants WHERE product_id=? AND active=1").bind(id).first();
     let variant=null;
@@ -226,7 +226,7 @@ async function priceItems(env, items) {
     const key=pr.id+":"+(variant?variant.id:"");
     const existing=lineMap.get(key);
     if(existing){if(existing.qty+qty>20)throw E("bad_items");existing.qty+=qty}
-    else lineMap.set(key,{id:pr.id,name,price,qty,...(pr.sku?{sku:pr.sku}:{}),...(variant?{variant_id:variant.id,variant_name:variant.name,...(variant.sku?{variant_sku:variant.sku}:{})}:{})});
+    else lineMap.set(key,{id:pr.id,category_id:pr.category_id||null,name,price,qty,...(pr.sku?{sku:pr.sku}:{}),...(variant?{variant_id:variant.id,variant_name:variant.name,...(variant.sku?{variant_sku:variant.sku}:{})}:{})});
     const inventoryKey=variant&&variant.stock_tracked?pr.id+":"+variant.id:pr.id+":product";
     if(variant&&variant.stock_tracked||pr.stock_tracked){
       const inv=inventoryMap.get(inventoryKey);
@@ -307,8 +307,8 @@ async function fulfillInventory(env, orderId) {
   }
 }
 
-async function priceWithCoupon(env, user, rawCode, subtotal) {
-  if (rawCode === undefined || rawCode === null || rawCode === "") return { discount: 0, code: null };
+async function priceWithCoupon(env, user, rawCode, subtotal, items = []) {
+  if (rawCode === undefined || rawCode === null || rawCode === "") return { discount: 0, code: null, eligible_subtotal: subtotal };
   const code = String(rawCode).trim().toUpperCase();
   if (!CODE_RE.test(code)) throw E("coupon_invalid");
   const c = await env.DB.prepare("SELECT * FROM coupons WHERE code=?").bind(code).first();
@@ -323,10 +323,21 @@ async function priceWithCoupon(env, user, rawCode, subtotal) {
     const n = (await env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE user_id=? AND status!='cancelled'").bind(user.id).first()).n;
     if (n > 0) throw E("coupon_first");
   }
-  let discount = c.kind === "percent" ? Math.floor((subtotal * c.value) / 100) : c.value;
+  const targets=await env.DB.prepare("SELECT target_type,target_id FROM coupon_targets WHERE coupon_code=?").bind(code).all();
+  let eligibleSubtotal=subtotal;
+  if(targets.results.length){
+    const productTargets=new Set(targets.results.filter(t=>t.target_type==="product").map(t=>t.target_id));
+    const categoryTargets=new Set(targets.results.filter(t=>t.target_type==="category").map(t=>t.target_id));
+    eligibleSubtotal=(items||[]).reduce((sum,item)=>{
+      return productTargets.has(item.id)|| (item.category_id&&categoryTargets.has(item.category_id))
+        ? sum+(item.price*item.qty) : sum;
+    },0);
+    if(eligibleSubtotal<1)throw E("coupon_not_applicable");
+  }
+  let discount = c.kind === "percent" ? Math.floor((eligibleSubtotal * c.value) / 100) : c.value;
   if (c.max_discount > 0) discount = Math.min(discount, c.max_discount);
-  discount = Math.max(0, Math.min(discount, subtotal - 1));
-  return { discount, code };
+  discount = Math.max(0, Math.min(discount, eligibleSubtotal - 1));
+  return { discount, code, eligible_subtotal: eligibleSubtotal };
 }
 
 function cleanQuiz(b) {
@@ -685,9 +696,9 @@ async function route(req, env, ctx) {
   if (p === "/api/coupons/check" && m === "POST") {
     await limit(env, "cpn:" + ip(req), 60, 3600);
     const b = await readBody(req);
-    const { total: subtotal } = await priceItems(env, b.items);
-    const cp = await priceWithCoupon(env, user, b.code, subtotal);
-    return J({ ok: true, code: cp.code, subtotal, discount: cp.discount, total: subtotal - cp.discount });
+    const priced = await priceItems(env, b.items);
+    const cp = await priceWithCoupon(env, user, b.code, priced.total, priced.lines);
+    return J({ ok: true, code: cp.code, subtotal: priced.total, eligible_subtotal: cp.eligible_subtotal, discount: cp.discount, total: priced.total - cp.discount });
   }
   if (p === "/api/my/coupons" && m === "GET") {
     needUser(user);
@@ -1190,7 +1201,7 @@ async function route(req, env, ctx) {
       }
     }
     if (p === "/api/admin/coupons" && m === "GET") {
-      const r = await env.DB.prepare("SELECT * FROM coupons WHERE owner IS NULL ORDER BY created_at DESC LIMIT 200").all();
+      const r = await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM coupon_targets t WHERE t.coupon_code=c.code) AS target_count FROM coupons c WHERE c.owner IS NULL ORDER BY c.created_at DESC LIMIT 200").all();
       return J(r.results);
     }
     if (p === "/api/admin/coupons" && m === "POST") {
@@ -1198,15 +1209,30 @@ async function route(req, env, ctx) {
       const code = typeof b.code === "string" ? b.code.trim().toUpperCase() : "";
       const kind = b.kind === "fixed" ? "fixed" : "percent";
       const value = b.value, minT = b.min_total ?? 0, maxU = b.max_uses ?? 0, days = b.expires_days ?? 0, maxDiscount = b.max_discount ?? 0, startsText = typeof b.starts_at === "string" ? b.starts_at : "";
+      const productTargets=b.target_products===undefined?[]:b.target_products;
+      const categoryTargets=b.target_categories===undefined?[]:b.target_categories;
+      const validTargets=(values)=>Array.isArray(values)&&values.length<=100&&values.every(id=>Number.isInteger(id)&&id>0)&&new Set(values).size===values.length;
       const okV = Number.isInteger(value) && value >= 1 && value <= (kind === "percent" ? 90 : 100000);
-      if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(maxDiscount) || maxDiscount < 0 || maxDiscount > 1000000) return E("bad_input");
+      if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(maxDiscount) || maxDiscount < 0 || maxDiscount > 1000000 || !validTargets(productTargets) || !validTargets(categoryTargets)) return E("bad_input");
       const startsAt=startsText?Date.parse(startsText+"T00:00:00.000Z"):0;
       if(startsText&&!/^\d{4}-\d{2}-\d{2}$/.test(startsText)||startsText&&!Number.isFinite(startsAt))return E("bad_input");
+      for(const productId of productTargets){
+        if(!(await env.DB.prepare("SELECT 1 FROM products WHERE id=? AND active=1").bind(productId).first()))return E("bad_coupon_target",400);
+      }
+      for(const categoryId of categoryTargets){
+        if(!(await env.DB.prepare("SELECT 1 FROM product_categories WHERE id=? AND active=1").bind(categoryId).first()))return E("bad_coupon_target",400);
+      }
+      const now=Date.now();
+      const statements=[
+        env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at,starts_at,max_discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(code, kind, value, minT, maxU, 0, days ? now + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, now, startsAt, maxDiscount),
+        ...productTargets.map(id=>env.DB.prepare("INSERT INTO coupon_targets(coupon_code,target_type,target_id,created_at) VALUES(?,'product',?,?)").bind(code,id,now)),
+        ...categoryTargets.map(id=>env.DB.prepare("INSERT INTO coupon_targets(coupon_code,target_type,target_id,created_at) VALUES(?,'category',?,?)").bind(code,id,now))
+      ];
       try {
-        await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at,starts_at,max_discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
-          .bind(code, kind, value, minT, maxU, 0, days ? Date.now() + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, Date.now(), startsAt, maxDiscount).run();
+        await env.DB.batch(statements);
       } catch (e) { if (/UNIQUE|PRIMARY/i.test(String((e && e.message) || ""))) return E("code_taken", 409); throw e; }
-      await auditActivity(env,user,"coupon.created","coupon",code,{kind,value,min_total:minT,max_uses:maxU,max_discount:maxDiscount,starts_at:startsAt});
+      await auditActivity(env,user,"coupon.created","coupon",code,{kind,value,min_total:minT,max_uses:maxU,max_discount:maxDiscount,starts_at:startsAt,target_products:productTargets,target_categories:categoryTargets});
       return J({ ok: true, code }, 201);
     }
     if ((x = p.match(/^\/api\/admin\/coupons\/([A-Za-z0-9_-]{3,24})$/))) {
@@ -1415,7 +1441,7 @@ async function createOrder(req, env, user) {
   if (method === "online" && !paymobReady(env)) return E("online_unavailable");
   if (method === "wallet") return E("wallet_unavailable");
   const { lines, inventoryLines, total: subtotal } = await priceItems(env, b.items);
-  const cp = await priceWithCoupon(env, user, b.coupon, subtotal);
+  const cp = await priceWithCoupon(env, user, b.coupon, subtotal, lines);
   const total = subtotal - cp.discount;
   const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()];
   let r;

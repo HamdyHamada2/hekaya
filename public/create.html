@@ -54,6 +54,7 @@
 .gx-au{width:100%;margin:10px 0}
 .gx-msg{white-space:pre-wrap;font-size:20px;line-height:1.9;margin:8px 0}
 .gx-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 4px}.gx-actions .gx-btn{margin:0}.gx-mu{display:grid;place-items:center}.gx-ph{cursor:zoom-in}.gx-ph:focus-visible{outline:3px solid #e9d6a0;outline-offset:4px}
+.gx-viewer{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.92)}.gx-viewer img{max-width:min(100%,900px);max-height:82vh;object-fit:contain;border-radius:14px}.gx-viewer button{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));inset-inline-end:14px}
 .gx-from{margin-top:10px;color:var(--ac,#c9a45c);font-weight:700}
 .gx-mu{position:absolute;top:12px;inset-inline-start:12px;z-index:3;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#e9d6a0;font-size:16px;cursor:pointer}
 .gx-h{position:absolute;bottom:-30px;z-index:0;color:var(--ac,#c9a45c);opacity:.35;pointer-events:none;animation:gxu linear infinite}
@@ -155,8 +156,8 @@
 <script>
 function hkMakeGift() {
   var STR = {
-    ar: { open: "اضغط لفتح الهدية", env: "اضغط لفتح الرسالة", scr: "امسح بإصبعك لتكشف الهدية", skip: "أظهر مباشرة", pwT: "هدية خاصة", pwH: "اكتب كلمة السر اللي وصلتلك", pwB: "افتح", pwBad: "كلمة السر غير صحيحة", lock: "الهدية لسه مقفولة", opens: "بتتفتح يوم", to: "إلى ", fr: "من ", replay: "إعادة التشغيل", d: "يوم", h: "ساعة", m: "دقيقة", s: "ثانية", mus: "موسيقى", share: "مشاركة الهدية", copy: "نسخ رابط الهدية", copied: "تم نسخ الرابط ✓", musicOn: "تشغيل الموسيقى", musicOff: "إيقاف الموسيقى", shareTitle: "هدية من حكاية حب" },
-    en: { open: "Tap to open your gift", env: "Tap to open the letter", scr: "Scratch with your finger to reveal", skip: "Reveal now", pwT: "A private gift", pwH: "Enter the password you were sent", pwB: "Open", pwBad: "Wrong password", lock: "This gift is still locked", opens: "It opens on", to: "For ", fr: "From ", replay: "Replay", d: "d", h: "h", m: "m", s: "s", mus: "Music", share: "Share gift", copy: "Copy gift link", copied: "Link copied ✓", musicOn: "Play music", musicOff: "Pause music", shareTitle: "A gift from Hekaya" }
+    ar: { open: "اضغط لفتح الهدية", env: "اضغط لفتح الرسالة", scr: "امسح بإصبعك لتكشف الهدية", skip: "أظهر مباشرة", pwT: "هدية خاصة", pwH: "اكتب كلمة السر اللي وصلتلك", pwB: "افتح", pwBad: "كلمة السر غير صحيحة", lock: "الهدية لسه مقفولة", opens: "بتتفتح يوم", to: "إلى ", fr: "من ", replay: "إعادة التشغيل", d: "يوم", h: "ساعة", m: "دقيقة", s: "ثانية", mus: "موسيقى", share: "مشاركة الهدية", copy: "نسخ رابط الهدية", copied: "تم نسخ الرابط ✓", musicOn: "تشغيل الموسيقى", musicOff: "إيقاف الموسيقى", shareTitle: "هدية من حكاية حب", copyMessage: "نسخ الرسالة" },
+    en: { open: "Tap to open your gift", env: "Tap to open the letter", scr: "Scratch with your finger to reveal", skip: "Reveal now", pwT: "A private gift", pwH: "Enter the password you were sent", pwB: "Open", pwBad: "Wrong password", lock: "This gift is still locked", opens: "It opens on", to: "For ", fr: "From ", replay: "Replay", d: "d", h: "h", m: "m", s: "s", mus: "Music", share: "Share gift", copy: "Copy gift link", copied: "Link copied ✓", musicOn: "Play music", musicOff: "Pause music", shareTitle: "A gift from Hekaya", copyMessage: "Copy message" }
   };
   var TH = {
     gold: { a: "#2a2113", b: "#0e0c09", c: "#c9a45c" },
@@ -216,7 +217,23 @@ function hkMakeGift() {
     function reveal(d) {
       var card = el("div", "gx-card"), m = el("div", "gx-msg");
       card.appendChild(tx("h2", "", head(d)));
-      if (d.photo && IMG.test(d.photo)) { var im = el("img", "gx-ph"); im.src = d.photo; im.alt = ""; card.appendChild(im); }
+      if (d.photo && IMG.test(d.photo)) {
+        var im = el("img", "gx-ph"); im.src = d.photo; im.alt = L === "ar" ? "صورة الهدية، اضغط للتكبير" : "Gift photo, activate to enlarge";
+        im.tabIndex = 0; im.setAttribute("role", "button");
+        function openPhoto() {
+          var viewer = el("div", "gx-viewer"); viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-modal", "true");
+          viewer.setAttribute("aria-label", im.alt);
+          var large = el("img"); large.src = im.src; large.alt = L === "ar" ? "الصورة بالحجم الكامل" : "Full-size photo";
+          var close = tx("button", "gx-btn gx-sm", "✕"); close.type = "button"; close.setAttribute("aria-label", L === "ar" ? "إغلاق الصورة" : "Close image");
+          function shut() { viewer.remove(); document.removeEventListener("keydown", esc); im.focus(); }
+          function esc(e) { if (e.key === "Escape") shut(); }
+          close.addEventListener("click", shut); viewer.addEventListener("click", function(e) { if (e.target === viewer) shut(); });
+          viewer.append(large, close); root.appendChild(viewer); document.addEventListener("keydown", esc); close.focus();
+        }
+        im.addEventListener("click", openPhoto);
+        im.addEventListener("keydown", function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPhoto(); } });
+        card.appendChild(im);
+      }
       if (d.voice && AUD.test(d.voice)) { var a = el("audio", "gx-au"); a.controls = true; a.src = d.voice; card.appendChild(a); }
       card.appendChild(m);
       if (d.from) card.appendChild(tx("div", "gx-from", S.fr + d.from));
@@ -238,7 +255,17 @@ function hkMakeGift() {
           if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === "AbortError") return; } }
           cp.click();
         });
-        actions.append(cp, sh); card.appendChild(actions);
+        var cm = tx("button", "gx-btn gx-sm", S.copyMessage); cm.type = "button";
+        cm.addEventListener("click", async function () {
+          var value = String(d.msg || "");
+          try { await navigator.clipboard.writeText(value); cm.textContent = S.copied; }
+          catch (e) {
+            var field = el("textarea", "gx-inp"); field.value = value; root.appendChild(field); field.select();
+            try { document.execCommand("copy"); cm.textContent = S.copied; } catch (x) {}
+            field.remove();
+          }
+        });
+        actions.append(cp, sh, cm); card.appendChild(actions);
       }
       if (o.preview) { var rp = tx("button", "gx-btn gx-sm", S.replay); rp.type = "button"; rp.addEventListener("click", function () { gift(root, D, o); }); card.appendChild(rp); }
       screen(card); type(m, String(d.msg || "")); hearts();

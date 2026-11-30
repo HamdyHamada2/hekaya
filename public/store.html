@@ -25,7 +25,6 @@
 </div>
 <section id="tracking" class="card" style="margin-top:24px"><h2>طلباتي وتتبع الطلب</h2><div id="myOrders" class="mu">سجّل دخولك لعرض طلباتك وتتبع حالتها.</div></section>
 <div id="productModal" class="product-modal" hidden role="dialog" aria-modal="true"><div class="product-modal-card"><button class="btn o" id="productModalClose" type="button">إغلاق</button><div id="productModalBody"></div></div></div>
-</main>
 <style>
 .cart-launch{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cart-panel{position:fixed;z-index:100;inset:auto 0 0;max-height:82vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:#171410;border:1px solid #4a4130;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px #0009;transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility .25s}
@@ -128,6 +127,7 @@
       const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,method,items:items(),coupon:$("#c_code").value.trim()||undefined});
       cart={};save();applied=null;
       if(r.pay_url){location.href=r.pay_url;return}
+      if(r.order_id)loadMyOrders();
       $("#co").hidden=true;$("#cart").textContent="";
       const d=$("#done");d.hidden=false;d.textContent="";
       d.append(h("h2",{},"تم استلام طلبك ✅"),h("p",{},"رقم الطلب: #"+r.order_id+" — الإجمالي "+r.total+" ج.م"+(r.discount?" (بعد خصم "+r.discount+" ج.م)":"")));

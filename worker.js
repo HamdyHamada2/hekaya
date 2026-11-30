@@ -1303,11 +1303,12 @@ async function route(req, env, ctx) {
     }
     if ((x = p.match(/^\/api\/admin\/variants\/(\d+)\/stock$/)) && m==="POST") {
       const b=await readBody(req),id=Number(x[1]),qty=b.quantity,type=b.type;
-      if(!Number.isInteger(qty)||qty<1||qty>1000000||!["purchase","return","adjustment","writeoff"].includes(type))return E("bad_input");
+      if(!Number.isInteger(qty)||qty<1||qty>1000000||!["purchase","return","adjustment","writeoff"].includes(type)||(type==="adjustment"&&!["increase","decrease"].includes(b.direction)))return E("bad_input");
       const v=await env.DB.prepare("SELECT product_id,stock_tracked,stock_quantity FROM product_variants WHERE id=?").bind(id).first();
       if(!v)return E("not_found",404);if(!v.stock_tracked)return E("stock_tracking_disabled",409);
       const delta=(type==="writeoff"||(type==="adjustment"&&b.direction==="decrease"))?-qty:qty,next=v.stock_quantity+delta;
       if(next<0)return E("insufficient_stock",409);
+      if(next>1000000)return E("stock_limit_exceeded",409);
       const now=Date.now(),r=await env.DB.batch([
         env.DB.prepare("UPDATE product_variants SET stock_quantity=?,updated_at=? WHERE id=? AND stock_quantity=?").bind(next,now,id,v.stock_quantity),
         env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE changes()=1")
@@ -1346,12 +1347,13 @@ async function route(req, env, ctx) {
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/stock$/)) && m === "POST") {
       const b=await readBody(req),id=Number(x[1]),qty=b.quantity,type=b.type;
-      if (!Number.isInteger(qty)||qty<1||qty>1000000||!["purchase","return","adjustment","writeoff"].includes(type)) return E("bad_input");
+      if (!Number.isInteger(qty)||qty<1||qty>1000000||!["purchase","return","adjustment","writeoff"].includes(type)||(type==="adjustment"&&!["increase","decrease"].includes(b.direction))) return E("bad_input");
       const p0=await env.DB.prepare("SELECT stock_tracked,stock_quantity FROM products WHERE id=?").bind(id).first();
       if (!p0) return E("not_found",404);
       if (!p0.stock_tracked) return E("stock_tracking_disabled",409);
       const delta=(type==="writeoff"||(type==="adjustment"&&b.direction==="decrease"))?-qty:qty,next=p0.stock_quantity+delta;
       if (next<0) return E("insufficient_stock",409);
+      if (next>1000000) return E("stock_limit_exceeded",409);
       const now=Date.now();
       const r=await env.DB.batch([
         env.DB.prepare("UPDATE products SET stock_quantity=?,updated_at=? WHERE id=? AND stock_quantity=?").bind(next,now,id,p0.stock_quantity),

@@ -87,6 +87,17 @@
       head.appendChild(l);
     }
     if (!document.querySelector('meta[name="theme-color"]')) { const m = el("meta"); m.name = "theme-color"; m.content = "#14120f"; head.appendChild(m); }
+    if (!document.querySelector('link[rel="manifest"]')) { const m = el("link"); m.rel = "manifest"; m.href = "/manifest.webmanifest"; head.appendChild(m); }
+    if (!document.querySelector('link[rel="icon"]')) { const m = el("link"); m.rel = "icon"; m.type = "image/svg+xml"; m.href = "/icon.svg"; head.appendChild(m); }
+    if (!document.querySelector('meta[property="og:title"]')) {
+      const m = el("meta"); m.setAttribute("property","og:title"); m.content = "حكاية حب | هدايا رقمية فاخرة"; head.appendChild(m);
+      const d = el("meta"); d.setAttribute("property","og:description"); d.content = "اصنع هدية رقمية مشفّرة بكلمة سر: رسالتك وصورك وصوتك في رابط واحد."; head.appendChild(d);
+      const u = el("meta"); u.setAttribute("property","og:type"); u.content = "website"; head.appendChild(u);
+      const tw = el("meta"); tw.name = "twitter:card"; tw.content = "summary"; head.appendChild(tw);
+    }
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}), { once: true });
+    }
     top = el("header", "hk-top"); tabs = el("nav", "hk-tabs"); foot = el("footer", "hk-footer");
     tabs.setAttribute("aria-label", "Main");
     const ph = document.getElementById("hdr");
@@ -106,7 +117,7 @@
     tabs.innerHTML = LINKS.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + svg(IC[x[2]]) + "<span>" + t(x[1]) + "</span></a>").join("");
     foot.innerHTML = '<div class="hk-fin"><div class="hk-logo" style="font-size:20px">' + LOGO + "<span>" + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + "</span></div><div>" + t("foot_tag") + "</div>" +
       '<div class="hk-flinks"><a href="/create">' + t("nav_studio") + '</a><a href="/studio">' + t("nav_tools") + '</a><a href="/store">' + t("nav_store") + '</a><a href="/quiz">' + t("nav_quiz") + '</a><a href="/wheel">' + t("nav_offers") + '</a><a href="/account">' + t("nav_account") + "</a>" + (admin ? '<a href="/admin">' + t("nav_admin") + "</a>" : "") + "</div>" +
-      "<div>" + t("foot_priv") + "</div><div dir=\"ltr\">© 2026 " + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + " — " + t("foot_rights") + " · Eng: Hamdy Hamada</div></div>";
+      "<div>" + t("foot_priv") + "</div><div class=\"hk-flinks\"><a href=\"/privacy\">" + (lang === "ar" ? "الخصوصية" : "Privacy") + "</a><a href=\"/terms\">" + (lang === "ar" ? "الشروط" : "Terms") + "</a></div><div dir=\"ltr\">© 2026 " + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + " — " + t("foot_rights") + " · Eng: Hamdy Hamada</div></div>";
     document.getElementById("hk-lang").onclick = () => HK.setLang(lang === "ar" ? "en" : "ar");
   }
 

@@ -537,7 +537,7 @@ async function route(req, env, ctx) {
 
   // ---- store
   if (p === "/api/products" && m === "GET") {
-    const r = await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
+    const r = await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name,(SELECT json_group_array(json_object('id',i.id,'image',i.image,'alt',i.alt)) FROM product_images i WHERE i.product_id=p.id) AS images FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
     return J(r.results);
   }
   if (p === "/api/categories" && m === "GET") {
@@ -778,6 +778,29 @@ async function route(req, env, ctx) {
       const r=await env.DB.prepare("SELECT id,name,sku,stock_quantity,low_stock_threshold,active,CASE WHEN stock_quantity=0 THEN 'out' WHEN stock_quantity<=low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM products WHERE stock_tracked=1 ORDER BY CASE WHEN stock_quantity=0 THEN 0 WHEN stock_quantity<=low_stock_threshold THEN 1 ELSE 2 END,stock_quantity,id DESC LIMIT 500").all();
       const summary=await env.DB.prepare("SELECT COUNT(*) tracked,SUM(CASE WHEN stock_quantity=0 THEN 1 ELSE 0 END) out_of_stock,SUM(CASE WHEN stock_quantity>0 AND stock_quantity<=low_stock_threshold THEN 1 ELSE 0 END) low_stock FROM products WHERE stock_tracked=1 AND active=1").first();
       return J({products:r.results,summary});
+    }
+    if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/images$/))) {
+      const productId=Number(x[1]);
+      if (!(await env.DB.prepare("SELECT 1 FROM products WHERE id=?").bind(productId).first())) return E("not_found",404);
+      if (m === "GET") {
+        const r=await env.DB.prepare("SELECT id,image,alt,sort_order,created_at FROM product_images WHERE product_id=? ORDER BY sort_order,id").bind(productId).all();
+        return J(r.results);
+      }
+      if (m === "POST") {
+        const b=await readBody(req,2_000_000), images=b.images;
+        if (!Array.isArray(images)||images.length<1||images.length>8) return E("bad_input");
+        const valid=images.every(i=>i&&typeof i.image==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i.image)&&i.image.length<=200_000&&typeof (i.alt||"")==="string"&&(i.alt||"").length<=120);
+        if (!valid) return E("bad_image");
+        const now=Date.now(), existing=await env.DB.prepare("SELECT COUNT(*) n FROM product_images WHERE product_id=?").bind(productId).first();
+        if (existing.n+images.length>12) return E("too_many_images",409);
+        const statements=images.map((i,index)=>env.DB.prepare("INSERT INTO product_images(product_id,image,alt,sort_order,created_at) VALUES(?,?,?,?,?)").bind(productId,i.image,i.alt||"",existing.n+index,now));
+        await env.DB.batch(statements);
+        return J({ok:true,added:images.length},201);
+      }
+    }
+    if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/images\/(\d+)$/)) && m === "DELETE") {
+      const r=await env.DB.prepare("DELETE FROM product_images WHERE id=? AND product_id=?").bind(Number(x[2]),Number(x[1])).run();
+      return r.meta.changes?J({ok:true}):E("not_found",404);
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/stock$/)) && m === "POST") {
       const b=await readBody(req),id=Number(x[1]),qty=b.quantity,type=b.type;

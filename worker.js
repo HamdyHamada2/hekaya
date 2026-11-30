@@ -824,7 +824,7 @@ async function route(req, env, ctx) {
       const p0=await env.DB.prepare("SELECT stock_tracked,stock_quantity FROM products WHERE id=?").bind(id).first();
       if (!p0) return E("not_found",404);
       if (!p0.stock_tracked) return E("stock_tracking_disabled",409);
-      const delta=type==="writeoff"?-qty:qty,next=p0.stock_quantity+delta;
+      const delta=(type==="writeoff"||(type==="adjustment"&&b.direction==="decrease"))?-qty:qty,next=p0.stock_quantity+delta;
       if (next<0) return E("insufficient_stock",409);
       const now=Date.now();
       const r=await env.DB.batch([

@@ -71,7 +71,7 @@
     <div class="err" id="pw_msg" role="status"></div>
   </form>
   <h2 style="margin-top:24px">هداياي</h2><div id="gifts" class="mu">جاري التحميل…</div>
-  <h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
+  <section class="card" style="margin-top:20px"><h2>حكاياتي وذكرياتي</h2><p class="mu">كل الحكايات والرسائل والألبومات اللي صنعتها من حسابك، في مكان واحد.</p><div id="myMoments" class="mu">جاري تحميل حكاياتك…</div><a class="btn o" href="/stories">اصنع حكاية جديدة</a></section><h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px">تقييمات مشترياتي</h2><div id="myReviews" class="mu">جاري تحميل التقييمات…</div>
 </div>
 </main>
@@ -291,4 +291,25 @@ async function loadOrders(){
       box.append(card)});
   }catch(e){box.textContent=msg(e.message)}
 }
+</script>
+<script>
+(async function(){
+ const box=document.getElementById("myMoments");if(!box)return;
+ const labels={story:"حكايتنا",future:"رسالة للمستقبل",album:"ألبوم ذكرياتنا",vouchers:"كوبونات المشاعر",countdown:"عداد المناسبات",daily:"مفاجأة كل يوم"};
+ let local=[];try{local=JSON.parse(localStorage.getItem("hk_moments")||"[]")}catch(e){}
+ let remote=[];try{const r=await fetch("/api/my/moments",{credentials:"same-origin"});if(r.ok){const d=await r.json();remote=d.moments||[]}}catch(e){}
+ const all=[...remote.map(x=>({...x,remote:true})),...local.filter(x=>!remote.some(y=>y.id===x.id)).map(x=>({...x,remote:false}))];
+ box.textContent="";
+ if(!all.length){box.textContent="لسه ما صنعتش حكايات. ابدأ بأول ذكرى وخليها تعيش.";return}
+ all.forEach(item=>{
+   const card=document.createElement("div");card.className="card";card.style.margin="12px 0";
+   const title=document.createElement("b");title.textContent=item.title||labels[item.kind]||"حكاية جديدة";
+   const meta=document.createElement("p");meta.className="mu";meta.textContent=(labels[item.kind]||"حكاية")+" · "+(item.createdAt?new Date(item.createdAt).toLocaleDateString("ar-EG"):"محفوظة على الجهاز");
+   const row=document.createElement("div");row.className="row";
+   const open=document.createElement("a");open.className="btn o";open.href="/stories?id="+encodeURIComponent(item.id);open.textContent="فتح الحكاية";
+   row.append(open);
+   if(item.remote){const del=document.createElement("button");del.type="button";del.className="btn o";del.textContent="حذف";del.onclick=async()=>{if(!confirm("تحب تحذف الحكاية دي نهائيًا؟"))return;del.disabled=true;try{const rr=await fetch("/api/my/moments/"+encodeURIComponent(item.id),{method:"DELETE",credentials:"same-origin"});if(!rr.ok)throw Error("تعذر الحذف");card.remove()}catch(e){del.disabled=false;alert("ماقدرناش نحذف الحكاية دلوقتي.")}};row.append(del)}
+   card.append(title,meta,row);box.append(card);
+ });
+})();
 </script></body></html>

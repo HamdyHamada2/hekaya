@@ -54,7 +54,7 @@ async function createPayment(env, order) {
     auth_token: auth.token, amount_cents: amount, expiration: 3600, order_id: o.id, currency: "EGP",
     integration_id: Number(env.PAYMOB_INTEGRATION_ID),
     billing_data: {
-      first_name: parts[0] || "NA", last_name: parts.slice(1).join(" ") || "NA", email: "na@example.com",
+      first_name: parts[0] || "NA", last_name: parts.slice(1).join(" ") || "NA", email: (typeof order.email === "string" && order.email) ? order.email : "na@example.com",
       phone_number: order.phone, apartment: "NA", floor: "NA", street: "NA", building: "NA",
       shipping_method: "NA", postal_code: "NA", city: "NA", country: "EG", state: "NA",
     },
@@ -1558,10 +1558,15 @@ async function route(req, env, ctx) {
       const b=await readBody(req),status=b.payment_status,id=Number(x[1]);
       if(!["pending","paid","failed","refunded"].includes(status))return E("bad_payment_status");
       if(status==="refunded")return E("refund_record_required",409);
-      const current=await env.DB.prepare("SELECT status,payment_status FROM orders WHERE id=?").bind(id).first();
+      const current=await env.DB.prepare("SELECT status,payment_status,method FROM orders WHERE id=?").bind(id).first();
       if(!current)return E("not_found",404);
       if(status===current.payment_status)return J({ok:true,payment_status:status});
       if(status==="paid"&&current.status==="cancelled")return E("cancelled_order_cannot_be_marked_paid",409);
+      if(status==="paid"&&current.method==="online")return E("gateway_confirmation_required",409);
+      if(status==="paid"&&current.method==="wallet"){
+        const receipt=await env.DB.prepare("SELECT 1 AS ok FROM receipts WHERE order_id=? AND image IS NOT NULL AND image<>''").bind(id).first();
+        if(!receipt)return E("receipt_required",409);
+      }
       const allowed={
         pending:["paid","failed"],
         failed:["pending","paid"],
@@ -1588,7 +1593,7 @@ async function route(req, env, ctx) {
       if (b.status !== current.status) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
         // Online orders must be confirmed by the payment provider before fulfillment.
-        if (["preparing","shipped","done"].includes(b.status) && current.method === "online" && current.payment_status !== "paid") {
+        if (["paid","preparing","shipped","done"].includes(b.status) && current.payment_status !== "paid" && (current.method === "online" || b.status === "paid")) {
           return E("payment_required_before_fulfillment", 409);
         }
         // A delivered COD order is not complete until cash collection is confirmed.
@@ -1717,7 +1722,7 @@ async function createOrder(req, env, user, ctx) {
   }
   if (method === "online") {
     try {
-      const pay = await createPayment(env, { id, total, name, phone });
+      const pay = await createPayment(env, { id, total, name, phone, email: customerEmail });
       await env.DB.prepare("UPDATE orders SET pay_ref=? WHERE id=?").bind(pay.ref, id).run();
       queueOrderNotice(ctx,env,id,"تم استلام طلبك","بدأنا متابعة طلبك، واستكمل الدفع من الصفحة المخصصة.");
       return J({ ...base, pay_url: pay.pay_url }, 201);

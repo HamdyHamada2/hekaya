@@ -70,7 +70,7 @@
       <h3>المتغيرات (لون / مقاس / نوع)</h3>
       <div class="mu">لو المنتج له أكثر من اختيار، أضف كل اختيار هنا. يمكن تحديد سعر ومخزون مستقل لكل متغير.</div>
       <div id="variantForm" class="card">
-        <label>اسم المتغير<input id="v_name" maxlength="80" required placeholder="أحمر - مقاس كبير"></label>
+        <label>اسم المتغير<input id="v_name" maxlength="80" placeholder="أحمر - مقاس كبير"></label>
         <label>خصائص المتغير بصيغة JSON (اختياري)<input id="v_options" maxlength="500" dir="ltr" placeholder='{"color":"red","size":"large"}'></label>
         <div class="row">
           <label style="flex:1;min-width:120px">SKU<input id="v_sku" maxlength="40" dir="ltr"></label>
@@ -317,6 +317,7 @@ async function loadVariants(productId){
 $("#v_submit").onclick=async()=>{
   $("#v_error").textContent="";
   if(!editing){$("#v_error").textContent="احفظ المنتج أولًا.";return}
+  if(!$("#v_name").value.trim()){$("#v_error").textContent="اكتب اسم المتغير.";return}
   let options={};try{options=JSON.parse($("#v_options").value||"{}")}catch(e){$("#v_error").textContent="صيغة الخصائص غير صحيحة.";return}
   const body={name:$("#v_name").value,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),options,stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
   try{await api("/admin/products/"+editing+"/variants","POST",body);$("#v_name").value="";$("#v_sku").value="";$("#v_price").value="";$("#v_options").value="";$("#v_track").checked=false;$("#v_low").value=5;$("#v_stock").value=0;loadVariants(editing);loadInventory()}

@@ -78,7 +78,9 @@
   const isOn = (href) => (href === "/account" ? path === "/account" || path === "/admin" : href === "/" ? path === "/" || path === "/index.html" : path === href);
   const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="hkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8d49a"/><stop offset="1" stop-color="#9c7d3e"/></linearGradient></defs><path d="M16 28S4 20.5 4 12.2A6.2 6.2 0 0 1 16 9.6a6.2 6.2 0 0 1 12 2.6C28 20.5 16 28 16 28z" fill="url(#hkg)"/><path d="M9.6 11.6c.7-2.1 2.5-3.1 4.3-2.6" stroke="#fff" stroke-opacity=".4" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
-  let top, tabs, foot, note, progress, progressFill, topButton, admin = false, inited = false;
+  let top, tabs, foot, note, progress, progressFill, topButton, themeButton, admin = false, inited = false;
+  let theme = "dark";
+  try { if (localStorage.getItem("hk_theme") === "light") theme = "light"; } catch (e) {}
 
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
@@ -125,7 +127,8 @@
     const sorted = order.map((h) => nav.find((x) => x[0] === h));
     top.innerHTML = '<div class="hk-in"><a class="hk-logo" href="/">' + LOGO + '<span>' + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + '</span></a>' +
       '<nav class="hk-nav" aria-label="Main">' + sorted.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + t(x[1]) + "</a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on"' : "") + ">" + t("nav_admin") + "</a>" : "") + "</nav>" +
-      (localizedPage ? '<button class="hk-lang" type="button" id="hk-lang">' + t("lang_btn") + "</button>" : "") + "</div>";
+      '<div class="hk-head-actions"><button class="hk-theme" type="button" id="hk-theme" aria-label="' + (theme === "dark" ? "Switch to light theme" : "التبديل للوضع الليلي") + '">' + (theme === "dark" ? "☼" : "☾") + '</button>' +
+      (localizedPage ? '<button class="hk-lang" type="button" id="hk-lang">' + t("lang_btn") + "</button>" : "") + "</div></div>";
     tabs.innerHTML = MOBILE_LINKS.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + svg(IC[x[2]]) + "<span>" + t(x[1]) + "</span></a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on" aria-current="page"' : "") + ">" + svg(IC.star) + "<span>" + t("nav_admin") + "</span></a>" : "");
     tabs.style.gridTemplateColumns = "repeat(" + (MOBILE_LINKS.length + (admin ? 1 : 0)) + ", minmax(0, 1fr))";
     foot.innerHTML = '<div class="hk-fin"><div class="hk-logo" style="font-size:20px">' + LOGO + "<span>" + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + "</span></div><div>" + t("foot_tag") + "</div>" +
@@ -133,6 +136,8 @@
       "<div>" + t("foot_priv") + "</div><div class=\"hk-flinks\"><a href=\"/privacy\">" + (lang === "ar" ? "الخصوصية" : "Privacy") + "</a><a href=\"/terms\">" + (lang === "ar" ? "الشروط" : "Terms") + "</a></div><div dir=\"ltr\">© 2026 " + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + " — " + t("foot_rights") + " · Eng: Hamdy Hamada</div></div>";
     const langButton = document.getElementById("hk-lang");
     if (langButton) langButton.onclick = () => HK.setLang(lang === "ar" ? "en" : "ar");
+    themeButton = document.getElementById("hk-theme");
+    if (themeButton) themeButton.onclick = () => { theme = theme === "dark" ? "light" : "dark"; applyTheme(); render(); };
     if (topButton) topButton.setAttribute("aria-label", lang === "ar" ? "العودة إلى أعلى الصفحة" : "Back to top");
     rotateNote();
   }
@@ -147,6 +152,13 @@
     const span = note.querySelector("span"); if (!span) return;
     span.textContent = NOTES[lang][noteIndex % NOTES[lang].length];
     noteIndex++;
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute("data-hk-theme", theme);
+    try { localStorage.setItem("hk_theme", theme); } catch (e) {}
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === "dark" ? "#100f12" : "#f5f0e8";
   }
 
   function apply() {
@@ -181,7 +193,7 @@
   }
   function init() {
     if (!document.body.hasAttribute("data-i18n-page")) lang = "ar";
-    build(); render(); apply(); inited = true; syncUserNav();
+    applyTheme(); build(); render(); apply(); inited = true; syncUserNav();
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) window.setInterval(rotateNote, 6500);
     const updateScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;

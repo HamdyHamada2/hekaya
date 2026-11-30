@@ -69,7 +69,7 @@
     <section id="variantsPanel" hidden>
       <h3>المتغيرات (لون / مقاس / نوع)</h3>
       <div class="mu">لو المنتج له أكثر من اختيار، أضف كل اختيار هنا. يمكن تحديد سعر ومخزون مستقل لكل متغير.</div>
-      <form id="variantForm" class="card">
+      <div id="variantForm" class="card">
         <label>اسم المتغير<input id="v_name" maxlength="80" required placeholder="أحمر - مقاس كبير"></label>
         <div class="row">
           <label style="flex:1;min-width:120px">SKU<input id="v_sku" maxlength="40" dir="ltr"></label>
@@ -80,8 +80,8 @@
           <label style="flex:1;min-width:120px">الكمية الافتتاحية<input id="v_stock" type="number" min="0" step="1" value="0"></label>
           <label style="flex:1;min-width:120px">حد التنبيه<input id="v_low" type="number" min="0" step="1" value="5"></label>
         </div>
-        <button class="btn" type="submit">إضافة المتغير</button><div id="v_error" class="err" role="status"></div>
-      </form>
+        <button class="btn" id="v_submit" type="button">إضافة المتغير</button><div id="v_error" class="err" role="status"></div>
+      </div>
       <div id="variantsList"></div>
     </section>
     <label class="row"><input id="p_track" type="checkbox"> تفعيل تتبع المخزون لهذا المنتج</label>
@@ -307,11 +307,11 @@ async function loadVariants(productId){
     });
   }catch(e){box.textContent=msg(e.message)}
 }
-$("#variantForm").onsubmit=async e=>{
-  e.preventDefault();$("#v_error").textContent="";
+$("#v_submit").onclick=async()=>{
+  $("#v_error").textContent="";
   if(!editing){$("#v_error").textContent="احفظ المنتج أولًا.";return}
   const body={name:$("#v_name").value,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
-  try{await api("/admin/products/"+editing+"/variants","POST",body);$("#variantForm").reset();$("#v_low").value=5;$("#v_stock").value=0;loadVariants(editing);loadInventory()}
+  try{await api("/admin/products/"+editing+"/variants","POST",body);$("#v_name").value="";$("#v_sku").value="";$("#v_price").value="";$("#v_track").checked=false;$("#v_low").value=5;$("#v_stock").value=0;loadVariants(editing);loadInventory()}
   catch(er){$("#v_error").textContent=msg(er.message)}
 };
 async function loadProductImages(id){

@@ -144,6 +144,19 @@
     let gallery=[];try{gallery=JSON.parse(p.images||"[]")}catch(e){}
     gallery.forEach(item=>body.append(h("img",{src:item.image,alt:item.alt||p.name,loading:"lazy"})));
     body.append(h("h2",{},p.name),h("p",{},p.description||"لا يوجد وصف إضافي."));
+    const reviewsPanel=h("section",{class:"card",style:"margin-top:14px"});
+    reviewsPanel.append(h("h3",{},"تقييمات وآراء العملاء"),h("div",{class:"mu"},"جاري تحميل التقييمات…"));
+    body.append(reviewsPanel);
+    api("/products/"+p.id+"/reviews").then(result=>{
+      reviewsPanel.textContent="";
+      const heading=h("div",{class:"row"},h("b",{},result.average?result.average.toFixed(1)+" / 5":"لا توجد تقييمات بعد"),h("span",{class:"mu"},"★".repeat(Math.round(result.average||0))+" · "+result.count+" تقييم"));
+      reviewsPanel.append(heading);
+      if(!result.reviews.length){reviewsPanel.append(h("p",{class:"mu"},"كن أول من يشاركنا رأيه بعد استلام المنتج."));return}
+      result.reviews.forEach(review=>reviewsPanel.append(h("div",{class:"card"},
+        h("div",{class:"row"},h("b",{},review.reviewer_name),h("span",{class:"mu"},"★".repeat(review.rating)+"☆".repeat(5-review.rating))),
+        review.review?h("p",{},review.review):null,
+        h("div",{class:"mu"},date(review.created_at)))));
+    }).catch(()=>{reviewsPanel.textContent="تعذر تحميل التقييمات حاليًا."});
     const priceLabel=h("div",{class:"pr"}),stockLabel=h("p",{class:"mu",role:"status"});
     let selectedVariant=null;
     const add=h("button",{class:"btn",type:"button",onclick:()=>{

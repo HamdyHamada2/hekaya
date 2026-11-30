@@ -1704,14 +1704,14 @@ async function createOrder(req, env, user, ctx) {
     if(address.length>300)return E("bad_input");
   }
   const method = b.method === "online" ? "online" : b.method === "wallet" ? "wallet" : "cod";
-  if (!name || !/^\+?\d{8,15}$/.test(phone) || address === null) return E("bad_input");
+  if (!name || !/^\+?\d{8,15}$/.test(phone) || !address || address.length > 300) return E("bad_input");
   if (method === "online" && !paymobReady(env)) return E("online_unavailable");
   if (method === "wallet") return E("wallet_unavailable");
   const { lines, inventoryLines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal, lines);
   const total = subtotal - cp.discount;
   const customerEmail=typeof b.email==="string"&&b.email.trim()?b.email.trim().toLowerCase():(user?.email||"");
-  if(customerEmail&&!EMAIL.test(customerEmail))return E("bad_input");
+  if(customerEmail&&(customerEmail.length>254||!EMAIL.test(customerEmail)))return E("bad_input");
   const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now(), customerEmail];
   let r;
   if (cp.code) {

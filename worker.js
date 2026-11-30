@@ -816,8 +816,21 @@ async function route(req, env, ctx) {
         const price=b.price==null||b.price===""?null:(Number.isInteger(b.price)&&b.price>=1&&b.price<=1000000?b.price:false);
         const tracked=b.stock_tracked===true||b.stock_tracked===1?1:0,quantity=Number.isInteger(b.stock_quantity)&&b.stock_quantity>=0&&b.stock_quantity<=1000000?b.stock_quantity:0;
         const low=Number.isInteger(b.low_stock_threshold)&&b.low_stock_threshold>=0?b.low_stock_threshold:5;
-        const options=b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?JSON.stringify(b.options):"{}";
+        const optionData=b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?b.options:{};
+        const options=JSON.stringify(optionData);
+        const colorKey=optionData.color?(typeof optionData.color==="object"?optionData.color.id:optionData.color):null;
+        const sizeKey=optionData.size?(typeof optionData.size==="object"?optionData.size.id:optionData.size):null;
         if(!name||sku===false||price===false||(tracked&&parent.stock_tracked)) return E(parent.stock_tracked?"variant_parent_stock_enabled":"bad_input",409);
+        if(colorKey||sizeKey){
+          const existing=await env.DB.prepare("SELECT options FROM product_variants WHERE product_id=? AND active=1").bind(productId).all();
+          const duplicate=existing.results.some(row=>{
+            let old={};try{old=JSON.parse(row.options||"{}")}catch(e){}
+            const oldColor=old.color?(typeof old.color==="object"?old.color.id:old.color):null;
+            const oldSize=old.size?(typeof old.size==="object"?old.size.id:old.size):null;
+            return oldColor===(colorKey||null)&&oldSize===(sizeKey||null);
+          });
+          if(duplicate)return E("variant_exists",409);
+        }
         try{
           const now=Date.now(),r=await env.DB.prepare("INSERT INTO product_variants(product_id,sku,name,options,price,stock_tracked,stock_quantity,low_stock_threshold,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?, ?,1,?,?,?)")
             .bind(productId,sku,name,options,price,tracked,quantity,low,Number.isInteger(b.sort_order)?b.sort_order:0,now,now).run();
@@ -837,8 +850,21 @@ async function route(req, env, ctx) {
         const tracked=b.stock_tracked===true||b.stock_tracked===1?1:0,quantity=Number.isInteger(b.stock_quantity)&&b.stock_quantity>=0?b.stock_quantity:0;
         if(!name||sku===false||price===false||(current.stock_tracked&&!tracked)||(tracked&&current.product_stock_tracked))return E("bad_input",409);
         if(current.stock_tracked&&quantity!==current.stock_quantity)return E("stock_movement_required",409);
-        const options=b.options===undefined?current.options:(b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?JSON.stringify(b.options):null);
-        if(options===null)return E("bad_input");
+        const optionData=b.options===undefined?(()=>{try{return JSON.parse(current.options||"{}")}catch(e){return {}}})():(b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?b.options:null);
+        if(optionData===null)return E("bad_input");
+        const options=JSON.stringify(optionData);
+        const colorKey=optionData.color?(typeof optionData.color==="object"?optionData.color.id:optionData.color):null;
+        const sizeKey=optionData.size?(typeof optionData.size==="object"?optionData.size.id:optionData.size):null;
+        if(colorKey||sizeKey){
+          const existing=await env.DB.prepare("SELECT id,options FROM product_variants WHERE product_id=? AND active=1 AND id!=?").bind(current.product_id,variantId).all();
+          const duplicate=existing.results.some(row=>{
+            let old={};try{old=JSON.parse(row.options||"{}")}catch(e){}
+            const oldColor=old.color?(typeof old.color==="object"?old.color.id:old.color):null;
+            const oldSize=old.size?(typeof old.size==="object"?old.size.id:old.size):null;
+            return oldColor===(colorKey||null)&&oldSize===(sizeKey||null);
+          });
+          if(duplicate)return E("variant_exists",409);
+        }
         try{
           const now=Date.now(),r=await env.DB.prepare("UPDATE product_variants SET name=?,sku=?,options=?,price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,active=?,updated_at=? WHERE id=?")
             .bind(name,sku,options,price,tracked,current.stock_tracked?current.stock_quantity:quantity,Number.isInteger(b.low_stock_threshold)?b.low_stock_threshold:5,b.active===false?0:1,now,variantId).run();

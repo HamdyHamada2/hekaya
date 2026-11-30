@@ -211,7 +211,7 @@ body>footer{display:none}
 </div>
 <div class="row"><label>طول الرسالة<select id="ph_length"><option value="short">قصيرة</option><option value="medium" selected>متوسطة</option><option value="long">طويلة</option></select></label><label>توقيعك (اختياري)<input id="ph_sign" maxlength="40" placeholder="من قلب بيحبك"></label></div>
 <div class="cta"><button class="btn" id="ph_generate" type="button">اكتب رسالة جديدة ✨</button><button class="btn o" id="ph_another" type="button">عبارة مختلفة 🔄</button></div>
-<div class="paper" id="ph_result" aria-live="polite"><h3 id="ph_title">رسالتك هتظهر هنا</h3><div class="tx" id="ph_text">اختار المناسبة واضغط «اكتب رسالة جديدة».</div><div class="acts"><button class="btn o" id="ph_copy" type="button">نسخ الرسالة</button><button class="btn o" id="ph_whatsapp" type="button">مشاركة واتساب</button><button class="btn" id="ph_use" type="button">استخدمها في هديتي 🎁</button></div><div class="note" id="ph_status" role="status"></div></div>
+<div class="paper" id="ph_result" aria-live="polite"><h3 id="ph_title">رسالتك هتظهر هنا</h3><div class="tx" id="ph_text">اختار المناسبة واضغط «اكتب رسالة جديدة».</div><div class="acts"><button class="btn o" id="ph_copy" type="button">نسخ الرسالة</button><button class="btn o" id="ph_whatsapp" type="button">مشاركة واتساب</button><button class="btn o" id="ph_save" type="button">☆ احفظ في المفضلة</button><button class="btn o" id="ph_download" type="button">تنزيل TXT</button><button class="btn" id="ph_use" type="button">استخدمها في هديتي 🎁</button></div><div class="row"><label>رسائلك المحفوظة<select id="ph_saved"><option value="">لا توجد رسالة محددة</option></select></label><div class="cta"><button class="btn o" id="ph_load" type="button">فتح المحفوظة</button><button class="btn o" id="ph_delete" type="button">حذف من المفضلة</button></div></div><div class="note" id="ph_status" role="status"></div></div>
 </section>
 
 <section id="demo">
@@ -892,6 +892,41 @@ function buildMessage(){
  g("ph_status").textContent="تقدر تعدّل الرسالة أو تنسخها أو تضيفها لهديتك.";
 }
 g("ph_generate").onclick=buildMessage;
+function readFavorites(){try{var x=JSON.parse(localStorage.getItem("hekaya_message_favorites")||"[]");return Array.isArray(x)?x.filter(function(v){return v&&typeof v.text==="string"}).slice(0,50):[]}catch(e){return[]}}
+function writeFavorites(list){try{localStorage.setItem("hekaya_message_favorites",JSON.stringify(list.slice(0,50)));return true}catch(e){return false}}
+function renderFavorites(){
+ var select=g("ph_saved"),items=readFavorites();select.textContent="";
+ var first=document.createElement("option");first.value="";first.textContent=items.length?"اختار رسالة محفوظة":"لا توجد رسائل محفوظة";select.appendChild(first);
+ items.forEach(function(item,i){var op=document.createElement("option");op.value=String(i);op.textContent=(item.title||"رسالة").slice(0,48)+" · "+(item.date||"");select.appendChild(op)});
+}
+g("ph_save").onclick=function(){
+ if(!messageNow){g("ph_status").textContent="اكتب رسالة الأول.";return}
+ var list=readFavorites(),title=g("ph_title").textContent;
+ if(list.some(function(x){return x.text===messageNow})){g("ph_status").textContent="الرسالة محفوظة بالفعل في المفضلة.";return}
+ list.unshift({title:title,text:messageNow,date:new Date().toLocaleDateString("ar-EG")});
+ if(writeFavorites(list)){renderFavorites();g("ph_status").textContent="اتحفظت الرسالة في المفضلة ✓"}
+ else g("ph_status").textContent="تعذر الحفظ. مساحة المتصفح قد تكون ممتلئة.";
+};
+g("ph_load").onclick=function(){
+ var i=Number(g("ph_saved").value),item=readFavorites()[i];
+ if(!item){g("ph_status").textContent="اختار رسالة محفوظة الأول.";return}
+ messageNow=item.text;g("ph_title").textContent=item.title||"رسالة محفوظة";g("ph_text").textContent=item.text;g("ph_status").textContent="تم فتح الرسالة المحفوظة.";
+};
+g("ph_delete").onclick=function(){
+ var i=Number(g("ph_saved").value),list=readFavorites();
+ if(!g("ph_saved").value||!list[i]){g("ph_status").textContent="اختار رسالة لحذفها.";return}
+ list.splice(i,1);if(writeFavorites(list)){renderFavorites();g("ph_status").textContent="اتحذفت من المفضلة."}else g("ph_status").textContent="تعذر تحديث المفضلة.";
+};
+g("ph_download").onclick=function(){
+ if(!messageNow){g("ph_status").textContent="اكتب الرسالة الأول.";return}
+ try{
+  var blob=new Blob([g("ph_title").textContent+"\n\n"+messageNow],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="hekaya-message.txt";a.click();setTimeout(function(){URL.revokeObjectURL(url)},120000);
+  g("ph_status").textContent="تم تجهيز ملف الرسالة للتنزيل.";
+ }catch(e){g("ph_status").textContent="تعذر تجهيز الملف للتنزيل."}
+};
+renderFavorites();
+
 g("ph_another").onclick=buildMessage;
 g("ph_copy").onclick=async function(){
  if(!messageNow){g("ph_status").textContent="اكتب الرسالة الأول.";return}

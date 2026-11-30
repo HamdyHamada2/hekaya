@@ -610,7 +610,9 @@ async function route(req, env, ctx) {
       const permissionByPath = p === "/api/admin/stats" ? "analytics"
         : p.startsWith("/api/admin/products") ? "products"
         : p.startsWith("/api/admin/coupons") ? "coupons"
-        : p.startsWith("/api/admin/orders") ? "orders" : null;
+        : p.startsWith("/api/admin/orders") ? "orders"
+        : p === "/api/admin/gifts" ? "gifts"
+        : p === "/api/admin/customers" ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
       else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
     }
@@ -657,6 +659,8 @@ async function route(req, env, ctx) {
       const r = await env.DB.prepare("UPDATE users SET " + sets.join(",") + " WHERE id=? AND role='employee'").bind(...values).run();
       return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
     }
+    if (p === "/api/admin/customers" && m === "GET") { const r = await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE role != 'admin' ORDER BY id DESC LIMIT 300").all(); return J(r.results); }
+    if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/stats" && m === "GET") {
       const c = async (q) => (await env.DB.prepare(q).first()).n;
       return J({

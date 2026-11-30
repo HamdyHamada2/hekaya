@@ -1493,7 +1493,7 @@ async function route(req, env, ctx) {
         if(already.quantity+qty>soldQty)return E("return_quantity_exceeded",409);
         const now=Date.now();
         if(tracked){
-          const current=variantId!==null
+          const current=stockMovementVariantId!==null
             ? await env.DB.prepare("SELECT stock_quantity FROM product_variants WHERE id=?").bind(stockId).first()
             : await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=?").bind(stockId).first();
           const before=current?.stock_quantity;

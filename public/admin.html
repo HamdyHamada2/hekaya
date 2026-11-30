@@ -342,6 +342,26 @@ async function loadOrders(){
         finally{historyButton.disabled=false;historyButton.textContent="إخفاء سجل الحالة"}
       }},"سجل تغييرات الحالة");
       card.append(historyButton,historyBox);
+      if(["preparing","shipped","done"].includes(o.status)){
+        const shipBox=h("div",{class:"card",style:"margin-top:10px"});
+        const provider=h("input",{maxlength:"60",value:o.shipping_provider||"",placeholder:"شركة الشحن"});
+        const tracking=h("input",{maxlength:"80",value:o.tracking_number||"",placeholder:"رقم البوليصة / التتبع"});
+        const trackingUrl=h("input",{maxlength:"300",value:o.tracking_url||"",placeholder:"رابط التتبع https://…",dir:"ltr"});
+        const shipStatus=h("div",{class:"mu",role:"status"});
+        const saveShipping=h("button",{class:"btn o",type:"button",onclick:async()=>{
+          saveShipping.disabled=true;shipStatus.textContent="جاري حفظ بيانات الشحن…";
+          try{
+            await api("/admin/orders/"+o.id+"/shipping","PUT",{provider:provider.value,tracking_number:tracking.value,tracking_url:trackingUrl.value});
+            shipStatus.className="ok";shipStatus.textContent="تم حفظ بيانات الشحن.";
+            await loadOrders();
+          }catch(e){shipStatus.className="err";shipStatus.textContent=msg(e.message);saveShipping.disabled=false}
+        }},"حفظ بيانات الشحن");
+        shipBox.append(h("b",{},"بيانات الشحن والتتبع"),
+          o.shipped_at?h("div",{class:"mu"},"خرج للتوصيل: "+new Date(o.shipped_at).toLocaleString("ar-EG")):null,
+          o.delivered_at?h("div",{class:"mu"},"تم التسليم: "+new Date(o.delivered_at).toLocaleString("ar-EG")):null,
+          h("label",{},"شركة الشحن",provider),h("label",{},"رقم التتبع",tracking),h("label",{},"رابط التتبع",trackingUrl),saveShipping,shipStatus);
+        card.append(shipBox);
+      }
       if(o.payment_status==="paid"||o.payment_status==="refunded"){
         const refundBox=h("div",{class:"card",style:"margin-top:10px"});refundBox.hidden=true;
         const refundButton=h("button",{class:"btn o",type:"button",onclick:async()=>{

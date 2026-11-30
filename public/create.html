@@ -530,7 +530,7 @@ HK.add({
     box.appendChild(grid);
   }
   $("#f_photo").onchange = async function () {
-    var field = this, files = Array.prototype.slice.call(field.files || []);
+    var field = this, files = Array.prototype.slice.call(field.files || []); field.value = "";
     st.photo = ""; st.photos = []; renderPhotoPreview();
     if (!files.length) return;
     if (files.length > 4) { field.value = ""; $("#err").textContent = HK.lang === "en" ? "Choose up to 4 photos." : "اختار 4 صور بحد أقصى."; return; }

@@ -601,6 +601,9 @@ async function loadCustomers(){
           const d=await api("/admin/customers/"+u.id);details.textContent="";
           const c=d.customer;
           details.append(h("div",{class:"mu"},"تاريخ التسجيل: "+date(c.created_at)),
+            h("div",{class:"mu",dir:"ltr"},"هاتف الحساب: "+(c.profile_phone||"لم يسجل رقمًا بعد")),
+            h("h4",{},"العناوين المحفوظة ("+(d.addresses||[]).length+")"),
+            ...(d.addresses||[]).map(addr=>h("div",{class:"mu"},"["+addr.label+"] "+addr.recipient_name+" · "+addr.phone+" · "+[addr.governorate,addr.city,addr.area,addr.street,addr.building,addr.floor,addr.apartment].filter(Boolean).join("، ")+(addr.is_default?" · افتراضي":""))),
             h("div",{class:"mu"},"كود الدعوة: "+(d.referral_code||"—")+" · الدعوات: "+d.referrals.invited+" · المكافآت: "+d.referrals.rewarded),
             h("h4",{},"طلبات العميل ("+d.orders.length+")"));
           if(!d.orders.length)details.append(h("p",{class:"mu"},"لا توجد طلبات."));

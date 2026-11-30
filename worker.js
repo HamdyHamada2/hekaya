@@ -162,7 +162,7 @@ function newId() {
   return b64(b).replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-const pub = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, ...(u.role === 'employee' ? { permissions: u.permissions || {} } : {}) });
+const pub = (u) => { let permissions = u.permissions || {}; if (typeof permissions === 'string') { try { permissions = JSON.parse(permissions); } catch { permissions = {}; } } return { id: u.id, email: u.email, name: u.name, role: u.role, ...(u.role === 'employee' ? { permissions } : {}) }; };
 const needAdmin = (user) => { if (!user) throw E("unauthorized", 401); if (user.role !== "admin") throw E("forbidden", 403); };
 const needUser = (user) => { if (!user) throw E("unauthorized", 401); };
 

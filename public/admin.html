@@ -290,6 +290,18 @@ async function loadOrders(){
           rc.textContent="…";try{const r=await api("/admin/orders/"+o.id+"/receipt");rc.textContent="";
             rc.append(h("div",{class:"mu"},(WN[r.wallet]||r.wallet)+(r.ref?" — عملية: "+r.ref:"")+" — "+date(r.uploaded_at)),h("img",{src:r.image,alt:"إيصال",style:"max-width:100%;border-radius:12px;margin-top:6px"}))}catch(e){rc.textContent=msg(e.message)}}},"عرض الإيصال"):h("span",{class:"err"},"لسه مرفعش إيصال")):null,
         rc,sel);
+      const historyBox=h("div",{class:"mu"});historyBox.hidden=true;
+      const historyButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
+        if(!historyBox.hidden){historyBox.hidden=true;historyButton.textContent="سجل تغييرات الحالة";return}
+        historyBox.hidden=false;historyBox.textContent="جاري تحميل السجل…";historyButton.disabled=true;
+        try{
+          const rows=await api("/admin/orders/"+o.id+"/history");historyBox.textContent="";
+          if(!rows.length)historyBox.textContent="لا توجد تغييرات مسجلة بعد تطبيق سجل الحالات.";
+          rows.forEach(hs=>historyBox.append(h("div",{class:"mu"},date(hs.created_at)+" · "+(SL[hs.old_status]||hs.old_status)+" ← "+(SL[hs.new_status]||hs.new_status)+" · "+(hs.employee_name||"النظام")+(hs.note?" · "+hs.note:""))));
+        }catch(e){historyBox.textContent=msg(e.message)}
+        finally{historyButton.disabled=false;historyButton.textContent="إخفاء سجل الحالة"}
+      }},"سجل تغييرات الحالة");
+      card.append(historyButton,historyBox);
       if(o.status==="done"){
         const returnsBox=h("div",{class:"card",style:"margin-top:12px"});
         const returnsList=h("div",{});
@@ -530,7 +542,43 @@ $("#movementExport").onclick=()=>{
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="hekaya-inventory-movements.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
-async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
+async function loadCustomers(){
+  const box=$("#customers");
+  try{
+    const rows=await api("/admin/customers");box.textContent="";
+    if(!rows.length){box.textContent="لا يوجد عملاء.";return}
+    rows.forEach(u=>{
+      const details=h("div",{class:"mu"});
+      const toggle=h("button",{class:"btn o",type:"button",onclick:async()=>{
+        if(!details.hidden){details.hidden=true;toggle.textContent="تفاصيل العميل";return}
+        details.hidden=false;details.textContent="جاري تحميل تفاصيل العميل…";toggle.disabled=true;
+        try{
+          const d=await api("/admin/customers/"+u.id);details.textContent="";
+          const c=d.customer;
+          details.append(h("div",{class:"mu"},"تاريخ التسجيل: "+date(c.created_at)),
+            h("div",{class:"mu"},"كود الدعوة: "+(d.referral_code||"—")+" · الدعوات: "+d.referrals.invited+" · المكافآت: "+d.referrals.rewarded),
+            h("h4",{},"طلبات العميل ("+d.orders.length+")"));
+          if(!d.orders.length)details.append(h("p",{class:"mu"},"لا توجد طلبات."));
+          d.orders.forEach(o=>details.append(h("div",{class:"card"},
+            h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),
+            h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)+" · "+(o.payment_status==="paid"?"مدفوع":"غير مدفوع")),
+            h("div",{class:"mu"},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),
+            o.coupon?h("div",{class:"mu"},"الكوبون: "+o.coupon+" · الخصم: "+o.discount+" ج.م"):null)));
+          details.append(h("h4",{},"الهدايا ("+d.gifts.length+")"));
+          if(!d.gifts.length)details.append(h("p",{class:"mu"},"لا توجد هدايا."));
+          d.gifts.forEach(g=>details.append(h("div",{class:"mu"},"هدية "+g.id+" · "+g.views+" مشاهدة · "+date(g.created_at))));
+        }catch(e){details.textContent=msg(e.message)}
+        finally{toggle.disabled=false;toggle.textContent="إخفاء التفاصيل"}
+      }},"تفاصيل العميل");
+      details.hidden=true;
+      box.append(h("div",{class:"card"},
+        h("b",{},u.name),h("div",{class:"mu"},u.email),
+        h("div",{class:"mu"},"رقم الحساب: "+u.id+" · التسجيل: "+date(u.created_at)),
+        h("div",{class:"mu"},"الطلبات: "+u.order_count+" · إجمالي المدفوع: "+moneyEGP(u.paid_total)+" · آخر طلب: "+(u.last_order_at?date(u.last_order_at):"لا يوجد")),
+        toggle,details));
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
 async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 function getVariantOptions(v){
   if(v&&v.options&&typeof v.options==="object")return v.options;

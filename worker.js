@@ -791,6 +791,10 @@ async function route(req, env, ctx) {
       const summary=await env.DB.prepare("SELECT COUNT(*) tracked,SUM(CASE WHEN stock_quantity=0 THEN 1 ELSE 0 END) out_of_stock,SUM(CASE WHEN stock_quantity>0 AND stock_quantity<=low_stock_threshold THEN 1 ELSE 0 END) low_stock FROM products WHERE stock_tracked=1 AND active=1").first();
       return J({products:r.results,summary});
     }
+    if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/movements$/)) && m === "GET") {
+      const r=await env.DB.prepare("SELECT m.id,m.movement_type,m.quantity,m.before_quantity,m.after_quantity,m.note,m.created_at,m.order_id,u.name AS employee_name FROM inventory_movements m LEFT JOIN users u ON u.id=m.employee_id WHERE m.product_id=? ORDER BY m.id DESC LIMIT 100").bind(Number(x[1])).all();
+      return J(r.results);
+    }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/images$/))) {
       const productId=Number(x[1]);
       if (!(await env.DB.prepare("SELECT 1 FROM products WHERE id=?").bind(productId).first())) return E("not_found",404);

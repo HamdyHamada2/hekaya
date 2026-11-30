@@ -1364,9 +1364,17 @@ async function createOrder(req, env, user) {
   await sweepExpiredInventory(env);
   await limit(env, "order:" + ip(req), 30, 86400);
   const b = await readBody(req);
-  const name = str(b.name, 2, 60);
-  const phone = typeof b.phone === "string" ? b.phone.replace(/[\s-]/g, "") : "";
-  const address = typeof b.address === "string" && b.address.length <= 300 ? b.address.trim() : null;
+  let name = str(b.name, 2, 60);
+  let phone = typeof b.phone === "string" ? b.phone.replace(/[\s-]/g, "") : "";
+  let address = typeof b.address === "string" && b.address.length <= 300 ? b.address.trim() : null;
+  if(b.address_id!==undefined&&b.address_id!==null&&b.address_id!==""){
+    if(!user||!Number.isInteger(Number(b.address_id))||Number(b.address_id)<1)return E("bad_input");
+    const saved=await env.DB.prepare("SELECT * FROM customer_addresses WHERE id=? AND user_id=?").bind(Number(b.address_id),user.id).first();
+    if(!saved)return E("bad_input");
+    name=name||saved.recipient_name;phone=phone||saved.phone;
+    address=[saved.governorate,saved.city,saved.area,saved.street,saved.building,saved.floor,saved.apartment,saved.notes].filter(Boolean).join("، ");
+    if(address.length>300)return E("bad_input");
+  }
   const method = b.method === "online" ? "online" : b.method === "wallet" ? "wallet" : "cod";
   if (!name || !/^\+?\d{8,15}$/.test(phone) || address === null) return E("bad_input");
   if (method === "online" && !paymobReady(env)) return E("online_unavailable");
@@ -1396,6 +1404,8 @@ async function createOrder(req, env, user) {
       .bind(...orderValues).run();
   }
   const id = r.meta.last_row_id;
+  await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) VALUES(?,'created','new',?,'إنشاء الطلب',?)")
+    .bind(id,user?.id??null,Date.now()).run();
   const reservationExpiry = method === "online" ? Date.now() + 70 * 60_000 : null;
   if (reservationExpiry) await env.DB.prepare("UPDATE orders SET payment_expires_at=? WHERE id=? AND status='new'").bind(reservationExpiry,id).run();
   let inventoryReserved=false;
@@ -1408,9 +1418,11 @@ async function createOrder(req, env, user) {
   }
   if (!inventoryReserved) {
     await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
+    await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) VALUES(?,'new','cancelled',NULL,'تعذر حجز المخزون',?)").bind(id,Date.now()).run();
     if (cp.code) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(cp.code).run();
     return E("out_of_stock", 409);
   }
+  await auditActivity(env,user||{role:"guest"},"order.created","order",id,{total,subtotal,discount:cp.discount,method});
   const base = { order_id: id, subtotal, discount: cp.discount, total };
   if (method === "wallet") {
     const token = randToken();

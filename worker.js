@@ -1089,12 +1089,22 @@ async function route(req, env, ctx) {
       return J(r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })));
     }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/payment$/)) && m === "PUT") {
-      const b=await readBody(req),status=b.payment_status;
+      const b=await readBody(req),status=b.payment_status,id=Number(x[1]);
       if(!["pending","paid","failed","refunded"].includes(status))return E("bad_payment_status");
-      const id=Number(x[1]),now=Date.now();
-      const r=await env.DB.prepare("UPDATE orders SET payment_status=?,paid_at=? WHERE id=?")
-        .bind(status,status==="paid"?now:null,id).run();
-      return r.meta.changes?J({ok:true,payment_status:status}):E("not_found",404);
+      const current=await env.DB.prepare("SELECT status,payment_status FROM orders WHERE id=?").bind(id).first();
+      if(!current)return E("not_found",404);
+      if(status===current.payment_status)return J({ok:true,payment_status:status});
+      const allowed={
+        pending:["paid","failed"],
+        failed:["pending","paid"],
+        paid:current.status==="cancelled"?["refunded"]:[],
+        refunded:[]
+      };
+      if(!allowed[current.payment_status]?.includes(status))return E("invalid_payment_transition",409);
+      const now=Date.now();
+      const r=await env.DB.prepare("UPDATE orders SET payment_status=?,paid_at=? WHERE id=? AND payment_status=?")
+        .bind(status,status==="paid"?(now):null,id,current.payment_status).run();
+      return r.meta.changes?J({ok:true,payment_status:status}):E("payment_status_conflict",409);
     }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)$/)) && m === "PUT") {
       const b = await readBody(req);

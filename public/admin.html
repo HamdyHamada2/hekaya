@@ -338,7 +338,7 @@ async function loadOrders(){
         try{
           const rows=await api("/admin/orders/"+o.id+"/history");historyBox.textContent="";
           if(!rows.length)historyBox.textContent="لا توجد تغييرات مسجلة بعد تطبيق سجل الحالات.";
-          rows.forEach(hs=>historyBox.append(h("div",{class:"mu"},date(hs.created_at)+" · "+(SL[hs.old_status]||hs.old_status)+" ← "+(SL[hs.new_status]||hs.new_status)+" · "+(hs.employee_name||"النظام")+(hs.note?" · "+hs.note:""))));
+          rows.forEach(hs=>historyBox.append(h("div",{class:"mu"},date(hs.created_at)+" · "+(hs.old_status==="unknown"?"الحالة عند تفعيل السجل: "+(SL[hs.new_status]||hs.new_status):(SL[hs.old_status]||hs.old_status)+" ← "+(SL[hs.new_status]||hs.new_status))+" · "+(hs.employee_name||"النظام")+(hs.note?" · "+hs.note:""))));
         }catch(e){historyBox.textContent=msg(e.message)}
         finally{historyButton.disabled=false;historyButton.textContent="إخفاء سجل الحالة"}
       }},"سجل تغييرات الحالة");

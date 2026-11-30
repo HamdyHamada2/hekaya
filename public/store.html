@@ -3,6 +3,7 @@
 <main class="w">
 <h1>🛍️ المتجر</h1>
 <p class="mu">هدايا ومنتجات جاهزة للتوصيل. 🎡 عندك كوبون من <a href="/wheel">عجلة الحظ</a>؟ استخدمه في السلة.</p>
+<div class="row" style="margin:14px 0"><label style="flex:1;min-width:180px">تصفية حسب التصنيف<select id="categoryFilter"><option value="">كل المنتجات</option></select></label></div>
 <div class="grid" id="grid">جاري التحميل…</div>
 <hr>
 <div class="cart-launch"><h2>السلة</h2><button class="btn o" id="cartToggle" type="button">عرض السلة (<span id="cartCount">0</span>)</button></div>
@@ -48,20 +49,42 @@
   let cfg={},products=[],cart={},applied=null;
   try{cart=JSON.parse(localStorage.getItem("hk_cart")||"{}")}catch(e){}
   const save=()=>{try{localStorage.setItem("hk_cart",JSON.stringify(cart))}catch(e){}};
-  try{cfg=await api("/config");products=await api("/products")}catch(e){$("#grid").textContent=msg(e.message);return}
+  let categories=[];
+  try{cfg=await api("/config");products=await api("/products");categories=await api("/categories")}catch(e){$("#grid").textContent=msg(e.message);return}
   if(cfg.online)$("#m_online").hidden=false;
   // Manual wallet transfers are disabled so private wallet details are never exposed to customers.
-  for(const id of Object.keys(cart))if(!products.some(p=>String(p.id)===id))delete cart[id];
-  const grid=$("#grid");grid.textContent="";
-  if(!products.length)grid.textContent="مفيش منتجات دلوقتي، ارجع قريب 💝";
-  products.forEach(p=>grid.append(h("div",{class:"card"},
-    p.image?h("img",{src:p.image,alt:p.name,loading:"lazy"}):null,
-    h("h3",{},p.name),h("p",{class:"mu"},p.description),h("div",{class:"pr"},p.price+" ج.م"),
-    h("div",{class:"row"},
-      h("button",{class:"btn o",type:"button",onclick:()=>showProduct(p)},"التفاصيل"),
-      h("button",{class:"btn",type:"button",onclick:()=>{cart[p.id]=Math.min(20,(cart[p.id]||0)+1);save();renderCart();openCart()}},"أضف للسلة")
-    )
-  )));
+  for(const id of Object.keys(cart)){
+    const p=products.find(x=>String(x.id)===id);
+    if(!p || (p.stock_tracked && p.stock_quantity<=0))delete cart[id];
+    else if(p.stock_tracked)cart[id]=Math.min(cart[id],p.stock_quantity,20);
+  }
+  const grid=$("#grid"),categorySelect=$("#categoryFilter");
+  categories.forEach(c=>categorySelect.append(h("option",{value:c.id},c.name)));
+  function renderProducts(){
+    grid.textContent="";
+    const selected=categorySelect.value;
+    const visible=products.filter(p=>!selected||String(p.category_id||"")===selected);
+    if(!visible.length){grid.textContent="مفيش منتجات في التصنيف ده حاليًا.";return}
+    visible.forEach(p=>{
+      const available=!p.stock_tracked||p.stock_quantity>0;
+      const add=h("button",{class:"btn",type:"button",onclick:()=>{
+        const max=p.stock_tracked?Math.min(20,p.stock_quantity):20;
+        if((cart[p.id]||0)>=max)return;
+        cart[p.id]=(cart[p.id]||0)+1;save();renderCart();openCart()
+      }},"أضف للسلة");
+      if(!available){add.disabled=true;add.textContent="نفد المخزون"}
+      grid.append(h("div",{class:"card"},
+        p.image?h("img",{src:p.image,alt:p.name,loading:"lazy"}):null,
+        h("h3",{},p.name),h("p",{class:"mu"},p.description),h("div",{class:"pr"},p.price+" ج.م"),
+        p.category_name?h("div",{class:"mu"},p.category_name):null,
+        p.stock_tracked?h("div",{class:p.stock_quantity>0?"ok":"err"},p.stock_quantity>0?"متاح: "+p.stock_quantity+" قطعة":"غير متاح حاليًا"):null,
+        p.featured?h("span",{class:"badge"},"منتج مميز"):null,
+        h("div",{class:"row"},h("button",{class:"btn o",type:"button",onclick:()=>showProduct(p)},"التفاصيل"),add)
+      ));
+    });
+  }
+  categorySelect.onchange=renderProducts;
+  renderProducts();
   const items=()=>Object.entries(cart).map(([id,q])=>({id:+id,qty:q}));
   function subtotal(){return Object.entries(cart).reduce((a,[id,q])=>a+products.find(x=>String(x.id)===id).price*q,0)}
   function renderCart(){
@@ -70,7 +93,7 @@
     if(applied&&applied.subtotal!==sub){applied=null;$("#c_cmsg").className="err";$("#c_cmsg").textContent=ids.length?"السلة اتغيرت، اضغط تطبيق على الكوبون تاني.":""}
     ids.forEach(id=>{const p=products.find(x=>String(x.id)===id),q=cart[id];
       box.append(h("div",{class:"card row"},h("b",{},p.name),h("span",{class:"mu"},q+" × "+p.price),
-        h("button",{class:"btn o",type:"button",onclick:()=>{cart[id]=Math.min(20,q+1);save();renderCart()}},"+"),
+        h("button",{class:"btn o",type:"button",onclick:()=>{cart[id]=Math.min(20,p.stock_tracked?p.stock_quantity:20,q+1);save();renderCart()}},"+"),
         h("button",{class:"btn o",type:"button",onclick:()=>{if(q<=1)delete cart[id];else cart[id]=q-1;save();renderCart()}},"−")))});
     if(!ids.length)box.append(h("p",{class:"mu"},"السلة فاضية."));
     else{box.append(h("p",{},"المجموع: "+sub+" ج.م"));
@@ -84,8 +107,12 @@
   function showProduct(p){
     const body=$("#productModalBody");body.textContent="";
     if(p.image)body.append(h("img",{src:p.image,alt:p.name}));
+    const available=!p.stock_tracked||p.stock_quantity>0;
     body.append(h("h2",{},p.name),h("p",{},p.description||"لا يوجد وصف إضافي."),h("div",{class:"pr"},p.price+" ج.م"),
-      h("button",{class:"btn",type:"button",onclick:()=>{cart[p.id]=Math.min(20,(cart[p.id]||0)+1);save();renderCart();$("#productModal").hidden=true;openCart()}},"أضف للسلة"));
+      p.stock_tracked?h("p",{class:p.stock_quantity>0?"ok":"err"},p.stock_quantity>0?"متاح: "+p.stock_quantity+" قطعة":"نفد المخزون"):null);
+    const add=h("button",{class:"btn",type:"button",onclick:()=>{const max=p.stock_tracked?Math.min(20,p.stock_quantity):20;if((cart[p.id]||0)<max)cart[p.id]=(cart[p.id]||0)+1;save();renderCart();$("#productModal").hidden=true;openCart()}},"أضف للسلة");
+    if(!available)add.disabled=true;
+    body.append(add);
     $("#productModal").hidden=false;
   }
   $("#productModalClose").onclick=()=>$("#productModal").hidden=true;

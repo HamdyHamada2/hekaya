@@ -647,7 +647,7 @@ const ACTIVITY_LABELS={
   "order.created":"إنشاء طلب جديد","order.status_changed":"تغيير حالة طلب","order.payment_changed":"تغيير حالة الدفع",
   "employee.created":"إنشاء حساب موظف","employee.updated":"تعديل موظف","coupon.created":"إنشاء كوبون",
   "coupon.updated":"تعديل كوبون","coupon.deleted":"حذف كوبون","inventory.adjusted":"تعديل المخزون",
-  "return.created":"تسجيل مرتجع","order.payment_confirmed":"تأكيد دفع إلكتروني","order.late_payment_confirmed":"دفع إلكتروني متأخر","order.refund_recorded":"تسجيل رد مبلغ","order.payment_expired":"انتهاء مهلة الدفع","order.cancelled_by_customer":"إلغاء العميل للطلب","order.receipt_uploaded":"رفع إيصال الدفع","inventory.adjusted":"تعديل المخزون","expense.created":"تسجيل مصروف","expense.deleted":"حذف مصروف","product.created":"إضافة منتج","profile.updated":"تعديل بيانات العميل"
+  "return.created":"تسجيل مرتجع","order.payment_confirmed":"تأكيد دفع إلكتروني","order.late_payment_confirmed":"دفع إلكتروني متأخر","order.refund_recorded":"تسجيل رد مبلغ","order.payment_expired":"انتهاء مهلة الدفع","order.cancelled_by_customer":"إلغاء العميل للطلب","order.receipt_uploaded":"رفع إيصال الدفع","inventory.adjusted":"تعديل المخزون","expense.created":"تسجيل مصروف","expense.deleted":"حذف مصروف","product.created":"إضافة منتج","profile.updated":"تعديل بيانات العميل","customer.profile_updated":"تحديث الملف الشخصي للعميل","customer.address_created":"إضافة عنوان للعميل","customer.address_updated":"تعديل عنوان العميل","customer.address_deleted":"حذف عنوان للعميل"
 };
 let activityCache=[];
 function activityDetails(row){
@@ -658,6 +658,8 @@ function activityDetails(row){
   if(row.action==="employee.created")parts.push(d.email||"");
   if(row.action==="employee.updated")parts.push(d.active_changed?(d.active?"تم التفعيل":"تم الإيقاف"):"تم تعديل الصلاحيات");
   if(row.action.startsWith("coupon."))parts.push(row.entity_id+(d.max_discount?" · أقصى خصم "+d.max_discount+" ج.م":""));
+  if(row.action.startsWith("customer.address_"))parts.push("العميل #"+row.entity_id+(d.address_id?" · العنوان #"+d.address_id:"")+(d.is_default?" · افتراضي":""));
+  if(row.action==="customer.profile_updated")parts.push("العميل #"+row.entity_id+" · تم تحديث رقم الهاتف");
   return parts.filter(Boolean).join(" · ");
 }
 function renderActivity(){

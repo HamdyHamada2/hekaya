@@ -123,6 +123,18 @@
   <div id="categories" data-permission="products"></div>
   <h2 style="margin-top:24px" data-permission="products">المخزون والتنبيهات</h2>
   <div id="inventory" data-permission="products" class="mu">جاري تحميل المخزون…</div>
+  <h2 style="margin-top:24px" data-permission="products">تقارير وتحليلات المخزون</h2>
+  <section class="card" data-permission="products">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <b>ملخص قيمة المخزون والمبيعات</b>
+      <button class="btn o" id="inventoryReportRefresh" type="button">تحديث التقرير</button>
+    </div>
+    <div id="inventoryReportStats" class="stats">جاري تحميل التقرير…</div>
+    <h3>أكثر المنتجات مبيعًا</h3>
+    <div id="inventoryBestSellers" class="mu">جاري تحميل المنتجات…</div>
+    <button class="btn o" id="inventoryReportExport" type="button">تصدير التقرير CSV</button>
+    <div class="mu">يعتمد ترتيب الأكثر مبيعًا على حركات البيع المسجلة عند تسليم الطلبات للمنتجات التي يتتبع النظام مخزونها.</div>
+  </section>
   <h2 style="margin-top:24px" data-permission="products">سجل حركات المخزون</h2>
   <div class="card" data-permission="products">
     <div class="row" style="flex-wrap:wrap">
@@ -343,6 +355,35 @@ async function loadInventory(){
     });
   }catch(e){box.textContent=msg(e.message)}
 }
+let inventoryReportCache=null;
+const moneyEGP=n=>Number(n||0).toLocaleString("ar-EG")+" ج.م";
+async function loadInventoryReports(){
+  const stats=$("#inventoryReportStats"),best=$("#inventoryBestSellers");
+  stats.textContent="جاري تحميل التقرير…";best.textContent="جاري تحميل المنتجات…";
+  try{
+    const r=await api("/admin/inventory/reports");inventoryReportCache=r;const s=r.inventory||{};
+    stats.textContent="";
+    [["قيمة المخزون بالتكلفة",moneyEGP(s.cost_value)],["قيمة المخزون بسعر البيع",moneyEGP(s.retail_value)],["عدد القطع المتاحة",String(s.units||0)],["أصناف منخفضة",String(s.low_count||0)],["أصناف نافدة",String(s.out_count||0)],["أصناف تتبع المخزون",String(s.tracked_items||0)],["إيرادات الطلبات المدفوعة",moneyEGP(r.sales?.paid_revenue)],["عدد الطلبات المدفوعة",String(r.sales?.paid_orders||0)]].forEach(([label,value])=>stats.append(h("div",{},h("b",{},value),label)));
+    best.textContent="";
+    if(!r.best_sellers?.length){best.textContent="لا توجد مبيعات مؤكدة مسجلة للمنتجات ذات المخزون المتتبع حتى الآن."}
+    else r.best_sellers.forEach((p,index)=>best.append(h("div",{class:"row",style:"justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"},h("span",{},(index+1)+". "+p.product_name+(p.variant_name?" · "+p.variant_name:"")),h("b",{},p.sold+" قطعة"))));
+  }catch(e){stats.textContent=msg(e.message);best.textContent="تعذر تحميل التقرير"}
+}
+$("#inventoryReportRefresh").onclick=loadInventoryReports;
+$("#inventoryReportExport").onclick=()=>{
+  if(!inventoryReportCache){alert("حمّل التقرير أولًا.");return}
+  const r=inventoryReportCache,s=r.inventory||{},rows=[
+    ["المؤشر","القيمة"],
+    ["قيمة المخزون بالتكلفة",s.cost_value||0],["قيمة المخزون بسعر البيع",s.retail_value||0],
+    ["عدد القطع المتاحة",s.units||0],["أصناف منخفضة",s.low_count||0],["أصناف نافدة",s.out_count||0],
+    ["أصناف تتبع المخزون",s.tracked_items||0],["إيرادات الطلبات المدفوعة",r.sales?.paid_revenue||0],["عدد الطلبات المدفوعة",r.sales?.paid_orders||0],
+    [],["الأكثر مبيعًا","الكمية"],
+    ...(r.best_sellers||[]).map(p=>[(p.product_name||"")+(p.variant_name?" - "+p.variant_name:""),p.sold])
+  ];
+  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="hekaya-inventory-report.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
 const MOVEMENT_LABELS={opening:"رصيد افتتاحي",purchase:"إضافة مخزون",sale:"بيع مؤكد",return:"مرتجع",adjustment:"تسوية",reservation:"حجز طلب",release:"تحرير حجز",writeoff:"سحب / هالك"};
 let movementRowsCache=[];
 async function loadMovementLedger(){

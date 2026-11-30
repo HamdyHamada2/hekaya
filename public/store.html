@@ -124,9 +124,10 @@
     const add=h("button",{class:"btn",type:"button",onclick:()=>{const key=cartKey(p,selectedVariant),max=maxFor(p,selectedVariant);if((cart[key]||0)<max)cart[key]=(cart[key]||0)+1;save();renderCart();$("#productModal").hidden=true;openCart()}},"أضف للسلة");
     const refreshVariant=()=>{
       const max=maxFor(p,selectedVariant),tracked=selectedVariant&&selectedVariant.stock_tracked?selectedVariant.stock_tracked:p.stock_tracked;
+      const actual=selectedVariant&&selectedVariant.stock_tracked?selectedVariant.stock_quantity:p.stock_quantity;
       priceLabel.textContent=priceFor(p,selectedVariant)+" ج.م";
       stockLabel.className=max>0?"ok":"err";
-      stockLabel.textContent=tracked?(max>0?"متاح: "+max+" قطعة":"نفد المخزون"):"متاح للطلب";
+      stockLabel.textContent=tracked?(max>0?"متاح: "+actual+" قطعة":"نفد المخزون"):"متاح للطلب";
       add.disabled=max<=0;
     };
     if(variantSelect){variantSelect.onchange=()=>{selectedVariant=p.variantList.find(v=>String(v.id)===variantSelect.value)||null;refreshVariant()};body.append(h("label",{},"اختار النوع / المقاس / اللون",variantSelect))}

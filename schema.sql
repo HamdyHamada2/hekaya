@@ -242,6 +242,17 @@ CREATE TABLE IF NOT EXISTS customer_addresses (
 );
 CREATE INDEX IF NOT EXISTS idx_customer_addresses_user ON customer_addresses(user_id,is_default DESC,updated_at DESC);
 
+CREATE TABLE IF NOT EXISTS coupon_targets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  coupon_code TEXT NOT NULL REFERENCES coupons(code) ON DELETE CASCADE,
+  target_type TEXT NOT NULL CHECK (target_type IN ('product','category')),
+  target_id INTEGER NOT NULL CHECK (target_id > 0),
+  created_at INTEGER NOT NULL,
+  UNIQUE(coupon_code,target_type,target_id)
+);
+CREATE INDEX IF NOT EXISTS idx_coupon_targets_coupon ON coupon_targets(coupon_code,target_type,target_id);
+CREATE INDEX IF NOT EXISTS idx_coupon_targets_lookup ON coupon_targets(target_type,target_id,coupon_code);
+
 CREATE TABLE IF NOT EXISTS order_refunds (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE RESTRICT,

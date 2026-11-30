@@ -5,8 +5,10 @@
 <p class="mu">هدايا ومنتجات جاهزة للتوصيل. 🎡 عندك كوبون من <a href="/wheel">عجلة الحظ</a>؟ استخدمه في السلة.</p>
 <div class="grid" id="grid">جاري التحميل…</div>
 <hr>
-<h2>السلة</h2>
-<div id="cart"></div>
+<div class="cart-launch"><h2>السلة</h2><button class="btn o" id="cartToggle" type="button">عرض السلة (<span id="cartCount">0</span>)</button></div>
+<div id="cartPanel" class="cart-panel" aria-label="سلة التسوق">
+  <div class="cart-panel-head"><b>سلة التسوق</b><button class="btn o" id="cartClose" type="button">إغلاق</button></div>
+  <div id="cart"></div>
 <form id="co" hidden>
   <div class="row"><input id="c_code" placeholder="كود الخصم (لو عندك)" dir="ltr" maxlength="24" style="flex:1;min-width:150px"><button class="btn o" id="c_apply" type="button">تطبيق</button></div>
   <div id="c_cmsg" class="err" role="status"></div>
@@ -20,6 +22,24 @@
   <div class="err" id="c_err" role="status"></div>
 </form>
 <div id="done" class="card" hidden></div>
+</div>
+<section id="tracking" class="card" style="margin-top:24px"><h2>طلباتي وتتبع الطلب</h2><div id="myOrders" class="mu">سجّل دخولك لعرض طلباتك وتتبع حالتها.</div></section>
+<div id="productModal" class="product-modal" hidden role="dialog" aria-modal="true"><div class="product-modal-card"><button class="btn o" id="productModalClose" type="button">إغلاق</button><div id="productModalBody"></div></div></div>
+</main>
+<style>
+.cart-launch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cart-panel{position:fixed;z-index:100;inset:auto 0 0;max-height:82vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:#171410;border:1px solid #4a4130;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px #0009;transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility .25s}
+.cart-panel.open{transform:translateY(0);visibility:visible}
+.cart-panel-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-18px;background:#171410;padding:4px 0 12px;z-index:2}
+.cart-panel #co{max-width:720px;margin:12px auto 0}
+.product-modal{position:fixed;inset:0;z-index:110;background:#000b;display:grid;place-items:center;padding:16px}
+.product-modal-card{width:min(100%,560px);max-height:88vh;overflow:auto;background:#1c1914;border:1px solid #4a4130;border-radius:20px;padding:18px}
+.product-modal-card img{width:100%;max-height:300px;object-fit:contain;border-radius:14px}
+.order-status{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.order-status span{padding:5px 10px;border:1px solid #4a4130;border-radius:99px;font-size:13px}
+.order-status .active{background:#c8a45c;color:#1d1810;border-color:#c8a45c}
+@media(prefers-reduced-motion:reduce){.cart-panel{transition:none}}
+</style>
 </main>
 <script src="/shell.js"></script>
 <script src="/app.js"></script>
@@ -35,11 +55,19 @@
   for(const id of Object.keys(cart))if(!products.some(p=>String(p.id)===id))delete cart[id];
   const grid=$("#grid");grid.textContent="";
   if(!products.length)grid.textContent="مفيش منتجات دلوقتي، ارجع قريب 💝";
-  products.forEach(p=>grid.append(h("div",{class:"card"},p.image?h("img",{src:p.image,alt:p.name}):null,h("h3",{},p.name),h("p",{class:"mu"},p.description),h("div",{class:"pr"},p.price+" ج.م"),h("button",{class:"btn",type:"button",onclick:()=>{cart[p.id]=Math.min(20,(cart[p.id]||0)+1);save();renderCart()}},"أضف للسلة"))));
+  products.forEach(p=>grid.append(h("div",{class:"card"},
+    p.image?h("img",{src:p.image,alt:p.name,loading:"lazy"}):null,
+    h("h3",{},p.name),h("p",{class:"mu"},p.description),h("div",{class:"pr"},p.price+" ج.م"),
+    h("div",{class:"row"},
+      h("button",{class:"btn o",type:"button",onclick:()=>showProduct(p)},"التفاصيل"),
+      h("button",{class:"btn",type:"button",onclick:()=>{cart[p.id]=Math.min(20,(cart[p.id]||0)+1);save();renderCart();openCart()}},"أضف للسلة")
+    )
+  )));
   const items=()=>Object.entries(cart).map(([id,q])=>({id:+id,qty:q}));
   function subtotal(){return Object.entries(cart).reduce((a,[id,q])=>a+products.find(x=>String(x.id)===id).price*q,0)}
   function renderCart(){
     const box=$("#cart");box.textContent="";const ids=Object.keys(cart),sub=subtotal();
+    $("#cartCount").textContent=ids.reduce((n,id)=>n+cart[id],0);
     if(applied&&applied.subtotal!==sub){applied=null;$("#c_cmsg").className="err";$("#c_cmsg").textContent=ids.length?"السلة اتغيرت، اضغط تطبيق على الكوبون تاني.":""}
     ids.forEach(id=>{const p=products.find(x=>String(x.id)===id),q=cart[id];
       box.append(h("div",{class:"card row"},h("b",{},p.name),h("span",{class:"mu"},q+" × "+p.price),
@@ -51,6 +79,18 @@
       box.append(h("p",{},"الإجمالي: ",h("b",{class:"pr"},(applied?applied.total:sub)+" ج.م")))}
     $("#co").hidden=!ids.length;
   }
+  function openCart(){ $("#cartPanel").classList.add("open"); }
+  function closeCart(){ $("#cartPanel").classList.remove("open"); }
+  $("#cartToggle").onclick=openCart; $("#cartClose").onclick=closeCart;
+  function showProduct(p){
+    const body=$("#productModalBody");body.textContent="";
+    if(p.image)body.append(h("img",{src:p.image,alt:p.name}));
+    body.append(h("h2",{},p.name),h("p",{},p.description||"لا يوجد وصف إضافي."),h("div",{class:"pr"},p.price+" ج.م"),
+      h("button",{class:"btn",type:"button",onclick:()=>{cart[p.id]=Math.min(20,(cart[p.id]||0)+1);save();renderCart();$("#productModal").hidden=true;openCart()}},"أضف للسلة"));
+    $("#productModal").hidden=false;
+  }
+  $("#productModalClose").onclick=()=>$("#productModal").hidden=true;
+  $("#productModal").onclick=e=>{if(e.target.id==="productModal")$("#productModal").hidden=true};
   renderCart();
   $("#c_apply").onclick=async()=>{
     const code=$("#c_code").value.trim();$("#c_cmsg").className="err";$("#c_cmsg").textContent="";
@@ -59,7 +99,28 @@
     catch(e){applied=null;$("#c_cmsg").textContent=msg(e.message)}
     renderCart();
   };
-  try{const r=await api("/me");if(r.user)$("#c_name").value=r.user.name}catch(e){}
+  try{
+    const me=await api("/me");
+    if(me.user){$("#c_name").value=me.user.name;loadMyOrders()}
+    else $("#myOrders").textContent="سجّل دخولك لعرض الطلبات المرتبطة بحسابك.";
+  }catch(e){}
+  async function loadMyOrders(){
+    try{
+      const orders=await api("/my/orders"),box=$("#myOrders");box.textContent="";
+      if(!orders.length){box.textContent="لسه معندكش طلبات مرتبطة بالحساب.";return}
+      const labels={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"ملغي"};
+      const steps=["new","paid","preparing","shipped","done"];
+      orders.forEach(o=>{
+        const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" · "+o.total+" ج.م"),
+          h("div",{class:"mu"},date(o.created_at)),
+          h("div",{},o.items.map(i=>i.name+" × "+i.qty).join("، ")),
+          h("div",{class:"order-status"},steps.map(k=>h("span",{class:o.status===k||steps.indexOf(o.status)>steps.indexOf(k)?"active":""},labels[k]))),
+          o.status==="cancelled"?h("p",{class:"err"},"تم إلغاء الطلب."):null
+        );
+        box.append(card);
+      });
+    }catch(e){$("#myOrders").textContent=e.message==="unauthorized"?"سجّل دخولك لعرض طلباتك.":msg(e.message)}
+  }
   $("#co").onsubmit=async e=>{
     e.preventDefault();$("#c_err").textContent="";$("#c_go").disabled=true;
     try{

@@ -173,6 +173,10 @@
       if(first)selectedSizeId=first.id;
     }
     const refresh=()=>{
+      if(notice){
+        selectedVariant=null;priceLabel.textContent="";stockLabel.className="err";
+        stockLabel.textContent=notice;add.disabled=true;return;
+      }
       selectedVariant=findCombo(selectedColorId,selectedSizeId);
       if((hasColors&&!selectedColorId)||(hasSizes&&!selectedSizeId))selectedVariant=null;
       if(!selectedVariant){

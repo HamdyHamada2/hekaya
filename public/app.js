@@ -24,6 +24,7 @@ const ERR = {
   unauthorized: "لازم تسجّل دخول الأول", forbidden: "مش مسموح لك بالعملية دي", not_configured: "السيرفر لسه مش متظبط",
   too_large: "الحجم كبير جدًا",
   bad_token: "الرابط منتهي أو غير صحيح، اطلب رابط جديد.",
+  referral_invalid: "كود الدعوة غير صحيح", referral_code_unavailable: "تعذر إنشاء كود الدعوة، جرّب لاحقًا",
   coupon_invalid: "الكوبون غير صحيح", coupon_expired: "الكوبون منتهي", coupon_used: "الكوبون اتستخدم كله",
   coupon_owner: "الكوبون ده مش على حسابك", coupon_min: "الطلب أقل من الحد الأدنى للكوبون",
   coupon_login: "سجّل دخول الأول عشان تستخدم الكوبون ده", coupon_first: "الكوبون ده لأول طلب بس",

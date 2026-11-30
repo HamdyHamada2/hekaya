@@ -291,7 +291,12 @@ async function route(req, env, ctx) {
         try {
           await env.DB.prepare("INSERT INTO referral_codes(user_id,code,created_at) VALUES(?,?,?)").bind(user.id, code, Date.now()).run();
           row = { code }; break;
-        } catch (e) { if (!/UNIQUE|PRIMARY/i.test(String((e && e.message) || e))) throw e; }
+        } catch (e) {
+          if (!/UNIQUE|PRIMARY/i.test(String((e && e.message) || e))) throw e;
+          // Another request for this user may have created the code concurrently.
+          row = await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(user.id).first();
+          if (row) break;
+        }
       }
       if (!row) return E("referral_code_unavailable", 503);
     }

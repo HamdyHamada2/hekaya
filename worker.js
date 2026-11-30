@@ -214,7 +214,7 @@ async function priceItems(env, items) {
   return { lines, inventoryLines, total };
 }
 
-async function reserveInventory(env, orderId, lines) {
+async function reserveInventory(env, orderId, lines, expiresAt = null) {
   for (const line of lines) {
     const current = await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=? AND active=1 AND stock_tracked=1").bind(line.id).first();
     if (!current || current.stock_quantity < line.qty) {
@@ -231,8 +231,8 @@ async function reserveInventory(env, orderId, lines) {
     }
     try {
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,created_at,updated_at) VALUES(?,?,?,'reserved',?,?)")
-          .bind(orderId, line.id, line.qty, now, now),
+        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,expires_at,created_at,updated_at) VALUES(?,?,?,'reserved',?,?,?)")
+          .bind(orderId, line.id, line.qty, expiresAt, now, now),
         env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'reservation',?,?,?,'حجز مخزون لطلب',?)")
           .bind(line.id, orderId, -line.qty, current.stock_quantity, after, now)
       ]);
@@ -256,6 +256,18 @@ async function releaseInventory(env, orderId) {
       env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,'release',?,?,?,'إرجاع مخزون بعد إلغاء الطلب',? WHERE changes()=1")
         .bind(row.product_id, orderId, row.quantity, before, after, now)
     ]);
+  }
+}
+
+async function sweepExpiredInventory(env) {
+  const now=Date.now();
+  const expired=await env.DB.prepare("SELECT DISTINCT o.id,o.coupon FROM orders o JOIN inventory_reservations r ON r.order_id=o.id WHERE o.status='new' AND o.method='online' AND r.status='reserved' AND r.expires_at IS NOT NULL AND r.expires_at<=? LIMIT 100").bind(now).all();
+  for(const order of expired.results){
+    const changed=await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new' AND method='online'").bind(order.id).run();
+    if(changed.meta.changes){
+      await releaseInventory(env,order.id);
+      if(order.coupon) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(order.coupon).run();
+    }
   }
 }
 
@@ -934,6 +946,7 @@ async function route(req, env, ctx) {
 }
 
 async function createOrder(req, env, user) {
+  await sweepExpiredInventory(env);
   await limit(env, "order:" + ip(req), 30, 86400);
   const b = await readBody(req);
   const name = str(b.name, 2, 60);
@@ -968,7 +981,8 @@ async function createOrder(req, env, user) {
       .bind(...orderValues).run();
   }
   const id = r.meta.last_row_id;
-  if (!(await reserveInventory(env, id, inventoryLines))) {
+  const reservationExpiry = method === "online" ? Date.now() + 30 * 60_000 : null;
+  if (!(await reserveInventory(env, id, inventoryLines, reservationExpiry))) {
     await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
     if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
     return E("out_of_stock", 409);
@@ -1028,5 +1042,8 @@ export default {
       console.error(e);
       return J({ error: "server_error", ...(env.DEBUG === "1" ? { detail: String((e && e.message) || e).slice(0, 200) } : {}) }, 500);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(sweepExpiredInventory(env).catch(e => console.error("inventory expiry sweep failed", e)));
   },
 };

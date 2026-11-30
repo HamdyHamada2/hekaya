@@ -31,7 +31,12 @@
 </form>
 <div id="done" class="card" hidden></div>
 </div>
-<section id="tracking" class="card" style="margin-top:24px"><h2>طلباتي وتتبع الطلب</h2><div id="myOrders" class="mu">سجّل دخولك لعرض طلباتك وتتبع حالتها.</div></section>
+<section id="tracking" class="card" style="margin-top:24px"><h2>طلباتي وتتبع الطلب</h2>
+<div id="myOrders" class="mu">سجّل دخولك لعرض طلباتك وتتبع حالتها.</div>
+<div class="card" style="margin-top:14px"><b>تتبع طلب كضيف</b><p class="mu">لو طلبت من غير حساب، اكتب رقم الطلب ورقم الموبايل المسجل وقت الشراء.</p>
+<form id="guestTrackForm"><label>رقم الطلب<input id="guestTrackId" type="number" min="1" step="1" required inputmode="numeric"></label>
+<label>رقم الموبايل<input id="guestTrackPhone" type="tel" dir="ltr" required maxlength="16" autocomplete="tel" placeholder="01012345678"></label>
+<button class="btn o" id="guestTrackSubmit" type="submit">عرض حالة الطلب</button><div id="guestTrackResult" class="mu" role="status" aria-live="polite"></div></form></div></section>
 <div id="productModal" class="product-modal" hidden role="dialog" aria-modal="true"><div class="product-modal-card"><button class="btn o" id="productModalClose" type="button">إغلاق</button><div id="productModalBody"></div></div></div>
 <style>
 .cart-launch{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -289,6 +294,28 @@
       }catch(e){}
     }else $("#myOrders").textContent="سجّل دخولك لعرض الطلبات المرتبطة بحسابك.";
   }catch(e){}
+  $("#guestTrackForm").onsubmit=async e=>{
+    e.preventDefault();
+    const box=$("#guestTrackResult"),submit=$("#guestTrackSubmit");
+    box.className="mu";box.textContent="جاري البحث عن الطلب…";submit.disabled=true;
+    try{
+      const result=await api("/guest/orders/lookup","POST",{order_id:Number($("#guestTrackId").value),phone:$("#guestTrackPhone").value});
+      const o=result.order;
+      const statuses={new:"تم استلام الطلب",paid:"تم تأكيد الدفع",preparing:"جاري تجهيز الطلب",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"تم إلغاء الطلب"};
+      const payment=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ بالكامل":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
+      box.textContent="";
+      box.append(h("b",{},"طلب #"+o.id+" · "+o.total+" ج.م"),
+        h("div",{class:o.status==="cancelled"?"err":"ok"},"حالة الطلب: "+(statuses[o.status]||o.status)),
+        h("div",{class:"mu"},"حالة الدفع: "+payment),
+        h("div",{class:"mu"},"المنتجات: "+o.items.map(i=>i.name+" × "+i.qty).join("، ")),
+        o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+o.refunded_total+" ج.م"):null);
+      if(o.shipping_provider||o.tracking_number)box.append(h("div",{class:"mu"},"الشحن: "+(o.shipping_provider||"غير محدد")+(o.tracking_number?" · رقم التتبع: "+o.tracking_number:"")),
+        o.tracking_url?h("a",{class:"btn o",href:o.tracking_url,target:"_blank",rel:"noopener noreferrer"},"تتبع الشحنة"):null);
+      if(o.shipped_at)box.append(h("div",{class:"mu"},"خرج للتوصيل: "+new Date(o.shipped_at).toLocaleString("ar-EG")));
+      if(o.delivered_at)box.append(h("div",{class:"mu"},"تم التسليم: "+new Date(o.delivered_at).toLocaleString("ar-EG")));
+    }catch(error){box.className="err";box.textContent=error.message==="guest_order_not_found"?"لم نعثر على طلب بهذه البيانات. راجع رقم الطلب ورقم الموبايل.":msg(error.message)}
+    finally{submit.disabled=false}
+  };
   async function loadMyOrders(){
     try{
       const response=await api("/my/orders"),orders=response.orders||[],box=$("#myOrders");box.textContent="";

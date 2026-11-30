@@ -910,7 +910,7 @@ async function route(req, env, ctx) {
       const b = await readBody(req);
       if (!STATUSES.includes(b.status)) return E("bad_status");
       const orderId = Number(x[1]);
-      const current = await env.DB.prepare("SELECT status,user_id FROM orders WHERE id=?").bind(orderId).first();
+      const current = await env.DB.prepare("SELECT status,user_id,coupon FROM orders WHERE id=?").bind(orderId).first();
       if (!current) return E("not_found", 404);
       // Allow a repeated status request so a failed referral-reward attempt
       // can be retried, but reject backwards/terminal-state transitions.
@@ -920,7 +920,12 @@ async function route(req, env, ctx) {
           .bind(b.status, orderId, current.status).run();
         if (!changed.meta.changes) return E("order_status_conflict", 409);
       }
-      if (b.status === "cancelled") await releaseInventory(env, orderId);
+      if (b.status === "cancelled") {
+        await releaseInventory(env, orderId);
+        if (current.status !== "cancelled" && current.coupon) {
+          await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
+        }
+      }
       if (b.status === "done") await fulfillInventory(env, orderId);
       if (b.status === "done") {
         const referral = await env.DB.prepare("SELECT referrer_user_id,rewarded_at FROM referrals WHERE referred_user_id=?").bind(

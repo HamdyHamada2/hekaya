@@ -1587,6 +1587,18 @@ async function route(req, env, ctx) {
       // can be retried, but reject backwards/terminal-state transitions.
       if (b.status !== current.status) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
+        // Online orders must be confirmed by the payment provider before fulfillment.
+        if (["preparing","shipped","done"].includes(b.status) && current.method === "online" && current.payment_status !== "paid") {
+          return E("payment_required_before_fulfillment", 409);
+        }
+        // A delivered COD order is not complete until cash collection is confirmed.
+        if (b.status === "done" && current.payment_status !== "paid") {
+          return E("payment_required_before_delivery_completion", 409);
+        }
+        // A paid order can only be cancelled after a full refund has been recorded.
+        if (b.status === "cancelled" && current.payment_status === "paid") {
+          return E("refund_required_before_cancellation", 409);
+        }
         const nextPaymentStatus=b.status==="cancelled"&&current.method==="online"&&current.payment_status!=="paid"?"failed":current.payment_status;
         const changed = await env.DB.batch([
           env.DB.prepare("UPDATE orders SET status=?,payment_status=?,shipped_at=CASE WHEN ?='shipped' THEN COALESCE(shipped_at,?) ELSE shipped_at END,delivered_at=CASE WHEN ?='done' THEN COALESCE(delivered_at,?) ELSE delivered_at END WHERE id=? AND status=?")

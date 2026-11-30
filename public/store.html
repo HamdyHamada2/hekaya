@@ -240,7 +240,7 @@
   $("#c_apply").onclick=async()=>{
     const code=$("#c_code").value.trim();$("#c_cmsg").className="err";$("#c_cmsg").textContent="";
     if(!code){applied=null;renderCart();return}
-    try{applied=await api("/coupons/check","POST",{code,items:items()});$("#c_cmsg").className="ok";$("#c_cmsg").textContent="تم تطبيق الخصم ✅"}
+    try{applied=await api("/coupons/check","POST",{code,items:items()});$("#c_cmsg").className="ok";$("#c_cmsg").textContent=applied.eligible_subtotal<applied.subtotal?"تم تطبيق الخصم على المنتجات المؤهلة فقط ✅":"تم تطبيق الخصم ✅"}
     catch(e){applied=null;$("#c_cmsg").textContent=msg(e.message)}
     renderCart();
   };

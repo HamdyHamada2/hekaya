@@ -1641,8 +1641,8 @@ async function route(req, env, ctx) {
           await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
         }
       }
-      if (b.status === "done") await fulfillInventory(env, orderId);
-      if (b.status === "done") {
+      if (b.status === "done" && current.payment_status === "paid") await fulfillInventory(env, orderId);
+      if (b.status === "done" && current.payment_status === "paid") {
         const referral = await env.DB.prepare("SELECT referrer_user_id,rewarded_at FROM referrals WHERE referred_user_id=?").bind(
           (await env.DB.prepare("SELECT user_id FROM orders WHERE id=?").bind(orderId).first())?.user_id
         ).first();

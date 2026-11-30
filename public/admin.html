@@ -24,6 +24,16 @@
     <div id="employees" class="mu">جاري تحميل الموظفين…</div>
   </section>
 
+  <section id="activityPanel" class="card" hidden>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h2>سجل نشاط الإدارة والموظفين</h2>
+      <button class="btn o" id="activityRefresh" type="button">تحديث السجل</button>
+    </div>
+    <p class="mu">يعرض آخر الإجراءات الإدارية وتغييرات الطلبات والكوبونات والموظفين. السجل متاح للمدير فقط.</p>
+    <input id="activitySearch" type="search" placeholder="ابحث في السجل…" aria-label="البحث في سجل النشاط">
+    <div id="activityRows" class="mu">جاري تحميل سجل النشاط…</div>
+  </section>
+
   <h2 style="margin-top:24px" data-permission="customers">العملاء</h2>
   <div id="customers" data-permission="customers" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px" data-permission="gifts">الهدايا</h2>
@@ -544,6 +554,39 @@ $("#movementExport").onclick=()=>{
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="hekaya-inventory-movements.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
+const ACTIVITY_LABELS={
+  "order.created":"إنشاء طلب جديد","order.status_changed":"تغيير حالة طلب","order.payment_changed":"تغيير حالة الدفع",
+  "employee.created":"إنشاء حساب موظف","employee.updated":"تعديل موظف","coupon.created":"إنشاء كوبون",
+  "coupon.updated":"تعديل كوبون","coupon.deleted":"حذف كوبون","inventory.adjusted":"تعديل المخزون",
+  "return.created":"تسجيل مرتجع","order.payment_confirmed":"تأكيد دفع إلكتروني","profile.updated":"تعديل بيانات العميل"
+};
+let activityCache=[];
+function activityDetails(row){
+  const d=row.details||{},parts=[];
+  if(row.action==="order.created")parts.push("الإجمالي "+(d.total??"—")+" ج.م · "+(d.method||""));
+  if(row.action==="order.status_changed")parts.push((SL[d.from]||d.from||"—")+" ← "+(SL[d.to]||d.to||"—"));
+  if(row.action==="order.payment_changed")parts.push((d.from||"—")+" ← "+(d.to||"—"));
+  if(row.action==="employee.created")parts.push(d.email||"");
+  if(row.action==="employee.updated")parts.push(d.active_changed?(d.active?"تم التفعيل":"تم الإيقاف"):"تم تعديل الصلاحيات");
+  if(row.action.startsWith("coupon."))parts.push(row.entity_id+(d.max_discount?" · أقصى خصم "+d.max_discount+" ج.م":""));
+  return parts.filter(Boolean).join(" · ");
+}
+function renderActivity(){
+  const q=$("#activitySearch").value.trim().toLowerCase(),box=$("#activityRows");box.textContent="";
+  const rows=activityCache.filter(row=>(ACTIVITY_LABELS[row.action]||row.action).toLowerCase().includes(q)||String(row.actor_name||"").toLowerCase().includes(q)||String(row.entity_id||"").toLowerCase().includes(q));
+  if(!rows.length){box.textContent="لا توجد نتائج مطابقة.";return}
+  rows.forEach(row=>box.append(h("div",{class:"card"},
+    h("b",{},ACTIVITY_LABELS[row.action]||row.action),
+    h("div",{class:"mu"},(row.actor_name||"النظام")+" · "+date(row.created_at)+" · "+row.actor_role),
+    h("div",{class:"mu"},(row.entity_type||"")+" "+(row.entity_id||"")),
+    activityDetails(row)?h("div",{class:"mu"},activityDetails(row)):null)));
+}
+async function loadActivity(){
+  const box=$("#activityRows");box.textContent="جاري تحميل سجل النشاط…";
+  try{activityCache=await api("/admin/activity");renderActivity()}
+  catch(e){box.textContent=msg(e.message)}
+}
+$("#activityRefresh").onclick=loadActivity;$("#activitySearch").oninput=renderActivity;
 async function loadCustomers(){
   const box=$("#customers");
   try{
@@ -698,7 +741,7 @@ async function loadProds(){
   const u=await mountHeader();
   if(!u||!["admin","employee"].includes(u.role)){$("#gate").hidden=false;return}
   $("#dash").hidden=false;
-  if(u.role==="admin"){$("#employeesPanel").hidden=false;loadEmployees()}
+  if(u.role==="admin"){$("#employeesPanel").hidden=false;$("#activityPanel").hidden=false;loadEmployees();loadActivity()}
   else document.querySelectorAll("[data-permission]").forEach(el=>{if(u.permissions?.[el.dataset.permission]!==true)el.hidden=true});
   if(u.role==="admin"||u.permissions?.analytics){loadStats();loadFinanceReports();loadExpenses();}
   if(u.role==="admin"||u.permissions?.orders)loadOrders();

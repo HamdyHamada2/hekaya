@@ -201,7 +201,7 @@ const randInt = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 
 async function priceItems(env, items) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) throw E("bad_items");
-  const lines=[],inventoryLines=[];let total=0;
+  const lineMap=new Map(),inventoryMap=new Map();let total=0;
   for(const it of items){
     const id=it&&it.id,qty=it&&it.qty,variantId=it&&it.variant_id;
     if(!Number.isInteger(id)||!Number.isInteger(qty)||qty<1||qty>20||(variantId!=null&&(!Number.isInteger(variantId)||variantId<1))) throw E("bad_items");
@@ -215,12 +215,19 @@ async function priceItems(env, items) {
     }else if(variantCount.n>0) throw E("bad_items");
     const price=variant&&variant.price!=null?variant.price:pr.price;
     const name=variant?pr.name+" - "+variant.name:pr.name;
-    lines.push({id:pr.id,name,price,qty,...(pr.sku?{sku:pr.sku}:{}),...(variant?{variant_id:variant.id,variant_name:variant.name,...(variant.sku?{variant_sku:variant.sku}:{})}:{})});
-    if(variant&&variant.stock_tracked) inventoryLines.push({id:pr.id,variant_id:variant.id,qty});
-    else if(pr.stock_tracked) inventoryLines.push({id:pr.id,qty});
+    const key=pr.id+":"+(variant?variant.id:"");
+    const existing=lineMap.get(key);
+    if(existing){if(existing.qty+qty>20)throw E("bad_items");existing.qty+=qty}
+    else lineMap.set(key,{id:pr.id,name,price,qty,...(pr.sku?{sku:pr.sku}:{}),...(variant?{variant_id:variant.id,variant_name:variant.name,...(variant.sku?{variant_sku:variant.sku}:{})}:{})});
+    const inventoryKey=variant&&variant.stock_tracked?pr.id+":"+variant.id:pr.id+":product";
+    if(variant&&variant.stock_tracked||pr.stock_tracked){
+      const inv=inventoryMap.get(inventoryKey);
+      if(inv){if(inv.qty+qty>20)throw E("bad_items");inv.qty+=qty}
+      else inventoryMap.set(inventoryKey,variant&&variant.stock_tracked?{id:pr.id,variant_id:variant.id,qty}:{id:pr.id,qty});
+    }
     total+=price*qty;
   }
-  return {lines,inventoryLines,total};
+  return {lines:[...lineMap.values()],inventoryLines:[...inventoryMap.values()],total};
 }
 
 async function reserveInventory(env, orderId, lines, expiresAt = null) {

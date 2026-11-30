@@ -193,16 +193,69 @@ const randInt = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 
 async function priceItems(env, items) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) throw E("bad_items");
-  const lines = []; let total = 0;
+  const lines = [], inventoryLines = []; let total = 0;
   for (const it of items) {
     const id = it && it.id, qty = it && it.qty;
     if (!Number.isInteger(id) || !Number.isInteger(qty) || qty < 1 || qty > 20) throw E("bad_items");
-    const pr = await env.DB.prepare("SELECT id,name,price FROM products WHERE id=? AND active=1").bind(id).first();
+    const pr = await env.DB.prepare("SELECT id,name,price,sku,stock_tracked FROM products WHERE id=? AND active=1").bind(id).first();
     if (!pr) throw E("bad_items");
-    lines.push({ id: pr.id, name: pr.name, price: pr.price, qty });
+    lines.push({ id: pr.id, name: pr.name, price: pr.price, qty, ...(pr.sku ? { sku: pr.sku } : {}) });
+    if (pr.stock_tracked) inventoryLines.push({ id: pr.id, qty });
     total += pr.price * qty;
   }
-  return { lines, total };
+  return { lines, inventoryLines, total };
+}
+
+async function reserveInventory(env, orderId, lines) {
+  for (const line of lines) {
+    const current = await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=? AND active=1 AND stock_tracked=1").bind(line.id).first();
+    if (!current || current.stock_quantity < line.qty) {
+      await releaseInventory(env, orderId);
+      return false;
+    }
+    const now = Date.now(), after = current.stock_quantity - line.qty;
+    const updated = await env.DB.prepare(
+      "UPDATE products SET stock_quantity=?,updated_at=? WHERE id=? AND active=1 AND stock_tracked=1 AND stock_quantity=?"
+    ).bind(after, now, line.id, current.stock_quantity).run();
+    if (!updated.meta.changes) {
+      await releaseInventory(env, orderId);
+      return false;
+    }
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,created_at,updated_at) VALUES(?,?,?,'reserved',?,?)")
+        .bind(orderId, line.id, line.qty, now, now),
+      env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'reservation',?,?,?,'حجز مخزون لطلب',?)")
+        .bind(line.id, orderId, -line.qty, current.stock_quantity, after, now)
+    ]);
+  }
+  return true;
+}
+
+async function releaseInventory(env, orderId) {
+  const rows = await env.DB.prepare("SELECT id,product_id,quantity FROM inventory_reservations WHERE order_id=? AND status='reserved'").bind(orderId).all();
+  for (const row of rows.results) {
+    const now = Date.now();
+    const p = await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=?").bind(row.product_id).first();
+    const before = p ? p.stock_quantity : null, after = p ? p.stock_quantity + row.quantity : null;
+    await env.DB.batch([
+      env.DB.prepare("UPDATE inventory_reservations SET status='released',updated_at=? WHERE id=? AND status='reserved'").bind(now, row.id),
+      env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=? AND changes()=1").bind(row.quantity, now, row.product_id),
+      env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,'release',?,?,?,'إرجاع مخزون بعد إلغاء الطلب',? WHERE changes()=1")
+        .bind(row.product_id, orderId, row.quantity, before, after, now)
+    ]);
+  }
+}
+
+async function fulfillInventory(env, orderId) {
+  const rows = await env.DB.prepare("SELECT id,product_id,quantity FROM inventory_reservations WHERE order_id=? AND status='reserved'").bind(orderId).all();
+  for (const row of rows.results) {
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE inventory_reservations SET status='fulfilled',updated_at=? WHERE id=? AND status='reserved'").bind(now, row.id),
+      env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,note,created_at) SELECT ?,?,'sale',?,'تأكيد البيع بعد التسليم',? WHERE changes()=1")
+        .bind(row.product_id, orderId, -row.quantity, now)
+    ]);
+  }
 }
 
 async function priceWithCoupon(env, user, rawCode, subtotal) {
@@ -471,7 +524,11 @@ async function route(req, env, ctx) {
 
   // ---- store
   if (p === "/api/products" && m === "GET") {
-    const r = await env.DB.prepare("SELECT id,name,description,price,image FROM products WHERE active=1 ORDER BY id DESC LIMIT 100").all();
+    const r = await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
+    return J(r.results);
+  }
+  if (p === "/api/categories" && m === "GET") {
+    const r = await env.DB.prepare("SELECT id,name,slug,description,image FROM product_categories WHERE active=1 ORDER BY sort_order,id").all();
     return J(r.results);
   }
   if (p === "/api/my/orders" && m === "GET") {
@@ -608,7 +665,7 @@ async function route(req, env, ctx) {
     if (employeePath) needAdmin(user);
     else {
       const permissionByPath = p === "/api/admin/stats" ? "analytics"
-        : p.startsWith("/api/admin/products") ? "products"
+        : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/categories")) ? "products"
         : p.startsWith("/api/admin/coupons") ? "coupons"
         : p.startsWith("/api/admin/orders") ? "orders"
         : p === "/api/admin/gifts" ? "gifts"
@@ -671,8 +728,60 @@ async function route(req, env, ctx) {
       });
     }
     if (p === "/api/admin/products" && m === "GET") {
-      const r = await env.DB.prepare("SELECT * FROM products ORDER BY id DESC LIMIT 300").all();
+      const r = await env.DB.prepare("SELECT p.*,c.name AS category_name,(SELECT COUNT(*) FROM product_images i WHERE i.product_id=p.id) AS image_count FROM products p LEFT JOIN product_categories c ON c.id=p.category_id ORDER BY p.id DESC LIMIT 500").all();
       return J(r.results);
+    }
+    if (p === "/api/admin/categories" && m === "GET") {
+      const r = await env.DB.prepare("SELECT c.*,(SELECT COUNT(*) FROM products p WHERE p.category_id=c.id) AS product_count FROM product_categories c ORDER BY c.sort_order,c.id").all();
+      return J(r.results);
+    }
+    if (p === "/api/admin/categories" && m === "POST") {
+      const b = await readBody(req), name = str(b.name,2,60);
+      const slug = (typeof b.slug === "string" ? b.slug : (name || "").toLowerCase()).trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");
+      if (!name || !/^[a-z0-9-]{2,60}$/.test(slug)) return E("bad_input");
+      try {
+        const now=Date.now();
+        const r=await env.DB.prepare("INSERT INTO product_categories(name,slug,description,image,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)")
+          .bind(name,slug,typeof b.description==="string"?b.description.slice(0,300):"",typeof b.image==="string"?b.image:"",b.active===false?0:1,Number.isInteger(b.sort_order)?b.sort_order:0,now,now).run();
+        return J({id:r.meta.last_row_id},201);
+      } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("category_slug_taken",409); throw e; }
+    }
+    if ((x = p.match(/^\/api\/admin\/categories\/(\d+)$/))) {
+      if (m === "PUT") {
+        const b=await readBody(req),name=str(b.name,2,60),slug=typeof b.slug==="string"?b.slug.trim().toLowerCase():"";
+        if (!name || !/^[a-z0-9-]{2,60}$/.test(slug)) return E("bad_input");
+        try {
+          const r=await env.DB.prepare("UPDATE product_categories SET name=?,slug=?,description=?,active=?,sort_order=?,updated_at=? WHERE id=?")
+            .bind(name,slug,typeof b.description==="string"?b.description.slice(0,300):"",b.active===false?0:1,Number.isInteger(b.sort_order)?b.sort_order:0,Date.now(),Number(x[1])).run();
+          return r.meta.changes?J({ok:true}):E("not_found",404);
+        } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("category_slug_taken",409); throw e; }
+      }
+      if (m === "DELETE") {
+        const r=await env.DB.prepare("UPDATE product_categories SET active=0,updated_at=? WHERE id=?").bind(Date.now(),Number(x[1])).run();
+        return r.meta.changes?J({ok:true}):E("not_found",404);
+      }
+    }
+    if (p === "/api/admin/inventory" && m === "GET") {
+      const r=await env.DB.prepare("SELECT id,name,sku,stock_quantity,low_stock_threshold,active,CASE WHEN stock_quantity=0 THEN 'out' WHEN stock_quantity<=low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM products WHERE stock_tracked=1 ORDER BY CASE WHEN stock_quantity=0 THEN 0 WHEN stock_quantity<=low_stock_threshold THEN 1 ELSE 2 END,stock_quantity,id DESC LIMIT 500").all();
+      const summary=await env.DB.prepare("SELECT COUNT(*) tracked,SUM(CASE WHEN stock_quantity=0 THEN 1 ELSE 0 END) out_of_stock,SUM(CASE WHEN stock_quantity>0 AND stock_quantity<=low_stock_threshold THEN 1 ELSE 0 END) low_stock FROM products WHERE stock_tracked=1 AND active=1").first();
+      return J({products:r.results,summary});
+    }
+    if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/stock$/)) && m === "POST") {
+      const b=await readBody(req),id=Number(x[1]),qty=b.quantity,type=b.type;
+      if (!Number.isInteger(qty)||qty<1||qty>1000000||!["purchase","return","adjustment","writeoff"].includes(type)) return E("bad_input");
+      const p0=await env.DB.prepare("SELECT stock_tracked,stock_quantity FROM products WHERE id=?").bind(id).first();
+      if (!p0) return E("not_found",404);
+      if (!p0.stock_tracked) return E("stock_tracking_disabled",409);
+      const delta=type==="writeoff"?-qty:qty,next=p0.stock_quantity+delta;
+      if (next<0) return E("insufficient_stock",409);
+      const now=Date.now();
+      const r=await env.DB.batch([
+        env.DB.prepare("UPDATE products SET stock_quantity=?,updated_at=? WHERE id=? AND stock_quantity=?").bind(next,now,id,p0.stock_quantity),
+        env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1")
+          .bind(id,user.id,type,delta,p0.stock_quantity,next,typeof b.note==="string"?b.note.slice(0,240):"",now)
+      ]);
+      if (!r[0]?.meta?.changes) return E("stock_conflict",409);
+      return J({ok:true,stock_quantity:next});
     }
     if (p === "/api/admin/products" && m === "POST") {
       const v = productInput(await readBody(req, 300_000));

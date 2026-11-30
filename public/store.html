@@ -31,7 +31,7 @@
   const save=()=>{try{localStorage.setItem("hk_cart",JSON.stringify(cart))}catch(e){}};
   try{cfg=await api("/config");products=await api("/products")}catch(e){$("#grid").textContent=msg(e.message);return}
   if(cfg.online)$("#m_online").hidden=false;
-  if(cfg.wallet)$("#m_wallet").hidden=false;
+  // Manual wallet transfers are disabled so private wallet details are never exposed to customers.
   for(const id of Object.keys(cart))if(!products.some(p=>String(p.id)===id))delete cart[id];
   const grid=$("#grid");grid.textContent="";
   if(!products.length)grid.textContent="مفيش منتجات دلوقتي، ارجع قريب 💝";

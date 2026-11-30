@@ -814,6 +814,24 @@ async function route(req, env, ctx) {
       const rows=await env.DB.prepare(sql).bind(...values).all();
       return J(rows.results);
     }
+    if (p === "/api/admin/inventory/reports" && m === "GET") {
+      const valuation=await env.DB.prepare("SELECT COALESCE(SUM(stock_quantity*COALESCE(cost_price,0)),0) AS cost_value,COALESCE(SUM(stock_quantity*price),0) AS retail_value,COALESCE(SUM(CASE WHEN stock_quantity>0 AND stock_quantity<=low_stock_threshold THEN 1 ELSE 0 END),0) AS low_count,COALESCE(SUM(CASE WHEN stock_quantity=0 THEN 1 ELSE 0 END),0) AS out_count,COALESCE(SUM(stock_quantity),0) AS units FROM products WHERE active=1 AND stock_tracked=1").first();
+      const variantValue=await env.DB.prepare("SELECT COALESCE(SUM(v.stock_quantity*COALESCE(p.cost_price,0)),0) AS cost_value,COALESCE(SUM(v.stock_quantity*COALESCE(v.price,p.price)),0) AS retail_value,COALESCE(SUM(CASE WHEN v.stock_quantity>0 AND v.stock_quantity<=v.low_stock_threshold THEN 1 ELSE 0 END),0) AS low_count,COALESCE(SUM(CASE WHEN v.stock_quantity=0 THEN 1 ELSE 0 END),0) AS out_count,COALESCE(SUM(v.stock_quantity),0) AS units FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1").first();
+      const best=await env.DB.prepare("SELECT m.product_id,m.variant_id,p.name AS product_name,v.name AS variant_name,SUM(-m.quantity) AS sold FROM inventory_movements m JOIN products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id WHERE m.movement_type='sale' GROUP BY m.product_id,m.variant_id,p.name,v.name HAVING SUM(-m.quantity)>0 ORDER BY sold DESC LIMIT 10").all();
+      const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total),0) AS paid_revenue,COUNT(*) AS paid_orders FROM orders WHERE payment_status='paid'").first();
+      return J({
+        inventory:{
+          cost_value:valuation.cost_value+variantValue.cost_value,
+          retail_value:valuation.retail_value+variantValue.retail_value,
+          low_count:valuation.low_count+variantValue.low_count,
+          out_count:valuation.out_count+variantValue.out_count,
+          units:valuation.units+variantValue.units,
+          tracked_items:(await env.DB.prepare("SELECT (SELECT COUNT(*) FROM products WHERE active=1 AND stock_tracked=1)+(SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1) AS n").first()).n
+        },
+        best_sellers:best.results,
+        sales:{paid_revenue:revenue.paid_revenue,paid_orders:revenue.paid_orders}
+      });
+    }
     if (p === "/api/admin/inventory" && m === "GET") {
       const r=await env.DB.prepare("SELECT id,name,sku,stock_quantity,low_stock_threshold,active,CASE WHEN stock_quantity=0 THEN 'out' WHEN stock_quantity<=low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM products WHERE stock_tracked=1 ORDER BY CASE WHEN stock_quantity=0 THEN 0 WHEN stock_quantity<=low_stock_threshold THEN 1 ELSE 2 END,stock_quantity,id DESC LIMIT 500").all();
       const variants=await env.DB.prepare("SELECT v.id,v.product_id,p.name AS product_name,v.name AS variant_name,v.sku,v.stock_quantity,v.low_stock_threshold,v.active,CASE WHEN v.stock_quantity=0 THEN 'out' WHEN v.stock_quantity<=v.low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.stock_tracked=1 AND v.active=1 ORDER BY CASE WHEN v.stock_quantity=0 THEN 0 WHEN v.stock_quantity<=v.low_stock_threshold THEN 1 ELSE 2 END,v.stock_quantity LIMIT 500").all();

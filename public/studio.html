@@ -842,15 +842,19 @@ if("IntersectionObserver" in window){
   nlinks.forEach(function(a){var s=document.querySelector(a.getAttribute("href"));if(s)nio.observe(s)});
 }
 function saveFile(name,html,eid){
-  return (async function(){
-    var dl=null;try{dl=window.claude&&await claude.use("downloads")}catch(e){}
-    if(dl){
-      try{await dl.save({filename:name,data:html});g(eid).textContent="تم الحفظ. افتحه في المتصفح وابعته.";return true}
-      catch(e){g(eid).textContent=(e&&e.code==="declined")?"تم الإلغاء.":"تعذر حفظ الملف.";return false}
-    }
-    try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download=name;document.body.appendChild(a);a.click();a.remove();g(eid).textContent="تم تجهيز الملف للتحميل.";return true}
-    catch(e){g(eid).textContent="تعذر التحميل.";return false}
-  })();
+  try{
+    var url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
+    var box=g(eid),link=document.createElement("a");
+    link.href=url;link.download=name;link.className="btn o";link.textContent="تنزيل الملف";
+    box.textContent="ملف HTML جاهز. نزّله وافتحه في المتصفح وابعته لمن تحب. ";
+    box.appendChild(link);
+    link.click();
+    setTimeout(function(){URL.revokeObjectURL(url)},120000);
+    return Promise.resolve(true);
+  }catch(e){
+    g(eid).textContent="تعذر تجهيز الملف للتنزيل. جرّب مرة أخرى.";
+    return Promise.resolve(false);
+  }
 }
 </script>
 </body>

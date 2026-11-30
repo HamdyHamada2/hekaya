@@ -657,12 +657,21 @@ async function createOrder(req, env, user) {
   const { lines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal);
   if (cp.code) {
-    const u = await env.DB.prepare("UPDATE coupons SET used=used+1 WHERE code=? AND (max_uses=0 OR used<max_uses)").bind(cp.code).run();
-    if (!u.meta.changes) return E("coupon_used");
+    const now = Date.now();
+    const use = await env.DB.prepare(
+      "UPDATE coupons SET used=used+1 WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) AND (owner IS NULL OR owner=?)"
+    ).bind(cp.code, now, user ? user.id : -1).run();
+    if (!use.meta.changes) return E("coupon_used");
   }
   const total = subtotal - cp.discount;
-  const r = await env.DB.prepare("INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-    .bind(user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()).run();
+  let r;
+  try {
+    r = await env.DB.prepare("INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
+      .bind(user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()).run();
+  } catch (e) {
+    if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
+    throw e;
+  }
   const id = r.meta.last_row_id;
   const base = { order_id: id, subtotal, discount: cp.discount, total };
   if (method === "wallet") {

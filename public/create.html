@@ -91,6 +91,14 @@
 .cs-nav{display:flex;gap:10px;justify-content:space-between;margin-top:26px}
 .cs-nav .sp{flex:1}
 .cs-rec{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cs-photo-tools{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px solid var(--ln);border-radius:16px;background:rgba(10,9,12,.28)}
+.cs-photo-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mu);font-size:14px}
+.cs-photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cs-photo-item{position:relative;min-width:0;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--ln);background:var(--bg2)}
+.cs-photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.cs-photo-remove{position:absolute;top:5px;inset-inline-end:5px;width:28px;height:28px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(15,12,14,.82);color:#fff;font-size:19px;line-height:1;cursor:pointer}
+.cs-photo-empty{color:var(--mu);font-size:13px}
+@media(max-width:420px){.cs-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cs-res{margin-top:14px}
 .cs-res a.l{display:block;word-break:break-all;direction:ltr;margin:6px 0}
 #pv4.gx{min-height:480px;border-radius:24px;border:1px solid var(--ln)}
@@ -122,7 +130,8 @@
     <label><span data-i18n="c_from">اسمك</span><input id="f_from" maxlength="40" autocomplete="off"></label>
     <label><span data-i18n="c_msg">الرسالة</span><textarea id="f_msg" rows="5" maxlength="900"></textarea></label>
     <div><button class="btn o" id="sug" type="button" data-i18n="c_suggest">💡 اقترح عبارة</button></div>
-    <label><span data-i18n="c_photo">صورة (اختياري)</span><input id="f_photo" type="file" accept="image/*" multiple></label>
+    <label><span data-i18n="c_photo">صور (اختياري، حتى 4 صور)</span><input id="f_photo" type="file" accept="image/*" multiple></label>
+    <div id="photoPreview" class="cs-photo-tools" hidden aria-live="polite"></div>
     <div class="cs-rec"><button class="btn o" id="rec" type="button" data-i18n="c_rec">🎙️ سجّل</button><span class="mu" id="recst"></span></div>
     <label><span data-i18n="c_music">موسيقى (حتى 10 ميجا)</span><input id="f_music" type="file" accept="audio/*"></label>
   </form>
@@ -372,13 +381,13 @@ function hkMakeGift() {
 <script>
 HK.add({
   ar: { c_title: "اصنع هديتك", c_s1: "الفكرة", c_s2: "المحتوى", c_s3: "الحماية", c_s4: "المعاينة", c_occ: "المناسبة", c_other: "أخرى", i_father: "عيد الأب", i_friend: "الصداقة", i_thanks: "شكر وامتنان", i_eid: "العيد والمناسبات", i_baby: "مولود جديد", i_support: "تشجيع ودعم", c_style: "طريقة فتح الهدية", c_box: "صندوق هدية", c_env: "مظروف", c_scr: "كارت خدش", c_plain: "مباشرة", c_theme: "اللون", c_t_gold: "ذهبي", c_t_rose: "وردي", c_t_night: "ليلي", c_t_garden: "أخضر", c_t_lavender: "لافندر", c_t_ocean: "أزرق محيطي",
-    c_to: "اسم المُهدى إليه", c_from: "اسمك", c_msg: "الرسالة", c_suggest: "💡 اقترح عبارة", c_photo: "صورة (اختياري)", c_rec: "🎙️ سجّل", c_stop: "⏹ إيقاف", c_rec_ok: "تم التسجيل ✓", c_music: "موسيقى (حتى 10 ميجا)",
+    c_to: "اسم المُهدى إليه", c_from: "اسمك", c_msg: "الرسالة", c_suggest: "💡 اقترح عبارة", c_photo: "صور (اختياري، حتى 4 صور)", c_photo_count: "صور جاهزة", c_photo_remove: "حذف الصورة", c_photo_clear: "حذف كل الصور", c_rec: "🎙️ سجّل", c_stop: "⏹ إيقاف", c_rec_ok: "تم التسجيل ✓", c_music: "موسيقى (حتى 10 ميجا)",
     c_pw: "كلمة السر (اختياري، ومطلوبة للرابط)", c_pw_hint: "كلمة سر طويلة أقوى. لو نسيتها مفيش استرجاع. من غير كلمة سر الهدية مش بتتشفّر.", c_unlock: "تتفتح في (كبسولة زمن، اختياري)", c_glang: "لغة الهدية", c_ar: "العربية",
     c_back: "رجوع", c_next: "التالي", c_preview: "معاينة", c_link: "إنشاء رابط", c_file: "تنزيل كملف", c_copy: "نسخ الرابط", c_copied: "تم النسخ ✓", c_wa: "إرسال واتساب", c_qr: "كود QR",
     c_note_pw: "ابعت كلمة السر في رسالة منفصلة. الرابط بيفضل شغال سنة.", c_ok_link: "الرابط جاهز ✅", c_ok_file: "تم تجهيز الملف ✅ افتحه في المتصفح وابعته.",
     c_e_msg: "اكتب اسم المُهدى إليه والرسالة.", c_e_pw6: "الرابط محتاج كلمة سر 6 حروف على الأقل.", c_e_mic: "تعذر الوصول للميكروفون.", c_e_big: "الحجم كبير جدًا، قلّل الصورة أو الصوت.", c_e_link: "تعذر إنشاء الرابط. جرّب تاني.", c_e_rate: "وصلت للحد اليومي، جرّب بكرة.", c_e_file: "الملف غير مدعوم أو كبير.", c_creating: "جاري الإنشاء…", c_wa_text: "جهزتلك هدية 🎁", c_wa_pw: "كلمة السر هبعتهالك في رسالة لوحدها." },
   en: { c_title: "Create your gift", c_s1: "Idea", c_s2: "Content", c_s3: "Lock", c_s4: "Preview", c_occ: "Occasion", c_other: "Other", i_father: "Father", i_friend: "Friendship", i_thanks: "Thanks", i_eid: "Eid & holidays", i_baby: "New baby", i_support: "Encouragement", c_style: "How it opens", c_box: "Gift box", c_env: "Envelope", c_scr: "Scratch card", c_plain: "Direct", c_theme: "Colour", c_t_gold: "Gold", c_t_rose: "Rose", c_t_night: "Night", c_t_garden: "Garden", c_t_lavender: "Lavender", c_t_ocean: "Ocean blue",
-    c_to: "Recipient's name", c_from: "Your name", c_msg: "Message", c_suggest: "💡 Suggest a line", c_photo: "Photo (optional)", c_rec: "🎙️ Record", c_stop: "⏹ Stop", c_rec_ok: "Recorded ✓", c_music: "Music (up to 10 MB)",
+    c_to: "Recipient's name", c_from: "Your name", c_msg: "Message", c_suggest: "💡 Suggest a line", c_photo: "Photos (optional, up to 4)", c_photo_count: "photos ready", c_photo_remove: "Remove photo", c_photo_clear: "Remove all photos", c_rec: "🎙️ Record", c_stop: "⏹ Stop", c_rec_ok: "Recorded ✓", c_music: "Music (up to 10 MB)",
     c_pw: "Password (optional, required for a link)", c_pw_hint: "A longer password is stronger. It cannot be recovered. Without a password the gift is not encrypted.", c_unlock: "Opens on (time capsule, optional)", c_glang: "Gift language", c_ar: "Arabic",
     c_back: "Back", c_next: "Next", c_preview: "Preview", c_link: "Create link", c_file: "Download file", c_copy: "Copy link", c_copied: "Copied ✓", c_wa: "Send on WhatsApp", c_qr: "QR code",
     c_note_pw: "Send the password in a separate message. The link stays active for a year.", c_ok_link: "Your link is ready ✅", c_ok_file: "File ready ✅ Open it in a browser and send it.",
@@ -493,9 +502,36 @@ HK.add({
     im.onerror = function () { release(); var e = new Error("bad_image"); e.code = "bad_image"; fail(e); };
     im.src = u;
   }
+  function renderPhotoPreview() {
+    var box = $("#photoPreview"), count = st.photos.length;
+    box.textContent = ""; box.hidden = !count;
+    if (!count) return;
+    var head = document.createElement("div"); head.className = "cs-photo-head";
+    var label = document.createElement("b"); label.textContent = count + " " + t("c_photo_count");
+    var clear = document.createElement("button"); clear.type = "button"; clear.className = "btn o"; clear.textContent = t("c_photo_clear");
+    clear.addEventListener("click", function () {
+      st.photos = []; st.photo = ""; $("#f_photo").value = ""; renderPhotoPreview();
+      $("#err").textContent = HK.lang === "en" ? "All photos removed." : "تم حذف كل الصور.";
+      if (st.step === 4) gift($("#pv4"), previewD(), { preview: true });
+    });
+    head.append(label, clear); box.appendChild(head);
+    var grid = document.createElement("div"); grid.className = "cs-photo-grid";
+    st.photos.forEach(function (src, index) {
+      var item = document.createElement("div"); item.className = "cs-photo-item";
+      var img = document.createElement("img"); img.src = src; img.alt = (HK.lang === "en" ? "Gift photo " : "صورة الهدية ") + (index + 1); img.loading = "lazy";
+      var remove = document.createElement("button"); remove.type = "button"; remove.className = "cs-photo-remove"; remove.textContent = "×"; remove.setAttribute("aria-label", t("c_photo_remove") + " " + (index + 1)); remove.title = t("c_photo_remove");
+      remove.addEventListener("click", function () {
+        st.photos.splice(index, 1); st.photo = st.photos[0] || ""; renderPhotoPreview();
+        $("#err").textContent = HK.lang === "en" ? "Photo removed." : "تم حذف الصورة.";
+        if (st.step === 4) gift($("#pv4"), previewD(), { preview: true });
+      });
+      item.append(img, remove); grid.appendChild(item);
+    });
+    box.appendChild(grid);
+  }
   $("#f_photo").onchange = async function () {
     var field = this, files = Array.prototype.slice.call(field.files || []);
-    st.photo = ""; st.photos = [];
+    st.photo = ""; st.photos = []; renderPhotoPreview();
     if (!files.length) return;
     if (files.length > 4) { field.value = ""; $("#err").textContent = HK.lang === "en" ? "Choose up to 4 photos." : "اختار 4 صور بحد أقصى."; return; }
     $("#err").textContent = HK.lang === "en" ? "Preparing photos…" : "جاري تجهيز الصور…";
@@ -505,10 +541,10 @@ HK.add({
         st.photos.push(data);
         if (st.photos.reduce(function (sum, item) { return sum + item.length; }, 0) > 8 * 1024 * 1024) throw new Error("too_large");
       }
-      st.photo = st.photos[0] || ""; $("#err").textContent = (HK.lang === "en" ? "Photos ready: " : "تم تجهيز الصور: ") + st.photos.length + " ✓";
+      st.photo = st.photos[0] || ""; renderPhotoPreview(); $("#err").textContent = (HK.lang === "en" ? "Photos ready: " : "تم تجهيز الصور: ") + st.photos.length + " ✓";
       if (st.step === 4) gift($("#pv4"), previewD(), { preview: true });
     } catch (e) {
-      st.photo = ""; st.photos = []; field.value = "";
+      st.photo = ""; st.photos = []; field.value = ""; renderPhotoPreview();
       $("#err").textContent = e && e.code === "too_large" || e.message === "too_large" ? t("c_e_big") : t("c_e_file");
     }
   };
@@ -590,7 +626,7 @@ HK.add({
   };
 
   document.querySelector('input[name=gl][value=' + st.glang + ']').checked = true;
-  document.addEventListener("hk:lang", function (e) { renderChoices(); if (st.step === 4) { read(); gift($("#pv4"), previewD(), { preview: true }); } });
+  document.addEventListener("hk:lang", function (e) { renderChoices(); renderPhotoPreview(); if (st.step === 4) { read(); gift($("#pv4"), previewD(), { preview: true }); } });
   renderChoices(); show(1);
   window.HKC = { enc: enc, fileHTML: fileHTML, makeD: makeD, st: st };
 })();

@@ -301,6 +301,7 @@ async function priceWithCoupon(env, user, rawCode, subtotal) {
   if (!CODE_RE.test(code)) throw E("coupon_invalid");
   const c = await env.DB.prepare("SELECT * FROM coupons WHERE code=?").bind(code).first();
   if (!c || !c.active) throw E("coupon_invalid");
+  if (c.starts_at && c.starts_at > Date.now()) throw E("coupon_not_started");
   if (c.expires_at && c.expires_at <= Date.now()) throw E("coupon_expired");
   if (c.max_uses && c.used >= c.max_uses) throw E("coupon_used");
   if (c.owner && (!user || user.id !== c.owner)) throw E("coupon_owner");
@@ -311,6 +312,7 @@ async function priceWithCoupon(env, user, rawCode, subtotal) {
     if (n > 0) throw E("coupon_first");
   }
   let discount = c.kind === "percent" ? Math.floor((subtotal * c.value) / 100) : c.value;
+  if (c.max_discount > 0) discount = Math.min(discount, c.max_discount);
   discount = Math.max(0, Math.min(discount, subtotal - 1));
   return { discount, code };
 }
@@ -631,7 +633,7 @@ async function route(req, env, ctx) {
       // The spin reservation and its reward coupon commit or roll back together.
       await env.DB.batch([
         env.DB.prepare("INSERT INTO wheel_spins(user_id,day) VALUES(?,?)").bind(user.id, day),
-        env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+        env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at,starts_at,max_discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
           .bind(code, z.kind, z.value, 100, 1, 0, exp, 1, 0, user.id, now)
       ]);
     } catch (e) {
@@ -1090,12 +1092,14 @@ async function route(req, env, ctx) {
       const b = await readBody(req);
       const code = typeof b.code === "string" ? b.code.trim().toUpperCase() : "";
       const kind = b.kind === "fixed" ? "fixed" : "percent";
-      const value = b.value, minT = b.min_total ?? 0, maxU = b.max_uses ?? 0, days = b.expires_days ?? 0;
+      const value = b.value, minT = b.min_total ?? 0, maxU = b.max_uses ?? 0, days = b.expires_days ?? 0, maxDiscount = b.max_discount ?? 0, startsText = typeof b.starts_at === "string" ? b.starts_at : "";
       const okV = Number.isInteger(value) && value >= 1 && value <= (kind === "percent" ? 90 : 100000);
-      if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650) return E("bad_input");
+      if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(maxDiscount) || maxDiscount < 0 || maxDiscount > 1000000) return E("bad_input");
+      const startsAt=startsText?Date.parse(startsText+"T00:00:00.000Z"):0;
+      if(startsText&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(startsText)||startsText&&!Number.isFinite(startsAt))return E("bad_input");
       try {
         await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-          .bind(code, kind, value, minT, maxU, 0, days ? Date.now() + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, Date.now()).run();
+          .bind(code, kind, value, minT, maxU, 0, days ? Date.now() + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, Date.now(), startsAt, maxDiscount).run();
       } catch (e) { if (/UNIQUE|PRIMARY/i.test(String((e && e.message) || ""))) return E("code_taken", 409); throw e; }
       return J({ ok: true, code }, 201);
     }

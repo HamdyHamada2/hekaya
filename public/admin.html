@@ -271,6 +271,7 @@ async function loadInventory(){
       const note=h("input",{placeholder:"ملاحظة الحركة (اختياري)",maxlength:"240",style:"flex:1;min-width:130px"});
       const add=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"purchase",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"إضافة");
       const remove=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"writeoff",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"سحب");
+      const returned=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"return",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"مرتجع");
       const history=h("div",{class:"mu"});
       const historyButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
         history.textContent="جاري تحميل سجل الحركات…";
@@ -282,7 +283,7 @@ async function loadInventory(){
       }},"سجل الحركات");
       box.append(h("div",{class:"card"},h("div",{class:"row"},h("b",{},p.name),h("span",{class:p.stock_status==="out"?"err":p.stock_status==="low"?"warn":"ok"},p.stock_quantity+" قطعة · "+(p.stock_status==="out"?"نافد":p.stock_status==="low"?"منخفض":"متاح"))),
         h("div",{class:"mu"},"SKU: "+(p.sku||"—")+" · حد التنبيه: "+p.low_stock_threshold),
-        h("div",{class:"row"},amount,note,add,remove,historyButton),history));
+        h("div",{class:"row"},amount,note,add,returned,remove,historyButton),history));
     });
     (r.variants||[]).forEach(v=>{
       const amount=h("input",{type:"number",min:"1",step:"1",value:"1",style:"max-width:90px"});
@@ -290,10 +291,11 @@ async function loadInventory(){
       const history=h("div",{class:"mu"});
       const add=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/variants/"+v.id+"/stock","POST",{type:"purchase",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"إضافة");
       const remove=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/variants/"+v.id+"/stock","POST",{type:"writeoff",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"سحب");
+      const returned=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/variants/"+v.id+"/stock","POST",{type:"return",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"مرتجع");
       const show=h("button",{class:"btn o",type:"button",onclick:async()=>{history.textContent="جاري التحميل…";try{const rows=await api("/admin/products/"+v.product_id+"/movements");history.textContent="";const own=rows.filter(m=>m.variant_id===v.id);if(!own.length)history.textContent="لا توجد حركات.";own.forEach(m=>history.append(h("div",{},date(m.created_at)+" · "+m.movement_type+" · "+m.quantity+" · "+(m.employee_name||"النظام"))))}catch(e){history.textContent=msg(e.message)}}},"السجل");
       box.append(h("div",{class:"card"},h("div",{class:"row"},h("b",{},v.product_name+" · "+v.variant_name),h("span",{class:v.stock_status==="out"?"err":v.stock_status==="low"?"warn":"ok"},v.stock_quantity+" قطعة")),
         h("div",{class:"mu"},"SKU: "+(v.sku||"—")+" · متغير المنتج"),
-        h("div",{class:"row"},amount,note,add,remove,show),history));
+        h("div",{class:"row"},amount,note,add,returned,remove,show),history));
     });
   }catch(e){box.textContent=msg(e.message)}
 }

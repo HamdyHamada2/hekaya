@@ -1119,7 +1119,7 @@ async function route(req, env, ctx) {
       }
       if (m === "DELETE") { await env.DB.prepare("DELETE FROM coupons WHERE code=?").bind(x[1]).run(); return J({ ok: true }); }
     }
-    if ((x=p.match(/^\\/api\\/admin\\/orders\\/(\\d+)\\/history$/)) && m === "GET") {
+    if ((x=p.match(/^\/api\/admin\/orders\/(\d+)\/history$/)) && m === "GET") {
       const orderId=Number(x[1]);
       const exists=await env.DB.prepare("SELECT id FROM orders WHERE id=?").bind(orderId).first();
       if(!exists)return E("not_found",404);

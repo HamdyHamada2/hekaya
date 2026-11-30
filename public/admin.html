@@ -56,6 +56,17 @@
     <label style="flex:1;min-width:110px">أقصى استخدامات (0 = مفتوح)<input id="k_u" type="number" min="0" step="1" value="0"></label>
     <label style="flex:1;min-width:110px">ينتهي بعد (أيام، 0 = مفتوح)<input id="k_d" type="number" min="0" step="1" value="0"></label></div>
     <div class="row"><label style="flex:1;min-width:140px">يبدأ من تاريخ (اختياري)<input id="k_start" type="date"></label><label style="flex:1;min-width:140px">أقصى قيمة للخصم (0 = بدون حد)<input id="k_cap" type="number" min="0" step="1" value="0"></label></div>
+    <div class="row">
+      <label style="flex:1;min-width:180px">منتجات محددة (اختياري)
+        <select id="k_products" multiple size="5" style="min-height:112px">
+        </select>
+      </label>
+      <label style="flex:1;min-width:180px">تصنيفات محددة (اختياري)
+        <select id="k_categories" multiple size="5" style="min-height:112px">
+        </select>
+      </label>
+    </div>
+    <p class="mu">لو اخترت منتجات أو تصنيفات، الكوبون هيطبق على المنتجات المؤهلة فقط. اترك القائمتين فاضيين ليكون الكوبون عامًا.</p>
     <label class="row"><input id="k_f" type="checkbox"> لأول طلب بس (لازم تسجيل دخول)</label>
     <button class="btn" type="submit">إضافة الكوبون</button><div class="err" id="k_e" role="status"></div>
   </form>
@@ -248,7 +259,7 @@ $("#pf").onsubmit=async e=>{
 $("#cf").onsubmit=async e=>{
   e.preventDefault();$("#k_e").textContent="";
   const n=id=>parseInt($(id).value,10);
-  try{await api("/admin/coupons","POST",{code:$("#k_c").value,kind:$("#k_k").value,value:n("#k_v"),min_total:n("#k_m")||0,max_uses:n("#k_u")||0,expires_days:n("#k_d")||0,starts_at:$("#k_start").value,max_discount:n("#k_cap")||0,first_order_only:$("#k_f").checked});
+  try{await api("/admin/coupons","POST",{code:$("#k_c").value,kind:$("#k_k").value,value:n("#k_v"),min_total:n("#k_m")||0,max_uses:n("#k_u")||0,expires_days:n("#k_d")||0,starts_at:$("#k_start").value,max_discount:n("#k_cap")||0,first_order_only:$("#k_f").checked,target_products:Array.from($("#k_products").selectedOptions).map(o=>Number(o.value)),target_categories:Array.from($("#k_categories").selectedOptions).map(o=>Number(o.value))});
     $("#cf").reset();loadCoupons()}
   catch(er){$("#k_e").textContent=er.message==="bad_input"?"راجع الكود (حروف إنجليزي وأرقام 3-24) والقيمة (النسبة حتى 90)":msg(er.message)}
 };
@@ -355,12 +366,23 @@ async function loadOrders(){
     applyOrderFilters();
   }catch(e){box.textContent=msg(e.message)}
 }
+async function loadCouponTargets(){
+  try{
+    const [products,categories]=await Promise.all([api("/admin/products"),api("/admin/categories")]);
+    const productSelect=$("#k_products"),categorySelect=$("#k_categories");
+    productSelect.textContent="";categorySelect.textContent="";
+    products.filter(p=>p.active).forEach(p=>productSelect.append(h("option",{value:p.id},p.name+(p.sku?" · "+p.sku:""))));
+    categories.filter(c=>c.active).forEach(c=>categorySelect.append(h("option",{value:c.id},c.name)));
+  }catch(e){
+    $("#k_e").textContent="تعذر تحميل المنتجات والتصنيفات لتخصيص الكوبون: "+msg(e.message);
+  }
+}
 async function loadCoupons(){
   const box=$("#coupons");
   try{const cs=await api("/admin/coupons");box.textContent="";
     if(!cs.length)box.textContent="لسه مفيش كوبونات.";
     cs.forEach(c=>box.append(h("div",{class:"card row"},h("b",{dir:"ltr"},c.code),
-      h("span",{class:"mu"},(c.kind==="percent"?c.value+"%":c.value+" ج.م")+" · استخدم "+c.used+(c.max_uses?"/"+c.max_uses:"")+(c.min_total?" · من "+c.min_total+" ج.م":"")+(c.first_order_only?" · أول طلب":"")+(c.starts_at?" · يبدأ "+date(c.starts_at):"")+(c.max_discount?" · أقصى خصم "+c.max_discount+" ج.م":"")+(c.expires_at?" · لحد "+date(c.expires_at):"")+(c.active?"":" (موقوف)")),
+      h("span",{class:"mu"},(c.kind==="percent"?c.value+"%":c.value+" ج.م")+" · استخدم "+c.used+(c.max_uses?"/"+c.max_uses:"")+(c.min_total?" · من "+c.min_total+" ج.م":"")+(c.first_order_only?" · أول طلب":"")+(c.starts_at?" · يبدأ "+date(c.starts_at):"")+(c.max_discount?" · أقصى خصم "+c.max_discount+" ج.م":"")+(c.target_count?" · مخصص لـ "+c.target_count+" عناصر":"")+(c.expires_at?" · لحد "+date(c.expires_at):"")+(c.active?"":" (موقوف)")),
       h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/coupons/"+c.code,"PUT",{active:c.active?0:1});loadCoupons()}catch(e){alert(msg(e.message))}}},c.active?"إيقاف":"تفعيل"),
       h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("حذف الكوبون؟"))return;try{await api("/admin/coupons/"+c.code,"DELETE");loadCoupons()}catch(e){alert(msg(e.message))}}},"حذف"))));
   }catch(e){box.textContent=msg(e.message)}
@@ -780,7 +802,7 @@ async function loadProds(){
   if(u.role==="admin"||u.permissions?.orders)loadOrders();
   if(u.role==="admin"||u.permissions?.customers)loadCustomers();
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();
-  if(u.role==="admin"||u.permissions?.coupons)loadCoupons();
+  if(u.role==="admin"||u.permissions?.coupons){loadCoupons();loadCouponTargets()}
   if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();loadInventoryReports();}
 })();
 </script>

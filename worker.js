@@ -260,7 +260,7 @@ async function route(req, env, ctx) {
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
-    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins"]) {
+    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals"]) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
@@ -437,7 +437,7 @@ async function route(req, env, ctx) {
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
     const r = await env.DB.prepare("SELECT id,name,items,total,method,status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
-    return J(r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })));
+    return J({ orders: r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })) });
   }
   if (p === "/api/orders" && m === "POST") return createOrder(req, env, user);
 

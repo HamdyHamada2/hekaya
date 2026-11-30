@@ -217,6 +217,21 @@ section{scroll-margin-top:90px}
 </div>
 </section>
 
+<section id="mood-deck" class="hk-mood-deck">
+  <div class="hk-mood-head">
+    <span class="hk-mood-kicker">ابدأ من الإحساس… والباقي علينا</span>
+    <h2>مش عارف تبدأ منين؟ اختار إحساسك 💫</h2>
+    <p class="sub">لمسة واحدة تظبط المناسبة والنبرة وتجهّز لك رسالة أولية قابلة للتعديل. مفيش نص بيتبعت لأي خدمة خارجية.</p>
+  </div>
+  <div class="hk-mood-grid" role="group" aria-label="اختيار إحساس الرسالة">
+    <button class="hk-mood-card" type="button" data-kind="love" data-tone="romantic"><span class="hk-mood-icon">💗</span><strong>وحشتني…</strong><small>اشتياق وكلام من القلب</small><b>افتح إحساس الشوق ↗</b></button>
+    <button class="hk-mood-card" type="button" data-kind="sorry" data-tone="warm"><span class="hk-mood-icon">🕊️</span><strong>خلّينا نتصالح</strong><small>اعتذار صادق وبداية أهدى</small><b>اكتب اعتذارك ↗</b></button>
+    <button class="hk-mood-card" type="button" data-kind="support" data-tone="warm"><span class="hk-mood-icon">🌟</span><strong>أنا فخور بيك</strong><small>تشجيع وسند وقت اللزوم</small><b>ابعث دفعة أمل ↗</b></button>
+    <button class="hk-mood-card" type="button" data-kind="thanks" data-tone="formal"><span class="hk-mood-icon">🤎</span><strong>ممتن لوجودك</strong><small>تقدير وشكر من غير تكلف</small><b>قول شكرًا بطريقتك ↗</b></button>
+    <button class="hk-mood-card" type="button" data-kind="friend" data-tone="funny"><span class="hk-mood-icon">🥂</span><strong>ضحكة وذكرى</strong><small>كلام خفيف لشخص غالي</small><b>ابدأ حكاية لطيفة ↗</b></button>
+  </div>
+</section>
+
 <section id="phrases" class="card">
 <h2>مكتبة الرسائل والعبارات 💌</h2>
 <p class="sub">اختار المناسبة والنبرة، واكتب الاسم وذكرى بينكم لو حابب. هنجهز لك رسالة تقدر تنسخها أو تستخدمها مباشرة في هديتك.</p>
@@ -229,7 +244,7 @@ section{scroll-margin-top:90px}
 </div>
 <div class="row"><label>طول الرسالة<select id="ph_length"><option value="short">قصيرة</option><option value="medium" selected>متوسطة</option><option value="long">طويلة</option></select></label><label>توقيعك (اختياري)<input id="ph_sign" maxlength="40" placeholder="من قلب بيحبك"></label></div>
 <div class="cta"><button class="btn" id="ph_generate" type="button">اكتب رسالة جديدة ✨</button><button class="btn o" id="ph_another" type="button">عبارة مختلفة 🔄</button></div>
-<div class="paper" id="ph_result" aria-live="polite"><h3 id="ph_title">رسالتك هتظهر هنا</h3><div class="tx" id="ph_text">اختار المناسبة واضغط «اكتب رسالة جديدة».</div><div class="acts"><button class="btn o" id="ph_copy" type="button">نسخ الرسالة</button><button class="btn o" id="ph_whatsapp" type="button">مشاركة واتساب</button><button class="btn o" id="ph_save" type="button">☆ احفظ في المفضلة</button><button class="btn o" id="ph_download" type="button">تنزيل TXT</button><button class="btn" id="ph_use" type="button">استخدمها في هديتي 🎁</button></div><div class="row"><label>رسائلك المحفوظة<select id="ph_saved"><option value="">لا توجد رسالة محددة</option></select></label><div class="cta"><button class="btn o" id="ph_load" type="button">فتح المحفوظة</button><button class="btn o" id="ph_delete" type="button">حذف من المفضلة</button></div></div><div class="note" id="ph_status" role="status"></div><p class="note">ملاحظة: الرسائل المحفوظة في المفضلة بتفضل على نفس المتصفح والجهاز، ومش بتتزامن تلقائيًا مع حسابك.</p></div>
+<div class="paper" id="ph_result" aria-live="polite"><h3 id="ph_title">رسالتك هتظهر هنا</h3><div class="tx" id="ph_text">اختار المناسبة واضغط «اكتب رسالة جديدة».</div><div class="hk-ph-insights" aria-live="polite"><div class="hk-ph-metric"><strong id="ph_words">0</strong><span>كلمة</span></div><div class="hk-ph-metric"><strong id="ph_read_time">جاهزة</strong><span>وقت القراءة</span></div><div class="hk-ph-meter" role="progressbar" aria-label="طول الرسالة" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0"><i id="ph_meter_fill"></i></div><div class="hk-ph-quality" id="ph_quality">ابدأ، وخلي أول سطر يفتح الحكاية.</div></div><div class="acts"><button class="btn o" id="ph_copy" type="button">نسخ الرسالة</button><button class="btn o" id="ph_whatsapp" type="button">مشاركة واتساب</button><button class="btn o" id="ph_save" type="button">☆ احفظ في المفضلة</button><button class="btn o" id="ph_download" type="button">تنزيل TXT</button><button class="btn" id="ph_use" type="button">استخدمها في هديتي 🎁</button></div><div class="row"><label>رسائلك المحفوظة<select id="ph_saved"><option value="">لا توجد رسالة محددة</option></select></label><div class="cta"><button class="btn o" id="ph_load" type="button">فتح المحفوظة</button><button class="btn o" id="ph_delete" type="button">حذف من المفضلة</button></div></div><div class="note" id="ph_status" role="status"></div><p class="note">ملاحظة: الرسائل المحفوظة في المفضلة بتفضل على نفس المتصفح والجهاز، ومش بتتزامن تلقائيًا مع حسابك.</p></div>
 </section>
 
 <section id="demo">
@@ -888,6 +903,16 @@ eid:["كل عيد وإنت بخير وراحة بال، والفرحة قريب�
 baby:["ألف مبروك أجمل وصول، ربنا يجعله من مواليد السعادة.","يا رب يكبر وسط الحب والصحة والضحكات.","بيتكم ابتدى حكاية جديدة، ربنا يملأها بركة وفرح.","ربنا يحفظ الصغير ويجعله قرة عين ليكم."]
 };
 var messageNow="";
+function updatePhraseMetrics(value){
+ var words=(String(value||"").trim().match(/\S+/g)||[]).length;
+ g("ph_words").textContent=String(words);
+ g("ph_read_time").textContent=!words?"جاهزة":(words<120?"أقل من دقيقة":"حوالي "+Math.ceil(words/180)+" دقيقة");
+ g("ph_quality").textContent=!words?"ابدأ، وخلي أول سطر يفتح الحكاية.":(words<35?"رسالة خاطفة — مناسبة لكارت صغير ✨":words<=90?"رسالة متوازنة — مساحة حلوة للمشاعر 🤎":"رسالة مطوّلة — خُد وقتك في قراءتها 🌙");
+ var meter=g("ph_meter_fill"),host=meter.parentNode;
+ meter.style.width=Math.min(100,Math.max(words?5:0,Math.round(words/120*100)))+"%";
+ host.setAttribute("aria-valuenow",String(Math.min(words,120)));
+}
+updatePhraseMetrics("");
 function buildMessage(){
  var kind=g("ph_kind").value,tone=g("ph_tone").value,name=g("ph_name").value.trim(),memory=g("ph_memory").value.trim(),length=g("ph_length").value,sign=g("ph_sign").value.trim();
  var who=name||"يا أغلى الناس",bank=MESSAGE_BANK[kind]||MESSAGE_BANK.love,first=pick(bank);
@@ -909,6 +934,7 @@ function buildMessage(){
  messageNow=text;
  g("ph_title").textContent="رسالة إلى "+who+" ♥";
  g("ph_text").textContent=text;
+ updatePhraseMetrics(text);
  g("ph_status").textContent="تقدر تعدّل الرسالة أو تنسخها أو تضيفها لهديتك.";
 }
 g("ph_generate").onclick=buildMessage;
@@ -930,7 +956,7 @@ g("ph_save").onclick=function(){
 g("ph_load").onclick=function(){
  var i=Number(g("ph_saved").value),item=readFavorites()[i];
  if(!item){g("ph_status").textContent="اختار رسالة محفوظة الأول.";return}
- messageNow=item.text;g("ph_title").textContent=item.title||"رسالة محفوظة";g("ph_text").textContent=item.text;g("ph_status").textContent="تم فتح الرسالة المحفوظة.";
+ messageNow=item.text;g("ph_title").textContent=item.title||"رسالة محفوظة";g("ph_text").textContent=item.text;updatePhraseMetrics(item.text);g("ph_status").textContent="تم فتح الرسالة المحفوظة.";
 };
 g("ph_delete").onclick=function(){
  var i=Number(g("ph_saved").value),list=readFavorites();
@@ -1012,6 +1038,16 @@ function saveFile(name,html,eid){
     return Promise.resolve(false);
   }
 }
+document.querySelectorAll(".hk-mood-card").forEach(function(btn){
+ btn.addEventListener("click",function(){
+  g("ph_kind").value=btn.getAttribute("data-kind");
+  g("ph_tone").value=btn.getAttribute("data-tone");
+  g("ph_length").value="medium";
+  buildMessage();
+  g("ph_status").textContent="اخترنا لك بداية مناسبة؛ عدّل الاسم والذكرى والتوقيع لحد ما تبقى الرسالة شبهك.";
+  g("phrases").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+ });
+});
 </script>
 </body>
 </html>

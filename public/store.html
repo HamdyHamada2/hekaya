@@ -304,6 +304,12 @@
           h("div",{class:"order-status"},steps.map((k,i)=>h("span",{class:statusIndex>=i&&statusIndex>=0?"active":""},labels[k]))),
           o.status==="cancelled"?h("p",{class:"err"},"تم إلغاء الطلب."):null
         );
+        if(o.shipping_provider||o.tracking_number){
+          card.append(h("div",{class:"mu"},"الشحن: "+(o.shipping_provider||"غير محدد")+(o.tracking_number?" · رقم التتبع: "+o.tracking_number:"")),
+            o.tracking_url?h("a",{class:"btn o",href:o.tracking_url,target:"_blank",rel:"noopener noreferrer"},"تتبع الشحنة"):null);
+        }
+        if(o.shipped_at)card.append(h("div",{class:"mu"},"خرج للتوصيل: "+new Date(o.shipped_at).toLocaleString("ar-EG")));
+        if(o.delivered_at)card.append(h("div",{class:"mu"},"تم التسليم: "+new Date(o.delivered_at).toLocaleString("ar-EG")));
         box.append(card);
       });
     }catch(e){$("#myOrders").textContent=e.message==="unauthorized"?"سجّل دخولك لعرض طلباتك.":msg(e.message)}

@@ -376,7 +376,7 @@ $("#movementExport").onclick=()=>{
   if(!movementRowsCache.length){alert("حمّل الحركات أولًا قبل التصدير.");return}
   const cols=["id","created_at","movement_type","product_name","variant_name","product_sku","variant_sku","quantity","before_quantity","after_quantity","employee_name","order_id","note"];
   const csv=[cols.join(","),...movementRowsCache.map(row=>cols.map(key=>{const value=row[key]??"";return '"'+String(value).replace(/"/g,'""')+'"'}).join(","))].join("\r\n");
-  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="hekaya-inventory-movements.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 };

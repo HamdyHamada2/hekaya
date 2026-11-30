@@ -724,14 +724,14 @@ async function webhook(req, env, url) {
   if (!obj || typeof obj !== "object") return E("bad_payload");
   if (!(await verifyWebhook(env, obj, url.searchParams.get("hmac") || ""))) return E("bad_hmac", 401);
   const merchantOrderId = obj.order && obj.order.merchant_order_id;
-  const oid = typeof merchantOrderId === "string" && /^\\d+$/.test(merchantOrderId)
+  const oid = typeof merchantOrderId === "string" && /^\d+$/.test(merchantOrderId)
     ? Number(merchantOrderId) : NaN;
   const paymentOrderId = obj.order && obj.order.id != null ? String(obj.order.id) : "";
   if (obj.success === true && obj.pending !== true && obj.is_refunded !== true &&
       obj.is_voided !== true && obj.currency === "EGP" &&
       Number(obj.integration_id) === Number(env.PAYMOB_INTEGRATION_ID) &&
       Number.isSafeInteger(oid) && oid > 0 && String(oid) === merchantOrderId &&
-      /^\\d+$/.test(paymentOrderId) && Number.isSafeInteger(Number(obj.amount_cents))) {
+      /^\d+$/.test(paymentOrderId) && Number.isSafeInteger(Number(obj.amount_cents))) {
     const o = await env.DB.prepare("SELECT total,status,pay_ref FROM orders WHERE id=?").bind(oid).first();
     if (o && o.status === "new" && o.pay_ref === paymentOrderId &&
         Number(obj.amount_cents) === o.total * 100) {

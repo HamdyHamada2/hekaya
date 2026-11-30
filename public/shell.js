@@ -107,19 +107,21 @@
 
   function render() {
     const ld = dirOf(lang);
+    const localizedPage = !!(document.body && document.body.hasAttribute("data-i18n-page"));
     [top, tabs, foot].forEach((e) => { e.setAttribute("dir", ld); e.setAttribute("lang", lang); });
     const nav = LINKS.concat([["/quiz", "nav_quiz", "star"], ["/studio", "nav_tools", "star"]]);
     const order = ["/", "/create", "/studio", "/quiz", "/wheel", "/store", "/account"];
     const sorted = order.map((h) => nav.find((x) => x[0] === h));
     top.innerHTML = '<div class="hk-in"><a class="hk-logo" href="/">' + LOGO + '<span>' + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + '</span></a>' +
       '<nav class="hk-nav" aria-label="Main">' + sorted.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + t(x[1]) + "</a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on"' : "") + ">" + t("nav_admin") + "</a>" : "") + "</nav>" +
-      '<button class="hk-lang" type="button" id="hk-lang">' + t("lang_btn") + "</button></div>";
+      (localizedPage ? '<button class="hk-lang" type="button" id="hk-lang">' + t("lang_btn") + "</button>" : "") + "</div>";
     tabs.innerHTML = LINKS.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + svg(IC[x[2]]) + "<span>" + t(x[1]) + "</span></a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on" aria-current="page"' : "") + ">" + svg(IC.star) + "<span>" + t("nav_admin") + "</span></a>" : "");
     tabs.style.gridTemplateColumns = "repeat(" + (LINKS.length + (admin ? 1 : 0)) + ", minmax(0, 1fr))";
     foot.innerHTML = '<div class="hk-fin"><div class="hk-logo" style="font-size:20px">' + LOGO + "<span>" + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + "</span></div><div>" + t("foot_tag") + "</div>" +
       '<div class="hk-flinks"><a href="/create">' + t("nav_studio") + '</a><a href="/studio">' + t("nav_tools") + '</a><a href="/store">' + t("nav_store") + '</a><a href="/quiz">' + t("nav_quiz") + '</a><a href="/wheel">' + t("nav_offers") + '</a><a href="/account">' + t("nav_account") + "</a>" + (admin ? '<a href="/admin">' + t("nav_admin") + "</a>" : "") + "</div>" +
       "<div>" + t("foot_priv") + "</div><div class=\"hk-flinks\"><a href=\"/privacy\">" + (lang === "ar" ? "الخصوصية" : "Privacy") + "</a><a href=\"/terms\">" + (lang === "ar" ? "الشروط" : "Terms") + "</a></div><div dir=\"ltr\">© 2026 " + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + " — " + t("foot_rights") + " · Eng: Hamdy Hamada</div></div>";
-    document.getElementById("hk-lang").onclick = () => HK.setLang(lang === "ar" ? "en" : "ar");
+    const langButton = document.getElementById("hk-lang");
+    if (langButton) langButton.onclick = () => HK.setLang(lang === "ar" ? "en" : "ar");
   }
 
   function apply() {
@@ -152,6 +154,9 @@
       if (data && data.user) HK.setUser(data.user);
     } catch (e) {}
   }
-  function init() { build(); render(); apply(); inited = true; syncUserNav(); }
+  function init() {
+    if (!document.body.hasAttribute("data-i18n-page")) lang = "ar";
+    build(); render(); apply(); inited = true; syncUserNav();
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

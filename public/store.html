@@ -39,10 +39,11 @@
 .order-status span{padding:5px 10px;border:1px solid #4a4130;border-radius:99px;font-size:13px}
 .order-status .active{background:#c8a45c;color:#1d1810;border-color:#c8a45c}
 @media(prefers-reduced-motion:reduce){.cart-panel{transition:none}}
-</style>
+
+.variant-palette{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}.variant-color-choice{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:58px;border:1px solid #ddd;border-radius:12px;padding:7px 5px;background:#fff;color:inherit;cursor:pointer;font:inherit;font-size:12px}.variant-color-choice.selected,.variant-size-choice.selected{border:2px solid #b58b35;box-shadow:0 0 0 2px #b58b3522}.variant-color-dot{width:30px;height:30px;border:1px solid #aaa;border-radius:50%;display:block}.variant-color-choice.unavailable,.variant-size-choice.unavailable{opacity:.42;text-decoration:line-through}.variant-color-choice.out,.variant-size-choice.out{opacity:.55}.variant-size-choice{border:1px solid #ddd;border-radius:10px;padding:9px 13px;background:#fff;color:inherit;cursor:pointer;font:inherit}.variant-options-title{font-weight:700;margin:12px 0 5px}</style>
 </main>
 <script src="/shell.js"></script>
-<script src="/app.js"></script>
+<script src="/app.js"></script><script src="/options.js"></script>
 <script>
 (async function(){
   mountHeader();
@@ -53,7 +54,7 @@
   try{cfg=await api("/config");products=await api("/products");categories=await api("/categories")}catch(e){$("#grid").textContent=msg(e.message);return}
   if(cfg.online)$("#m_online").hidden=false;
   // Manual wallet transfers are disabled so private wallet details are never exposed to customers.
-  products.forEach(p=>{try{p.variantList=JSON.parse(p.variants||"[]")}catch(e){p.variantList=[]}});
+  products.forEach(p=>{try{p.variantList=JSON.parse(p.variants||"[]")}catch(e){p.variantList=[]}p.variantList.forEach(v=>{try{v.options=typeof v.options==="string"?JSON.parse(v.options||"{}"):v.options||{}}catch(e){v.options={}}})});
   const productForKey=key=>products.find(p=>String(p.id)===String(key).split(":")[0]);
   const variantForKey=(p,key)=>{const id=String(key).split(":")[1];return id&&p?p.variantList.find(v=>String(v.id)===id):null};
   const cartKey=(p,v)=>String(p.id)+(v?":"+v.id:"");
@@ -112,26 +113,110 @@
   function openCart(){ $("#cartPanel").classList.add("open"); }
   function closeCart(){ $("#cartPanel").classList.remove("open"); }
   $("#cartToggle").onclick=openCart; $("#cartClose").onclick=closeCart;
+  function variantOptions(v){
+    if(v&&v.options&&typeof v.options==="object")return v.options;
+    try{return JSON.parse(v?.options||"{}")}catch(e){return {}}
+  }
+  function optionColorId(v){
+    const raw=variantOptions(v).color;if(!raw)return null;
+    const value=String(typeof raw==="object"?(raw.id||raw.name||""):raw).toLowerCase();
+    const found=HK_VARIANT_CATALOG.colors.find(c=>c.id.toLowerCase()===value||c.name.toLowerCase()===value||c.hex.toLowerCase()===value);
+    return found?found.id:value;
+  }
+  function optionSizeId(v){
+    const raw=variantOptions(v).size;if(!raw)return null;
+    return String(typeof raw==="object"?(raw.id||raw.name||""):raw).toLowerCase();
+  }
   function showProduct(p){
     const body=$("#productModalBody");body.textContent="";
     if(p.image)body.append(h("img",{src:p.image,alt:p.name}));
     let gallery=[];try{gallery=JSON.parse(p.images||"[]")}catch(e){}
     gallery.forEach(item=>body.append(h("img",{src:item.image,alt:item.alt||p.name,loading:"lazy"})));
     body.append(h("h2",{},p.name),h("p",{},p.description||"لا يوجد وصف إضافي."));
-    let selectedVariant=p.variantList[0]||null;
-    const variantSelect=p.variantList.length?h("select",{},p.variantList.map(v=>h("option",{value:v.id},v.name+(v.price!=null?" · "+v.price+" ج.م":"")))):null;
-    const priceLabel=h("div",{class:"pr"}),stockLabel=h("p",{class:"mu"});
-    const add=h("button",{class:"btn",type:"button",onclick:()=>{const key=cartKey(p,selectedVariant),max=maxFor(p,selectedVariant);if((cart[key]||0)<max)cart[key]=(cart[key]||0)+1;save();renderCart();$("#productModal").hidden=true;openCart()}},"أضف للسلة");
-    const refreshVariant=()=>{
-      const max=maxFor(p,selectedVariant),tracked=selectedVariant&&selectedVariant.stock_tracked?selectedVariant.stock_tracked:p.stock_tracked;
-      const actual=selectedVariant&&selectedVariant.stock_tracked?selectedVariant.stock_quantity:p.stock_quantity;
+    const priceLabel=h("div",{class:"pr"}),stockLabel=h("p",{class:"mu",role:"status"});
+    let selectedVariant=null;
+    const add=h("button",{class:"btn",type:"button",onclick:()=>{
+      if(!selectedVariant)return;
+      const key=cartKey(p,selectedVariant),max=maxFor(p,selectedVariant);
+      if(max<=0||(cart[key]||0)>=max)return;
+      cart[key]=(cart[key]||0)+1;save();renderCart();$("#productModal").hidden=true;openCart()
+    }},"أضف للسلة");
+    const structured=p.variantList.filter(v=>optionColorId(v)||optionSizeId(v));
+    if(!structured.length){
+      let selected=p.variantList[0]||null;
+      const variantSelect=p.variantList.length?h("select",{},p.variantList.map(v=>h("option",{value:v.id},v.name+(v.price!=null?" · "+v.price+" ج.م":"")))):null;
+      const refreshLegacy=()=>{
+        selectedVariant=selected;
+        const max=maxFor(p,selected);
+        priceLabel.textContent=priceFor(p,selected)+" ج.م";
+        stockLabel.className=max>0?"ok":"err";
+        stockLabel.textContent=max>0?(selected&&selected.stock_tracked?"متاح: "+selected.stock_quantity+" قطعة":"متاح للطلب"):"نفد المخزون";
+        add.disabled=max<=0;
+      };
+      if(variantSelect){variantSelect.onchange=()=>{selected=p.variantList.find(v=>String(v.id)===variantSelect.value)||null;refreshLegacy()};body.append(h("label",{},"اختار النوع / المقاس / اللون",variantSelect))}
+      body.append(priceLabel,stockLabel,add);refreshLegacy();$("#productModal").hidden=false;return;
+    }
+    const hasColors=structured.some(v=>optionColorId(v)),hasSizes=structured.some(v=>optionSizeId(v));
+    const sizeVariant=structured.find(v=>optionSizeId(v));
+    const group=variantOptions(sizeVariant||structured[0]).size_group||"none";
+    const sizeCatalog=HK_VARIANT_CATALOG.sizeGroups[group]?.sizes||[];
+    const dynamicSizes=sizeCatalog.length?sizeCatalog:[...new Map(structured.filter(v=>optionSizeId(v)).map(v=>{const raw=variantOptions(v).size;return [optionSizeId(v),{id:optionSizeId(v),name:String(typeof raw==="object"?(raw.name||raw.id):raw)}]})).values()];
+    const colorBox=h("div",{class:"variant-palette"}),sizeBox=h("div",{class:"variant-palette"});
+    const colorSection=hasColors?h("section",{},h("div",{class:"variant-options-title"},"اختار اللون"),colorBox):null;
+    const sizeSection=hasSizes?h("section",{},h("div",{class:"variant-options-title"},"اختار المقاس"),sizeBox):null;
+    let selectedColorId=null,selectedSizeId=null,notice="";
+    const findCombo=(colorId,sizeId)=>structured.find(v=>(!hasColors||optionColorId(v)===colorId)&&(!hasSizes||optionSizeId(v)===sizeId))||null;
+    const firstAvailableColor=HK_VARIANT_CATALOG.colors.find(c=>structured.some(v=>optionColorId(v)===c.id&&maxFor(p,v)>0));
+    if(hasColors&&firstAvailableColor)selectedColorId=firstAvailableColor.id;
+    if(hasSizes){
+      const first=dynamicSizes.find(z=>{const v=findCombo(selectedColorId,z.id);return v&&maxFor(p,v)>0});
+      if(first)selectedSizeId=first.id;
+    }
+    const refresh=()=>{
+      selectedVariant=findCombo(selectedColorId,selectedSizeId);
+      if((hasColors&&!selectedColorId)||(hasSizes&&!selectedSizeId))selectedVariant=null;
+      if(!selectedVariant){
+        priceLabel.textContent="";stockLabel.className="err";
+        stockLabel.textContent=notice||"اختار لون ومقاس متاحين للمنتج.";
+        add.disabled=true;return;
+      }
+      const max=maxFor(p,selectedVariant);
       priceLabel.textContent=priceFor(p,selectedVariant)+" ج.م";
       stockLabel.className=max>0?"ok":"err";
-      stockLabel.textContent=tracked?(max>0?"متاح: "+actual+" قطعة":"نفد المخزون"):"متاح للطلب";
+      stockLabel.textContent=max>0?(selectedVariant.stock_tracked?"متاح: "+selectedVariant.stock_quantity+" قطعة":p.stock_tracked?"المتاح: "+p.stock_quantity+" قطعة":"متاح للطلب"):"الاختيار ده نفد من المخزون.";
       add.disabled=max<=0;
     };
-    if(variantSelect){variantSelect.onchange=()=>{selectedVariant=p.variantList.find(v=>String(v.id)===variantSelect.value)||null;refreshVariant()};body.append(h("label",{},"اختار النوع / المقاس / اللون",variantSelect))}
-    body.append(priceLabel,stockLabel,add);refreshVariant();
+    const renderColors=()=>{
+      colorBox.textContent="";
+      HK_VARIANT_CATALOG.colors.forEach(c=>{
+        const rows=structured.filter(v=>optionColorId(v)===c.id),exists=rows.length>0,inStock=rows.some(v=>maxFor(p,v)>0);
+        const cls="variant-color-choice"+(selectedColorId===c.id?" selected":"")+(!exists?" unavailable":!inStock?" out":"");
+        const dot=h("span",{class:"variant-color-dot",style:"background:"+c.hex});
+        colorBox.append(h("button",{type:"button",class:cls,title:exists?(inStock?c.name:c.name+" - نفد المخزون"):c.name+" - غير متاح لهذا المنتج",onclick:()=>{
+          if(!exists){notice="اللون "+c.name+" مش متاح للمنتج ده.";refresh();return}
+          if(!inStock){notice="اللون "+c.name+" نفد من المخزون.";refresh();return}
+          selectedColorId=c.id;notice="";
+          if(hasSizes){const first=dynamicSizes.find(z=>{const v=findCombo(selectedColorId,z.id);return v&&maxFor(p,v)>0});selectedSizeId=first?.id||null;renderSizes()}
+          refresh();renderColors()
+        }},dot,c.name));
+      });
+    };
+    const renderSizes=()=>{
+      sizeBox.textContent="";
+      dynamicSizes.forEach(z=>{
+        const v=findCombo(selectedColorId,z.id),exists=!!v,inStock=exists&&maxFor(p,v)>0;
+        const cls="variant-size-choice"+(selectedSizeId===z.id?" selected":"")+(!exists?" unavailable":!inStock?" out":"");
+        sizeBox.append(h("button",{type:"button",class:cls,title:!exists?"المقاس ده غير متاح مع الاختيار الحالي":!inStock?"نفد المخزون":"متاح",onclick:()=>{
+          if(hasColors&&!selectedColorId){notice="اختار اللون الأول.";refresh();return}
+          if(!exists){notice="المقاس "+z.name+" غير متاح مع اللون المختار.";refresh();return}
+          selectedSizeId=z.id;notice="";refresh();renderSizes()
+        }},z.name));
+      });
+    };
+    if(colorSection)body.append(colorSection);
+    if(sizeSection)body.append(sizeSection);
+    body.append(priceLabel,stockLabel,add);
+    renderColors();renderSizes();refresh();
     $("#productModal").hidden=false;
   }
   $("#productModalClose").onclick=()=>$("#productModal").hidden=true;

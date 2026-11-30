@@ -286,13 +286,13 @@ function hkMakeGift() {
 </script>
 <script>
 HK.add({
-  ar: { c_title: "اصنع هديتك", c_s1: "الفكرة", c_s2: "المحتوى", c_s3: "الحماية", c_s4: "المعاينة", c_occ: "المناسبة", c_other: "أخرى", c_style: "طريقة فتح الهدية", c_box: "صندوق هدية", c_env: "مظروف", c_scr: "كارت خدش", c_plain: "مباشرة", c_theme: "اللون", c_t_gold: "ذهبي", c_t_rose: "وردي", c_t_night: "ليلي", c_t_garden: "أخضر",
+  ar: { c_title: "اصنع هديتك", c_s1: "الفكرة", c_s2: "المحتوى", c_s3: "الحماية", c_s4: "المعاينة", c_occ: "المناسبة", c_other: "أخرى", i_father: "عيد الأب", i_friend: "الصداقة", i_thanks: "شكر وامتنان", i_eid: "العيد والمناسبات", i_baby: "مولود جديد", i_support: "تشجيع ودعم", c_style: "طريقة فتح الهدية", c_box: "صندوق هدية", c_env: "مظروف", c_scr: "كارت خدش", c_plain: "مباشرة", c_theme: "اللون", c_t_gold: "ذهبي", c_t_rose: "وردي", c_t_night: "ليلي", c_t_garden: "أخضر",
     c_to: "اسم المُهدى إليه", c_from: "اسمك", c_msg: "الرسالة", c_suggest: "💡 اقترح عبارة", c_photo: "صورة (اختياري)", c_rec: "🎙️ سجّل", c_stop: "⏹ إيقاف", c_rec_ok: "تم التسجيل ✓", c_music: "موسيقى (حتى 10 ميجا)",
     c_pw: "كلمة السر (اختياري، ومطلوبة للرابط)", c_pw_hint: "كلمة سر طويلة أقوى. لو نسيتها مفيش استرجاع. من غير كلمة سر الهدية مش بتتشفّر.", c_unlock: "تتفتح في (كبسولة زمن، اختياري)", c_glang: "لغة الهدية", c_ar: "العربية",
     c_back: "رجوع", c_next: "التالي", c_preview: "معاينة", c_link: "إنشاء رابط", c_file: "تنزيل كملف", c_copy: "نسخ الرابط", c_copied: "تم النسخ ✓", c_wa: "إرسال واتساب", c_qr: "كود QR",
     c_note_pw: "ابعت كلمة السر في رسالة منفصلة. الرابط بيفضل شغال سنة.", c_ok_link: "الرابط جاهز ✅", c_ok_file: "تم تجهيز الملف ✅ افتحه في المتصفح وابعته.",
     c_e_msg: "اكتب اسم المُهدى إليه والرسالة.", c_e_pw6: "الرابط محتاج كلمة سر 6 حروف على الأقل.", c_e_mic: "تعذر الوصول للميكروفون.", c_e_big: "الحجم كبير جدًا، قلّل الصورة أو الصوت.", c_e_link: "تعذر إنشاء الرابط. جرّب تاني.", c_e_rate: "وصلت للحد اليومي، جرّب بكرة.", c_e_file: "الملف غير مدعوم أو كبير.", c_creating: "جاري الإنشاء…", c_wa_text: "جهزتلك هدية 🎁", c_wa_pw: "كلمة السر هبعتهالك في رسالة لوحدها." },
-  en: { c_title: "Create your gift", c_s1: "Idea", c_s2: "Content", c_s3: "Lock", c_s4: "Preview", c_occ: "Occasion", c_other: "Other", c_style: "How it opens", c_box: "Gift box", c_env: "Envelope", c_scr: "Scratch card", c_plain: "Direct", c_theme: "Colour", c_t_gold: "Gold", c_t_rose: "Rose", c_t_night: "Night", c_t_garden: "Garden",
+  en: { c_title: "Create your gift", c_s1: "Idea", c_s2: "Content", c_s3: "Lock", c_s4: "Preview", c_occ: "Occasion", c_other: "Other", i_father: "Father", i_friend: "Friendship", i_thanks: "Thanks", i_eid: "Eid & holidays", i_baby: "New baby", i_support: "Encouragement", c_style: "How it opens", c_box: "Gift box", c_env: "Envelope", c_scr: "Scratch card", c_plain: "Direct", c_theme: "Colour", c_t_gold: "Gold", c_t_rose: "Rose", c_t_night: "Night", c_t_garden: "Garden",
     c_to: "Recipient's name", c_from: "Your name", c_msg: "Message", c_suggest: "💡 Suggest a line", c_photo: "Photo (optional)", c_rec: "🎙️ Record", c_stop: "⏹ Stop", c_rec_ok: "Recorded ✓", c_music: "Music (up to 10 MB)",
     c_pw: "Password (optional, required for a link)", c_pw_hint: "A longer password is stronger. It cannot be recovered. Without a password the gift is not encrypted.", c_unlock: "Opens on (time capsule, optional)", c_glang: "Gift language", c_ar: "Arabic",
     c_back: "Back", c_next: "Next", c_preview: "Preview", c_link: "Create link", c_file: "Download file", c_copy: "Copy link", c_copied: "Copied ✓", c_wa: "Send on WhatsApp", c_qr: "QR code",
@@ -303,7 +303,7 @@ HK.add({
   var $ = function (s) { return document.querySelector(s); }, t = function (k) { return HK.t(k); };
   var gift = hkMakeGift();
   var AB = { gold: ["#2a2113", "#0e0c09"], rose: ["#3a1424", "#150810"], night: ["#14213a", "#080c16"], garden: ["#123326", "#08140e"] };
-  var OCC = [["birthday", "i_birthday", "box", "gold"], ["love", "i_love", "envelope", "rose"], ["wedding", "i_wedding", "box", "gold"], ["mother", "i_mother", "envelope", "garden"], ["sorry", "i_sorry", "envelope", "night"], ["grad", "i_grad", "scratch", "gold"], ["other", "c_other", "plain", "gold"]];
+  var OCC = [["birthday", "i_birthday", "box", "gold"], ["love", "i_love", "envelope", "rose"], ["wedding", "i_wedding", "box", "gold"], ["mother", "i_mother", "envelope", "garden"], ["sorry", "i_sorry", "envelope", "night"], ["grad", "i_grad", "scratch", "gold"], ["father", "i_father", "envelope", "night"], ["friend", "i_friend", "box", "garden"], ["thanks", "i_thanks", "plain", "gold"], ["eid", "i_eid", "box", "garden"], ["baby", "i_baby", "box", "rose"], ["support", "i_support", "scratch", "night"], ["other", "c_other", "plain", "gold"]];
   var STY = [["box", "c_box", "🎁"], ["envelope", "c_env", "💌"], ["scratch", "c_scr", "✨"], ["plain", "c_plain", "📜"]];
   var THM = [["gold", "c_t_gold", "#c9a45c"], ["rose", "c_t_rose", "#e0a3b5"], ["night", "c_t_night", "#9fb7e6"], ["garden", "c_t_garden", "#9fd4b2"]];
   var PH = {
@@ -313,6 +313,12 @@ HK.add({
       mother: ["إنتِ أول حب في حياتي وأصدقه.", "كل خطوة نجحت فيها كانت بدعوة منك.", "مهما كبرت هفضل محتاج حضنك.", "ربنا يخليكي لينا ويبارك في عمرك يا أغلى الناس."],
       sorry: ["أنا آسف، وبتمنى نبدأ من جديد بقلب أصفى.", "خسارتك أصعب عليّا من أي خلاف.", "سامحني، وخلّينا نرجع زي ما كنا وأحلى.", "مفيش خلاف يستاهل نخسر بعض عشانه."],
       grad: ["مبروك التخرج، تعبك طلع نجاح يفتخر بيه الكل.", "النهارده بداية طريق جديد، وأنا واثق إنك هتوصل بعيد.", "فخور بيك، وبكرة أحلى بإذن الله.", "ألف مبروك، والقادم أجمل."],
+      father: ["شكرًا على تعبك وسندك اللي عمره ما اتأخر.", "اتعلمت منك إن القوة مسؤولية وحنية.", "ربنا يديك الصحة وراحة البال يا أغلى أب.", "كل نجاح في حياتي وراه درس اتعلمته منك."],
+      friend: ["الصاحب الحقيقي رزق، وإنت من أجمل أرزاقي.", "شكرًا على الضحكة والسند والجدعنة.", "مهما بعدتنا الأيام، مكانك ثابت في قلبي.", "وجودك بيخلّي الصعب أهون."],
+      thanks: ["يمكن كلمة شكر متكفيش، بس فضلك عندي كبير.", "موقفك فرق معايا ومش هنساه.", "شكرًا على وقتك واهتمامك وطيبة قلبك.", "ربنا يردلك كل خير عملته أضعاف."],
+      eid: ["كل عيد وإنت بخير وراحة بال.", "يا رب أيامك كلها فرحة وبركة.", "العيد بيحلى بوجود الناس الغالية، وإنت منهم.", "ربنا يجمعنا دايمًا على خير ومحبة."],
+      baby: ["ألف مبروك المولود، ربنا يجعله من السعداء.", "يا رب يكبر في عزكم وبين إيديكم.", "بيتكم زاد نور وفرحة، ألف مبروك.", "ربنا يحفظه ويجعله قرة عين ليكم."],
+      support: ["إنت أقوى من اليوم الصعب ده، وخطوة ورا خطوة هتوصل.", "أنا مؤمن بقدرتك، وموجود جنبك.", "متقارنش بدايتك بنهاية حد تاني؛ كمل بطريقتك.", "كل محاولة بتعلمك حاجة وبتقربك من هدفك."],
       other: ["كل الأيام أحلى وإنت موجود فيها.", "شكرًا إنك دايمًا جنبي.", "حبيت أقولك إنك مهم عندي أكتر مما تتخيل."] },
     en: { birthday: ["Happy birthday to the best thing that ever happened to me.", "A new year, a new dream, and I'm beside you every step.", "Today is special because it's the birthday of someone precious.", "You make ordinary days brighter. Happy birthday."],
       love: ["Every Valentine's, I love you more than the one before.", "You're the love I wasn't looking for, and found.", "Every day is a celebration when you're with me.", "My heart chose you once, and chooses you again every day."],
@@ -320,6 +326,12 @@ HK.add({
       mother: ["You are my first love and my truest.", "Every success I've had began with your prayers.", "No matter how old I get, I'll still need your hug.", "May you always be with us, the most precious person."],
       sorry: ["I'm sorry. I hope we can start again with clearer hearts.", "Losing you hurts more than any argument.", "Forgive me, and let's go back to how we were, only better.", "No disagreement is worth losing each other."],
       grad: ["Congratulations, graduate. Your hard work became a success we're all proud of.", "Today is the start of a new road, and I know you'll go far.", "I'm proud of you, and tomorrow is brighter.", "Congratulations. The best is yet to come."],
+      father: ["Thank you for your support and all the effort you give.", "You taught me that strength comes with kindness.", "Wishing you health and peace, Dad.", "Every success carries a lesson I learned from you."],
+      friend: ["A true friend is a gift, and I'm lucky to have you.", "Thank you for the laughter, support, and loyalty.", "No matter the distance, your place in my heart stays.", "You make hard days easier."],
+      thanks: ["A simple thank-you cannot express how much this means.", "Your kindness made a real difference, and I won't forget it.", "Thank you for your time, care, and generous heart.", "May all the good you give return to you many times over."],
+      eid: ["Wishing you a joyful and peaceful holiday.", "May your days be filled with blessings and happiness.", "Holidays are brighter with dear people like you.", "May we always gather in kindness and joy."],
+      baby: ["Congratulations on the new arrival. Wishing your family joy.", "May the little one grow in health, love, and happiness.", "Your home has a new light. Congratulations!", "Wishing your family a beautiful new chapter."],
+      support: ["You are stronger than this difficult day. Keep going.", "I believe in you, and I'm here beside you.", "Don't compare your beginning with someone else's middle.", "Every attempt teaches you something and moves you forward."],
       other: ["Every day is better with you in it.", "Thank you for always being by my side.", "I wanted you to know how much you matter to me."] }
   };
   var st = { o: "birthday", style: "box", theme: "gold", photo: "", music: "", voice: "", step: 1, glang: HK.lang };

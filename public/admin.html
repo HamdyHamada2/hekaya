@@ -665,9 +665,9 @@ async function loadReviewQueue(){
         h("p",{},item.review||"تقييم بالنجوم فقط."),
         h("div",{class:"mu"},date(item.created_at)+" · "+REVIEW_STATUS_LABELS[item.status]));
       const actions=h("div",{class:"row"});
-      if(item.status!=="approved")actions.append(h("button",{class:"btn",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"approved"});loadReviewQueue();loadActivity()}catch(e){alert(msg(e.message))}}},"نشر التقييم"));
-      if(item.status!=="rejected")actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"rejected"});loadReviewQueue();loadActivity()}catch(e){alert(msg(e.message))}}},"رفض"));
-      if(item.status!=="pending")actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"pending"});loadReviewQueue();loadActivity()}catch(e){alert(msg(e.message))}}},"إعادته للمراجعة"));
+      if(item.status!=="approved")actions.append(h("button",{class:"btn",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"approved"});loadReviewQueue()}catch(e){alert(msg(e.message))}}},"نشر التقييم"));
+      if(item.status!=="rejected")actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"rejected"});loadReviewQueue()}catch(e){alert(msg(e.message))}}},"رفض"));
+      if(item.status!=="pending")actions.append(h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/reviews/"+item.id,"PUT",{status:"pending"});loadReviewQueue()}catch(e){alert(msg(e.message))}}},"إعادته للمراجعة"));
       card.append(actions);box.append(card);
     });
   }catch(e){box.textContent=msg(e.message)}

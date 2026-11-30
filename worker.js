@@ -377,7 +377,7 @@ async function route(req, env, ctx) {
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
-    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals"]) {
+    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses"]) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
@@ -871,13 +871,14 @@ async function route(req, env, ctx) {
     }
     if ((x=p.match(/^\/api\/admin\/customers\/(\d+)$/)) && m === "GET") {
       const customerId=Number(x[1]);
-      const customer=await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE id=? AND role='user'").bind(customerId).first();
+      const customer=await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,cp.phone AS profile_phone FROM users u LEFT JOIN customer_profiles cp ON cp.user_id=u.id WHERE u.id=? AND u.role='user'").bind(customerId).first();
       if(!customer)return E("not_found",404);
+      const addresses=await env.DB.prepare("SELECT * FROM customer_addresses WHERE user_id=? ORDER BY is_default DESC,updated_at DESC LIMIT 50").bind(customerId).all();
       const orders=await env.DB.prepare("SELECT id,phone,address,items,total,method,status,payment_status,coupon,discount,created_at,paid_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(customerId).all();
       const gifts=await env.DB.prepare("SELECT id,views,created_at FROM gifts WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(customerId).all();
       const referral=await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(customerId).first();
       const referrals=await env.DB.prepare("SELECT COUNT(*) AS invited,SUM(CASE WHEN rewarded_at IS NOT NULL THEN 1 ELSE 0 END) AS rewarded FROM referrals WHERE referrer_user_id=?").bind(customerId).first();
-      return J({customer,orders:orders.results.map(o=>({...o,items:JSON.parse(o.items||"[]")})),gifts:gifts.results,referral_code:referral?.code||null,referrals:{invited:referrals?.invited||0,rewarded:referrals?.rewarded||0}});
+      return J({customer,addresses:addresses.results,orders:orders.results.map(o=>({...o,items:JSON.parse(o.items||"[]")})),gifts:gifts.results,referral_code:referral?.code||null,referrals:{invited:referrals?.invited||0,rewarded:referrals?.rewarded||0}});
     }
     if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/finance/reports" && m === "GET") {

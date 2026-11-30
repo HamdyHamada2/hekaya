@@ -271,7 +271,7 @@ async function sweepExpiredInventory(env) {
   const now=Date.now();
   const expired=await env.DB.prepare("SELECT id,coupon FROM orders WHERE status='new' AND method='online' AND payment_expires_at IS NOT NULL AND payment_expires_at<=? ORDER BY id LIMIT 100").bind(now).all();
   for(const order of expired.results){
-    const changed=await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new' AND method='online'").bind(order.id).run();
+    const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=? AND status='new' AND method='online'").bind(order.id).run();
     if(changed.meta.changes){
       await releaseInventory(env,order.id);
       if(order.coupon) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(order.coupon).run();
@@ -566,7 +566,7 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
-    const r = await env.DB.prepare("SELECT id,name,items,total,method,status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
+    const r = await env.DB.prepare("SELECT id,name,items,total,method,status,payment_status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
     return J({ orders: r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })) });
   }
   if (p === "/api/orders" && m === "POST") return createOrder(req, env, user);
@@ -688,7 +688,7 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
-    const r = await env.DB.prepare("SELECT id,items,total,method,status,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
+    const r = await env.DB.prepare("SELECT id,items,total,method,status,payment_status,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
     return J({ orders: r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })) });
   }
 
@@ -757,7 +757,7 @@ async function route(req, env, ctx) {
         users: await c("SELECT COUNT(*) n FROM users"),
         gifts: await c("SELECT COUNT(*) n FROM gifts"),
         orders: await c("SELECT COUNT(*) n FROM orders"),
-        revenue: await c("SELECT COALESCE(SUM(total),0) n FROM orders WHERE status IN ('paid','preparing','shipped','done')"),
+        revenue: await c("SELECT COALESCE(SUM(total),0) n FROM orders WHERE payment_status='paid'"),
       });
     }
     if (p === "/api/admin/products" && m === "GET") {
@@ -979,6 +979,14 @@ async function route(req, env, ctx) {
       const r = await env.DB.prepare("SELECT o.*, (SELECT CASE WHEN r.image IS NOT NULL AND r.image!='' THEN 1 ELSE 0 END FROM receipts r WHERE r.order_id=o.id) AS has_receipt, (SELECT r.wallet FROM receipts r WHERE r.order_id=o.id) AS wallet FROM orders o ORDER BY o.id DESC LIMIT 200").all();
       return J(r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })));
     }
+    if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/payment$/)) && m === "PUT") {
+      const b=await readBody(req),status=b.payment_status;
+      if(!["pending","paid","failed","refunded"].includes(status))return E("bad_payment_status");
+      const id=Number(x[1]),now=Date.now();
+      const r=await env.DB.prepare("UPDATE orders SET payment_status=?,paid_at=? WHERE id=?")
+        .bind(status,status==="paid"?now:null,id).run();
+      return r.meta.changes?J({ok:true,payment_status:status}):E("not_found",404);
+    }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)$/)) && m === "PUT") {
       const b = await readBody(req);
       if (!STATUSES.includes(b.status)) return E("bad_status");
@@ -1066,7 +1074,7 @@ async function createOrder(req, env, user) {
   const reservationExpiry = method === "online" ? Date.now() + 30 * 60_000 : null;
   if (reservationExpiry) await env.DB.prepare("UPDATE orders SET payment_expires_at=? WHERE id=? AND status='new'").bind(reservationExpiry,id).run();
   if (!(await reserveInventory(env, id, inventoryLines, reservationExpiry))) {
-    await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
+    await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=? AND status='new'").bind(id).run();
     if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
     return E("out_of_stock", 409);
   }
@@ -1082,7 +1090,7 @@ async function createOrder(req, env, user) {
       await env.DB.prepare("UPDATE orders SET pay_ref=? WHERE id=?").bind(pay.ref, id).run();
       return J({ ...base, pay_url: pay.pay_url }, 201);
     } catch {
-      await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=?").bind(id).run();
+      await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=?").bind(id).run();
       await releaseInventory(env, id);
       if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
       return E("payment_failed", 502);
@@ -1110,8 +1118,8 @@ async function webhook(req, env, url) {
     if (o && o.status === "new" && o.pay_ref === paymentOrderId &&
         Number(obj.amount_cents) === o.total * 100) {
       // Conditional status update makes duplicate webhook deliveries idempotent.
-      await env.DB.prepare("UPDATE orders SET status='paid' WHERE id=? AND status='new' AND pay_ref=?")
-        .bind(oid, paymentOrderId).run();
+      await env.DB.prepare("UPDATE orders SET status='paid',payment_status='paid',paid_at=? WHERE id=? AND status='new' AND pay_ref=?")
+        .bind(Date.now(),oid,paymentOrderId).run();
     }
   }
   return J({ ok: true });

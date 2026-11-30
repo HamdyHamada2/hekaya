@@ -131,7 +131,8 @@
 const SL={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"ملغي"};
 const WN={vodafone:"فودافون كاش",orange:"أورانج كاش",etisalat:"اتصالات كاش",we:"WE Pay",instapay:"انستاباي",other:"محفظة أخرى"};
 const MN={cod:"عند الاستلام",online:"أونلاين",wallet:"محفظة"};
-let editing=null,img="",editingVariant=null,variantRows=[],selectedColor=null,selectedSize=null;\nconst VARIANT_CATALOG=window.HK_VARIANT_CATALOG;
+let editing=null,img="",editingVariant=null,variantRows=[],selectedColor=null,selectedSize=null;
+const VARIANT_CATALOG=window.HK_VARIANT_CATALOG;
 const applyOrderFilters=()=>{
   const q=$("#orderSearch").value.trim().toLowerCase(),status=$("#orderStatus").value;
   document.querySelectorAll("#orders [data-order-card]").forEach(card=>{

@@ -91,7 +91,7 @@
       const relatedRows=all.filter(item=>item.id!==p.id&&(!p.category_id||item.category_id===p.category_id)).slice(0,4);
       related.textContent="";
       if(!relatedRows.length)related.textContent="لا توجد منتجات مقترحة حاليًا.";
-      relatedRows.forEach(item=>related.append(h("a",{href:"/product/"+item.id,class:"card"},item.image?h("img",{src:item.image,alt:item.name,loading:"lazy"}):null,h("b",{},item.name),h("div",{class:"pr"},money(item.price)))));
+      relatedRows.forEach(item=>related.append(h("a",{href:"/product/"+(item.slug||item.id),class:"card"},item.image?h("img",{src:item.image,alt:item.name,loading:"lazy"}):null,h("b",{},item.name),h("div",{class:"pr"},money(item.price)))));
     }catch(e){related.textContent="تعذر تحميل المنتجات المقترحة."}
   }catch(e){box.textContent=msg(e.message)}
 })();

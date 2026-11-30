@@ -140,7 +140,7 @@
       render(); apply(); document.dispatchEvent(new CustomEvent("hk:lang", { detail: l }));
     },
     add(d) { Object.assign(D.ar, d.ar || {}); Object.assign(D.en, d.en || {}); if (inited) { render(); apply(); } },
-    setUser(u) { const a = !!(u && (u.role === "admin" || u.role === "employee")); if (a !== admin) { admin = a; render(); } },
+    setUser(u) { const a = !!(u && (u.role === "admin" || u.role === "employee")); if (a !== admin) { admin = a; if (inited) render(); } },
   };
 
   function init() { build(); render(); apply(); inited = true; }

@@ -288,6 +288,7 @@ async function sweepExpiredInventory(env) {
       env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,'new','cancelled',NULL,'انتهاء مهلة الدفع الإلكتروني',? WHERE changes()=1").bind(order.id,now)
     ]);
     if(changed[0]?.meta?.changes){
+      await auditActivity(env,null,"order.payment_expired","order",order.id);
       await releaseInventory(env,order.id);
       if(order.coupon) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(order.coupon).run();
     }
@@ -668,6 +669,7 @@ async function route(req, env, ctx) {
         .bind(orderId,user.id,now)
     ]);
     if(!changed[0]?.meta?.changes)return E("order_status_conflict",409);
+    await auditActivity(env,user,"order.cancelled_by_customer","order",orderId,{payment_status:current.payment_status});
     await releaseInventory(env,orderId);
     if(current.coupon)await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
     return J({ok:true,status:"cancelled"});
@@ -751,6 +753,7 @@ async function route(req, env, ctx) {
     const saved = await env.DB.prepare("UPDATE receipts SET image=?,wallet=?,ref=?,uploaded_at=? WHERE order_id=? AND EXISTS (SELECT 1 FROM orders WHERE id=? AND method='wallet' AND status='new')")
       .bind(img, wallet, ref, Date.now(), orderId, orderId).run();
     if (!saved.meta.changes) return E("order_not_receivable", 409);
+    await auditActivity(env,user||{role:"guest"},"order.receipt_uploaded","order",orderId,{wallet});
     return J({ ok: true });
   }
 
@@ -914,11 +917,14 @@ async function route(req, env, ctx) {
       if(!Number.isFinite(expenseDate))return E("bad_input");
       const now=Date.now();
       const r=await env.DB.prepare("INSERT INTO expenses(category,description,amount,expense_date,employee_id,created_at) VALUES(?,?,?,?,?,?)").bind(category,description,amount,expenseDate,user.id,now).run();
+      await auditActivity(env,user,"expense.created","expense",r.meta.last_row_id,{category,amount});
       return J({id:r.meta.last_row_id},201);
     }
     if ((x=p.match(/^\/api\/admin\/expenses\/(\d+)$/)) && m === "DELETE") {
       const r=await env.DB.prepare("DELETE FROM expenses WHERE id=?").bind(Number(x[1])).run();
-      return r.meta.changes?J({ok:true}):E("not_found",404);
+      if(!r.meta.changes)return E("not_found",404);
+      await auditActivity(env,user,"expense.deleted","expense",x[1]);
+      return J({ok:true});
     }
     if (p === "/api/admin/stats" && m === "GET") {
       const c = async (q) => (await env.DB.prepare(q).first()).n;
@@ -1139,6 +1145,7 @@ async function route(req, env, ctx) {
           .bind(id,user.id,type,delta,p0.stock_quantity,next,typeof b.note==="string"?b.note.slice(0,240):"",now)
       ]);
       if (!r[0]?.meta?.changes) return E("stock_conflict",409);
+      await auditActivity(env,user,"inventory.adjusted","product",id,{type,direction:delta<0?"decrease":"increase",quantity:qty,stock_quantity:next});
       return J({ok:true,stock_quantity:next});
     }
     if (p === "/api/admin/products" && m === "POST") {
@@ -1151,6 +1158,7 @@ async function route(req, env, ctx) {
           .bind(v.name,v.description,v.price,v.image,v.active,now,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,now).run();
         if (v.stock_tracked && v.stock_quantity>0) await env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'opening',?,0,?,'رصيد افتتاحي عند إنشاء المنتج',?)")
           .bind(r.meta.last_row_id,user.id,v.stock_quantity,v.stock_quantity,now).run();
+        await auditActivity(env,user,"product.created","product",r.meta.last_row_id,{name:v.name,price:v.price,sku:v.sku});
         return J({ id: r.meta.last_row_id }, 201);
       } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("sku_taken",409); throw e; }
     }
@@ -1283,6 +1291,7 @@ async function route(req, env, ctx) {
             .bind(orderId,productId,variantId,qty,reason,user.id,now,orderId,productId,variantId,qty,soldQty).run();
           if(!result.meta.changes)return E("return_conflict_or_quantity_exceeded",409);
         }
+        await auditActivity(env,user,"return.created","order",orderId,{product_id:productId,variant_id:variantId,quantity:qty,stock_restored:tracked});
         return J({ok:true,quantity:qty,stock_restored:tracked},201);
       }
     }
@@ -1465,8 +1474,11 @@ async function webhook(req, env, url) {
       const now=Date.now();
       if(o.status==="new"){
         // Conditional status update makes duplicate webhook deliveries idempotent.
-        await env.DB.prepare("UPDATE orders SET status='paid',payment_status='paid',paid_at=? WHERE id=? AND status='new' AND pay_ref=?")
-          .bind(now,oid,paymentOrderId).run();
+        const changed=await env.DB.batch([
+          env.DB.prepare("UPDATE orders SET status='paid',payment_status='paid',paid_at=? WHERE id=? AND status='new' AND pay_ref=?").bind(now,oid,paymentOrderId),
+          env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,'new','paid',NULL,'تأكيد الدفع الإلكتروني',? WHERE changes()=1").bind(oid,now)
+        ]);
+        if(changed[0]?.meta?.changes)await auditActivity(env,null,"order.payment_confirmed","order",oid,{provider:"paymob",amount_cents:obj.amount_cents});
       } else if(o.status==="cancelled" && o.payment_status==="failed" && o.method==="online"){
         // A delayed successful webhook can arrive after an expiry/cancel sweep.
         // Re-reserve stock if still available; otherwise keep the order cancelled
@@ -1479,7 +1491,11 @@ async function webhook(req, env, url) {
         }catch(e){console.error("late payment inventory re-reservation failed",e)}
         const changed=await env.DB.prepare("UPDATE orders SET status=?,payment_status='paid',paid_at=? WHERE id=? AND status='cancelled' AND payment_status='failed' AND pay_ref=?")
           .bind(reserved?"paid":"cancelled",now,oid,paymentOrderId).run();
-        if(changed.meta.changes && o.coupon) await env.DB.prepare("UPDATE coupons SET used=used+1 WHERE code=?").bind(o.coupon).run();
+        if(changed.meta.changes){
+          await auditActivity(env,null,"order.late_payment_confirmed","order",oid,{inventory_reserved:reserved,amount_cents:obj.amount_cents});
+          if(reserved)await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) VALUES(?,'cancelled','paid',NULL,'تأكيد دفع متأخر وإعادة حجز المخزون',?)").bind(oid,now).run();
+          if(o.coupon)await env.DB.prepare("UPDATE coupons SET used=used+1 WHERE code=?").bind(o.coupon).run();
+        }
       }
     }
   }

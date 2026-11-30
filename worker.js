@@ -363,6 +363,36 @@ async function route(req, env, ctx) {
   const m = req.method;
 
   if (!p.startsWith("/api/")) {
+    if(p==="/robots.txt"&&m==="GET"){
+      const body="User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /account\\nDisallow: /api/\\nDisallow: /g/\\nDisallow: /q/\\nSitemap: "+url.origin+"/sitemap.xml\\n";
+      return new Response(body,{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+    }
+    if(p==="/sitemap.xml"&&m==="GET"){
+      if(!env.DB)return new Response("Database unavailable",{status:503});
+      const products=await env.DB.prepare("SELECT id,updated_at FROM products WHERE active=1 ORDER BY id DESC LIMIT 5000").all();
+      const staticPaths=["/","/store","/wheel","/create"];
+      const urls=staticPaths.map(path=>url.origin+path).concat(products.results.map(product=>url.origin+"/product/"+product.id));
+      const xml='<?xml version="1.0" encoding="UTF-8"?>'+
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+        urls.map((loc,index)=>'<url><loc>'+loc.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</loc></url>').join("")+
+        '</urlset>';
+      return new Response(xml,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+    }
+    const productPage=p.match(/^\/product\/(\d+)$/);
+    if(productPage&&m==="GET"){
+      if(!env.DB)return new Response("Database unavailable",{status:503});
+      const product=await env.DB.prepare("SELECT id,name,description,seo_title,seo_description FROM products WHERE id=? AND active=1").bind(Number(productPage[1])).first();
+      if(!product)return new Response("المنتج غير موجود",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","X-Robots-Tag":"noindex"}});
+      const asset=await env.ASSETS.fetch(new Request(new URL("/product.html",url),req));
+      if(!asset.ok)return asset;
+      const title=String(product.seo_title||product.name+" | حكاية حب").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const description=String(product.seo_description||product.description||"تسوق المنتج من حكاية حب").slice(0,160).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const canonical=url.origin+"/product/"+product.id;
+      const meta='<meta name="description" content="'+description+'"><meta property="og:type" content="product"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><link rel="canonical" href="'+canonical+'">';
+      let html=await asset.text();
+      html=html.replace("<!--PRODUCT_SEO_META-->",meta).replace("<!--PRODUCT_BOOTSTRAP-->","<script>window.HK_PRODUCT_ID="+product.id+";</script>").replace(/<title>[^<]*<\\/title>/,"<title>"+title+"</title>");
+      return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin"}});
+    }
     const pg = p.match(/^\/([gq])\/[A-Za-z0-9_-]{16}$/);
     if (pg) {
       const r = await env.ASSETS.fetch(new Request(new URL("/" + pg[1], url), req));
@@ -666,6 +696,16 @@ async function route(req, env, ctx) {
     const summary=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(AVG(rating),0) AS average FROM product_reviews WHERE product_id=? AND status='approved'").bind(productId).first();
     const rows=await env.DB.prepare("SELECT r.id,r.rating,r.review,r.created_at,u.name AS reviewer_name FROM product_reviews r JOIN users u ON u.id=r.user_id WHERE r.product_id=? AND r.status='approved' ORDER BY r.created_at DESC LIMIT 30").bind(productId).all();
     return J({count:summary.count,average:Number(summary.average.toFixed(1)),reviews:rows.results});
+  }
+  if ((x=p.match(/^\\/api\\/products\\/(\\d+)$/)) && m === "GET") {
+    const productId=Number(x[1]);
+    const product=await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,p.low_stock_threshold,p.compare_at_price,p.seo_title,p.seo_description,c.name AS category_name FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.id=? AND p.active=1").bind(productId).first();
+    if(!product)return E("not_found",404);
+    const [images,variants]=await Promise.all([
+      env.DB.prepare("SELECT id,image,alt,sort_order FROM product_images WHERE product_id=? ORDER BY sort_order,id").bind(productId).all(),
+      env.DB.prepare("SELECT id,name,sku,price,compare_at_price,stock_tracked,stock_quantity,low_stock_threshold,options FROM product_variants WHERE product_id=? AND active=1 ORDER BY sort_order,id").bind(productId).all()
+    ]);
+    return J({...product,images:images.results,variants:variants.results});
   }
   if (p === "/api/products" && m === "GET") {
     const r = await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name,(SELECT json_group_array(json_object('id',i.id,'image',i.image,'alt',i.alt)) FROM product_images i WHERE i.product_id=p.id) AS images,(SELECT json_group_array(json_object('id',v.id,'name',v.name,'sku',v.sku,'price',v.price,'stock_tracked',v.stock_tracked,'stock_quantity',v.stock_quantity,'low_stock_threshold',v.low_stock_threshold,'options',v.options)) FROM product_variants v WHERE v.product_id=p.id AND v.active=1) AS variants FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();

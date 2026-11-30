@@ -1085,7 +1085,8 @@ async function route(req, env, ctx) {
       const now=Date.now();
       const r=await env.DB.prepare("INSERT INTO expenses(category,description,amount,expense_date,employee_id,created_at) VALUES(?,?,?,?,?,?)").bind(category,description,amount,expenseDate,user.id,now).run();
       await auditActivity(env,user,"expense.created","expense",r.meta.last_row_id,{category,amount});
-      return J({id:r.meta.last_row_id},201);
+      await auditActivity(env,user,"variant.created","variant",r.meta.last_row_id,{product_id:productId,name,sku,price,stock_tracked:!!tracked});
+           return J({id:r.meta.last_row_id},201);
     }
     if ((x=p.match(/^\/api\/admin\/expenses\/(\d+)$/)) && m === "DELETE") {
       const r=await env.DB.prepare("DELETE FROM expenses WHERE id=?").bind(Number(x[1])).run();
@@ -1253,12 +1254,16 @@ async function route(req, env, ctx) {
             .bind(name,sku,options,price,costPrice,tracked,current.stock_tracked?current.stock_quantity:quantity,Number.isInteger(b.low_stock_threshold)?b.low_stock_threshold:5,b.active===false?0:1,now,variantId).run();
           if(r.meta.changes&&!current.stock_tracked&&tracked&&quantity>0)await env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?,'opening',?,0,?,'رصيد افتتاحي للمتغير',?)")
             .bind(current.product_id,variantId,user.id,quantity,quantity,now).run();
-          return r.meta.changes?J({ok:true}):E("not_found",404);
+          if(!r.meta.changes)return E("not_found",404);
+           await auditActivity(env,user,"variant.updated","variant",variantId,{product_id:current.product_id,name,sku,price,stock_tracked:!!tracked});
+           return J({ok:true});
         }catch(e){if(/UNIQUE/i.test(String(e.message||e)))return E("sku_taken",409);throw e}
       }
       if(m==="DELETE"){
         const r=await env.DB.prepare("UPDATE product_variants SET active=0,updated_at=? WHERE id=?").bind(Date.now(),variantId).run();
-        return r.meta.changes?J({ok:true,archived:true}):E("not_found",404);
+        if(!r.meta.changes)return E("not_found",404);
+         await auditActivity(env,user,"variant.archived","variant",variantId);
+         return J({ok:true,archived:true});
       }
     }
     if ((x = p.match(/^\/api\/admin\/variants\/(\d+)\/stock$/)) && m==="POST") {
@@ -1273,7 +1278,9 @@ async function route(req, env, ctx) {
         env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE changes()=1")
           .bind(v.product_id,id,user.id,type,delta,v.stock_quantity,next,typeof b.note==="string"?b.note.slice(0,240):"",now)
       ]);
-      return r[0]?.meta?.changes?J({ok:true,stock_quantity:next}):E("stock_conflict",409);
+      if(!r[0]?.meta?.changes)return E("stock_conflict",409);
+       await auditActivity(env,user,"inventory.adjusted","variant",id,{product_id:v.product_id,type,quantity:qty,stock_quantity:next});
+       return J({ok:true,stock_quantity:next});
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)\/movements$/)) && m === "GET") {
       const r=await env.DB.prepare("SELECT m.id,m.variant_id,m.movement_type,m.quantity,m.before_quantity,m.after_quantity,m.note,m.created_at,m.order_id,u.name AS employee_name FROM inventory_movements m LEFT JOIN users u ON u.id=m.employee_id WHERE m.product_id=? ORDER BY m.id DESC LIMIT 100").bind(Number(x[1])).all();

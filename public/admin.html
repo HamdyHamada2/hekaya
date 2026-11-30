@@ -314,7 +314,7 @@ async function loadOrders(){
         finally{historyButton.disabled=false;historyButton.textContent="إخفاء سجل الحالة"}
       }},"سجل تغييرات الحالة");
       card.append(historyButton,historyBox);
-      if(o.payment_status==="paid"){
+      if(o.payment_status==="paid"||o.payment_status==="refunded"){
         const refundBox=h("div",{class:"card",style:"margin-top:10px"});refundBox.hidden=true;
         const refundButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
           if(!refundBox.hidden){refundBox.hidden=true;refundButton.textContent="رد مبلغ للعميل";return}

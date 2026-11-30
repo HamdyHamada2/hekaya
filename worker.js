@@ -171,9 +171,17 @@ function productInput(b) {
   const description = typeof b.description === "string" && b.description.length <= 500 ? b.description.trim() : null;
   const price = Number.isInteger(b.price) && b.price >= 1 && b.price <= 1_000_000 ? b.price : null;
   const image = typeof b.image === "string" && (b.image === "" || (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length <= 200_000)) ? b.image : null;
+  const sku = b.sku == null || b.sku === "" ? null : (typeof b.sku === "string" && /^[A-Za-z0-9_-]{2,40}$/.test(b.sku.trim()) ? b.sku.trim().toUpperCase() : false);
+  const category_id = b.category_id == null || b.category_id === "" ? null : (Number.isInteger(b.category_id) && b.category_id > 0 ? b.category_id : false);
+  const cost_price = b.cost_price == null || b.cost_price === "" ? null : (Number.isInteger(b.cost_price) && b.cost_price >= 0 && b.cost_price <= 1_000_000 ? b.cost_price : false);
+  const compare_at_price = b.compare_at_price == null || b.compare_at_price === "" ? null : (Number.isInteger(b.compare_at_price) && b.compare_at_price >= price && b.compare_at_price <= 2_000_000 ? b.compare_at_price : false);
+  const stock_tracked = b.stock_tracked === true || b.stock_tracked === 1 ? 1 : 0;
+  const stock_quantity = Number.isInteger(b.stock_quantity) && b.stock_quantity >= 0 && b.stock_quantity <= 1_000_000 ? b.stock_quantity : 0;
+  const low_stock_threshold = Number.isInteger(b.low_stock_threshold) && b.low_stock_threshold >= 0 && b.low_stock_threshold <= 100_000 ? b.low_stock_threshold : 5;
+  const featured = b.featured === true || b.featured === 1 ? 1 : 0;
   const active = b.active === 0 || b.active === false ? 0 : 1;
-  if (!name || description === null || price === null || image === null) return null;
-  return { name, description, price, image, active };
+  if (!name || description === null || price === null || image === null || sku === false || category_id === false || cost_price === false || compare_at_price === false) return null;
+  return { name, description, price, image, active, sku, category_id, cost_price, compare_at_price, stock_tracked, stock_quantity, low_stock_threshold, featured };
 }
 
 
@@ -221,12 +229,17 @@ async function reserveInventory(env, orderId, lines) {
       await releaseInventory(env, orderId);
       return false;
     }
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,created_at,updated_at) VALUES(?,?,?,'reserved',?,?)")
-        .bind(orderId, line.id, line.qty, now, now),
-      env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'reservation',?,?,?,'حجز مخزون لطلب',?)")
-        .bind(line.id, orderId, -line.qty, current.stock_quantity, after, now)
-    ]);
+    try {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,created_at,updated_at) VALUES(?,?,?,'reserved',?,?)")
+          .bind(orderId, line.id, line.qty, now, now),
+        env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'reservation',?,?,?,'حجز مخزون لطلب',?)")
+          .bind(line.id, orderId, -line.qty, current.stock_quantity, after, now)
+      ]);
+    } catch(e) {
+      await env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=?").bind(line.qty,Date.now(),line.id).run();
+      throw e;
+    }
   }
   return true;
 }
@@ -786,21 +799,28 @@ async function route(req, env, ctx) {
     if (p === "/api/admin/products" && m === "POST") {
       const v = productInput(await readBody(req, 300_000));
       if (!v) return E("bad_input");
-      const r = await env.DB.prepare("INSERT INTO products(name,description,price,image,active,created_at) VALUES(?,?,?,?,?,?)")
-        .bind(v.name, v.description, v.price, v.image, v.active, Date.now()).run();
-      return J({ id: r.meta.last_row_id }, 201);
+      try {
+        const now=Date.now();
+        const r = await env.DB.prepare("INSERT INTO products(name,description,price,image,active,created_at,sku,category_id,cost_price,compare_at_price,stock_tracked,stock_quantity,low_stock_threshold,featured,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(v.name,v.description,v.price,v.image,v.active,now,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,now).run();
+        if (v.stock_tracked && v.stock_quantity>0) await env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'opening',?,0,?,'رصيد افتتاحي عند إنشاء المنتج',?)")
+          .bind(r.meta.last_row_id,user.id,v.stock_quantity,v.stock_quantity,now).run();
+        return J({ id: r.meta.last_row_id }, 201);
+      } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("sku_taken",409); throw e; }
     }
     if ((x = p.match(/^\/api\/admin\/products\/(\d+)$/))) {
       if (m === "PUT") {
         const v = productInput(await readBody(req, 300_000));
         if (!v) return E("bad_input");
-        const r = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,image=?,active=? WHERE id=?")
-          .bind(v.name, v.description, v.price, v.image, v.active, Number(x[1])).run();
-        return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+        try {
+          const r = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,image=?,active=?,sku=?,category_id=?,cost_price=?,compare_at_price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,featured=?,updated_at=? WHERE id=?")
+            .bind(v.name,v.description,v.price,v.image,v.active,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,Date.now(),Number(x[1])).run();
+          return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+        } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("sku_taken",409); throw e; }
       }
       if (m === "DELETE") {
-        await env.DB.prepare("DELETE FROM products WHERE id=?").bind(Number(x[1])).run();
-        return J({ ok: true });
+        const r=await env.DB.prepare("UPDATE products SET active=0,updated_at=? WHERE id=?").bind(Date.now(),Number(x[1])).run();
+        return r.meta.changes?J({ok:true,archived:true}):E("not_found",404);
       }
     }
     if (p === "/api/admin/coupons" && m === "GET") {

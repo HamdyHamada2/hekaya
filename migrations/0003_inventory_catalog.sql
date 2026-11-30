@@ -1,4 +1,17 @@
 -- Hekaya catalog and inventory foundation (D1 / SQLite)
+CREATE TABLE IF NOT EXISTS product_categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  image TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+
 -- Additive migration: preserves all existing products, orders, and order snapshots.
 
 ALTER TABLE products ADD COLUMN sku TEXT;
@@ -20,18 +33,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_products_slug_unique ON products(slug) WHE
 CREATE INDEX IF NOT EXISTS idx_products_category_active ON products(category_id, active);
 CREATE INDEX IF NOT EXISTS idx_products_stock_alert ON products(stock_tracked, stock_quantity, low_stock_threshold, active);
 CREATE INDEX IF NOT EXISTS idx_products_featured ON products(featured, active);
-
-CREATE TABLE IF NOT EXISTS product_categories (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  slug TEXT NOT NULL UNIQUE,
-  description TEXT NOT NULL DEFAULT '',
-  image TEXT NOT NULL DEFAULT '',
-  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
-  sort_order INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
 
 CREATE TABLE IF NOT EXISTS product_images (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

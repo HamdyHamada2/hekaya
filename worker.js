@@ -778,14 +778,14 @@ async function route(req, env, ctx) {
       return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
     }
     if (p === "/api/admin/customers" && m === "GET") {
-      const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
+      const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at,(SELECT phone FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_phone,(SELECT address FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_address FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
       return J(r.results);
     }
     if ((x=p.match(/^\/api\/admin\/customers\/(\d+)$/)) && m === "GET") {
       const customerId=Number(x[1]);
       const customer=await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE id=? AND role='user'").bind(customerId).first();
       if(!customer)return E("not_found",404);
-      const orders=await env.DB.prepare("SELECT id,items,total,method,status,payment_status,coupon,discount,created_at,paid_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(customerId).all();
+      const orders=await env.DB.prepare("SELECT id,phone,address,items,total,method,status,payment_status,coupon,discount,created_at,paid_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(customerId).all();
       const gifts=await env.DB.prepare("SELECT id,views,created_at FROM gifts WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(customerId).all();
       const referral=await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(customerId).first();
       const referrals=await env.DB.prepare("SELECT COUNT(*) AS invited,SUM(CASE WHEN rewarded_at IS NOT NULL THEN 1 ELSE 0 END) AS rewarded FROM referrals WHERE referrer_user_id=?").bind(customerId).first();

@@ -370,28 +370,44 @@ async function route(req, env, ctx) {
     }
     if(p==="/sitemap.xml"&&m==="GET"){
       if(!env.DB)return new Response("Database unavailable",{status:503});
-      const products=await env.DB.prepare("SELECT id,updated_at FROM products WHERE active=1 ORDER BY id DESC LIMIT 5000").all();
+      const products=await env.DB.prepare("SELECT id,slug,COALESCE(updated_at,created_at) AS modified_at FROM products WHERE active=1 ORDER BY id DESC LIMIT 5000").all();
       const staticPaths=["/","/store","/wheel","/create"];
-      const urls=staticPaths.map(path=>url.origin+path).concat(products.results.map(product=>url.origin+"/product/"+product.id));
-      const xml='<?xml version="1.0" encoding="UTF-8"?>'+
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-        urls.map((loc,index)=>'<url><loc>'+loc.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</loc></url>').join("")+
-        '</urlset>';
+      const staticUrls=staticPaths.map(path=>'<url><loc>'+url.origin+path+'</loc></url>');
+      const productUrls=products.results.map(product=>{
+        const loc=url.origin+"/product/"+(product.slug||product.id);
+        const lastmod=product.modified_at?new Date(product.modified_at).toISOString().slice(0,10):"";
+        return '<url><loc>'+loc+'</loc>'+(lastmod?'<lastmod>'+lastmod+'</lastmod>':'')+'</url>';
+      });
+      const xml='<?xml version="1.0" encoding="UTF-8"?>'+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+staticUrls.concat(productUrls).join("")+'</urlset>';
       return new Response(xml,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=3600"}});
     }
-    const productPage=p.match(/^\/product\/(\d+)$/);
+    const productPage=p.match(/^\/product\/([a-z0-9][a-z0-9-]{0,79})$/);
     if(productPage&&m==="GET"){
       if(!env.DB)return new Response("Database unavailable",{status:503});
-      const product=await env.DB.prepare("SELECT id,name,description,seo_title,seo_description FROM products WHERE id=? AND active=1").bind(Number(productPage[1])).first();
+      const key=productPage[1],isId=/^\d+$/.test(key);
+      const sql="SELECT id,name,description,seo_title,seo_description,price,sku,slug,image,stock_tracked,stock_quantity FROM products WHERE "+(isId?"id=?":"slug=?")+" AND active=1";
+      const product=await env.DB.prepare(sql).bind(isId?Number(key):key).first();
       if(!product)return new Response("المنتج غير موجود",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8","X-Robots-Tag":"noindex"}});
-      const asset=await env.ASSETS.fetch(new Request(new URL("/product.html",url),req));
-      if(!asset.ok)return asset;
-      const title=String(product.seo_title||product.name+" | حكاية حب").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-      const description=String(product.seo_description||product.description||"تسوق المنتج من حكاية حب").slice(0,160).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-      const canonical=url.origin+"/product/"+product.id;
+      const [ratings,variantStock,minVariantPrice]=await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(AVG(rating),0) AS average FROM product_reviews WHERE product_id=? AND status='approved'").bind(product.id).first(),
+        env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN stock_tracked=0 OR stock_quantity>0 THEN 1 ELSE 0 END) AS available FROM product_variants WHERE product_id=? AND active=1").bind(product.id).first(),
+        env.DB.prepare("SELECT MIN(COALESCE(price,?)) AS price FROM product_variants WHERE product_id=? AND active=1").bind(product.price,product.id).first()
+      ]);
+      const hasOptions=variantStock.total>0;
+      const inStock=hasOptions?Number(variantStock.available||0)>0:(!product.stock_tracked||product.stock_quantity>0);
+      const title=String(product.seo_title||product.name+" | حكاية حب").slice(0,70).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const plainDescription=String(product.seo_description||product.description||"تسوق المنتج من حكاية حب").slice(0,160);
+      const description=plainDescription.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const canonical=url.origin+"/product/"+(product.slug||product.id);
       const meta='<meta name="description" content="'+description+'"><meta property="og:type" content="product"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><link rel="canonical" href="'+canonical+'">';
-      let html=await asset.text();
-      html=html.replace("<!--PRODUCT_SEO_META-->",meta).replace("<!--PRODUCT_BOOTSTRAP-->","<script>window.HK_PRODUCT_ID="+product.id+";</script>").replace("<!--PRODUCT_TITLE-->",title);
+      const structuredData={"@context":"https://schema.org","@type":"Product",name:product.name,description:plainDescription,sku:product.sku||undefined,offers:{"@type":"Offer",price:minVariantPrice.price||product.price,priceCurrency:"EGP",availability:inStock?"https://schema.org/InStock":"https://schema.org/OutOfStock"}};
+      if(product.image&&/^https?:\/\//i.test(product.image))structuredData.image=product.image;
+      if(ratings.count>0)structuredData.aggregateRating={"@type":"AggregateRating",ratingValue:Number(ratings.average.toFixed(1)),reviewCount:ratings.count};
+      const jsonLd=JSON.stringify(structuredData).replace(/</g,"\\u003c");
+      let html=await (await env.ASSETS.fetch(new Request(new URL("/product.html",url),req))).text();
+      html=html.replace("<!--PRODUCT_SEO_META-->",meta+'<script type="application/ld+json">'+jsonLd+'</script>')
+        .replace("<!--PRODUCT_BOOTSTRAP-->","<script>window.HK_PRODUCT_ID="+product.id+";</script>")
+        .replace("<!--PRODUCT_TITLE-->",title);
       return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin"}});
     }
     const pg = p.match(/^\/([gq])\/[A-Za-z0-9_-]{16}$/);

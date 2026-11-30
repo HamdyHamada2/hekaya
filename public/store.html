@@ -3,7 +3,12 @@
 <main class="w">
 <h1>🛍️ المتجر</h1>
 <p class="mu">هدايا ومنتجات جاهزة للتوصيل. 🎡 عندك كوبون من <a href="/wheel">عجلة الحظ</a>؟ استخدمه في السلة.</p>
-<div class="row" style="margin:14px 0"><label style="flex:1;min-width:180px">تصفية حسب التصنيف<select id="categoryFilter"><option value="">كل المنتجات</option></select></label></div>
+<div class="store-tools">
+  <label class="store-search">ابحث عن منتج<input id="productSearch" type="search" placeholder="اكتب اسم المنتج أو وصفه أو كوده…" autocomplete="off"></label>
+  <label>التصنيف<select id="categoryFilter"><option value="">كل المنتجات</option></select></label>
+  <label>الترتيب<select id="productSort"><option value="featured">المميزة أولًا</option><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ-ي</option></select></label>
+</div>
+<div id="productCount" class="mu" aria-live="polite"></div>
 <div class="grid" id="grid">جاري التحميل…</div>
 <hr>
 <div class="cart-launch"><h2>السلة</h2><button class="btn o" id="cartToggle" type="button">عرض السلة (<span id="cartCount">0</span>)</button></div>
@@ -40,7 +45,7 @@
 .order-status .active{background:#c8a45c;color:#1d1810;border-color:#c8a45c}
 @media(prefers-reduced-motion:reduce){.cart-panel{transition:none}}
 
-.variant-palette{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}.variant-color-choice{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:58px;border:1px solid #ddd;border-radius:12px;padding:7px 5px;background:#fff;color:inherit;cursor:pointer;font:inherit;font-size:12px}.variant-color-choice.selected,.variant-size-choice.selected{border:2px solid #b58b35;box-shadow:0 0 0 2px #b58b3522}.variant-color-dot{width:30px;height:30px;border:1px solid #aaa;border-radius:50%;display:block}.variant-color-choice.unavailable,.variant-size-choice.unavailable{opacity:.42;text-decoration:line-through}.variant-color-choice.out,.variant-size-choice.out{opacity:.55}.variant-size-choice{border:1px solid #ddd;border-radius:10px;padding:9px 13px;background:#fff;color:inherit;cursor:pointer;font:inherit}.variant-options-title{font-weight:700;margin:12px 0 5px}</style>
+.store-tools{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(140px,1fr));gap:10px;margin:14px 0}.store-tools label{display:flex;flex-direction:column;gap:6px}.store-search{min-width:0}.store-tools input,.store-tools select{width:100%;min-width:0}@media(max-width:560px){.store-tools{grid-template-columns:1fr 1fr}.store-search{grid-column:1/-1}}.variant-palette{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}.variant-color-choice{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:58px;border:1px solid #ddd;border-radius:12px;padding:7px 5px;background:#fff;color:inherit;cursor:pointer;font:inherit;font-size:12px}.variant-color-choice.selected,.variant-size-choice.selected{border:2px solid #b58b35;box-shadow:0 0 0 2px #b58b3522}.variant-color-dot{width:30px;height:30px;border:1px solid #aaa;border-radius:50%;display:block}.variant-color-choice.unavailable,.variant-size-choice.unavailable{opacity:.42;text-decoration:line-through}.variant-color-choice.out,.variant-size-choice.out{opacity:.55}.variant-size-choice{border:1px solid #ddd;border-radius:10px;padding:9px 13px;background:#fff;color:inherit;cursor:pointer;font:inherit}.variant-options-title{font-weight:700;margin:12px 0 5px}</style>
 </main>
 <script src="/shell.js"></script>
 <script src="/app.js"></script><script src="/options.js"></script>
@@ -69,9 +74,12 @@
   categories.forEach(c=>categorySelect.append(h("option",{value:c.id},c.name)));
   function renderProducts(){
     grid.textContent="";
-    const selected=categorySelect.value;
-    const visible=products.filter(p=>!selected||String(p.category_id||"")===selected);
-    if(!visible.length){grid.textContent="مفيش منتجات في التصنيف ده حاليًا.";return}
+    const selected=categorySelect.value,query=$("#productSearch").value.trim().toLocaleLowerCase("ar"),sort=$("#productSort").value;
+    const visible=products.filter(p=>(!selected||String(p.category_id||"")===selected)&&(!query||[p.name,p.description,p.sku,p.category_name].some(v=>String(v||"").toLocaleLowerCase("ar").includes(query))));
+    const price=p=>p.variantList.length?Math.min(...p.variantList.map(v=>v.price==null?p.price:v.price)):p.price;
+    visible.sort((a,b)=>sort==="price-low"?price(a)-price(b):sort==="price-high"?price(b)-price(a):sort==="name"?a.name.localeCompare(b.name,"ar"):sort==="newest"?b.id-a.id:(Number(b.featured)-Number(a.featured)||b.id-a.id));
+    $("#productCount").textContent="عرض "+visible.length+" من "+products.length+" منتج";
+    if(!visible.length){grid.textContent=query?"مش لاقيين منتجات مطابقة للبحث. جرّب كلمة تانية.":"مفيش منتجات في التصنيف ده حاليًا.";return}
     visible.forEach(p=>{
       const hasVariants=p.variantList.length>0;
       const available=hasVariants?p.variantList.some(v=>maxFor(p,v)>0):maxFor(p,null)>0;
@@ -93,6 +101,8 @@
     });
   }
   categorySelect.onchange=renderProducts;
+  $("#productSearch").oninput=renderProducts;
+  $("#productSort").onchange=renderProducts;
   renderProducts();
   const items=()=>Object.entries(cart).map(([key,qty])=>{const p=productForKey(key),v=variantForKey(p,key);return {id:p.id,...(v?{variant_id:v.id}:{}),qty}});
   function subtotal(){return Object.entries(cart).reduce((sum,[key,q])=>{const p=productForKey(key),v=variantForKey(p,key);return sum+priceFor(p,v)*q},0)}

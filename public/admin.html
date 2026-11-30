@@ -165,7 +165,11 @@ async function loadOrders(){
       const card=h("div",{class:"card"});
       card.dataset.orderCard="1";card.dataset.status=o.status;
       card.dataset.search=("#"+o.id+" "+o.name+" "+o.phone+" "+(o.address||"")).toLowerCase();
+      const paymentLabel=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"فشل الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
+      const paymentControl=o.method==="cod"?h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/orders/"+o.id+"/payment","PUT",{payment_status:o.payment_status==="paid"?"pending":"paid"});loadOrders();loadStats()}catch(e){alert(msg(e.message))}}},o.payment_status==="paid"?"إلغاء تأكيد التحصيل":"تأكيد استلام المبلغ"):null;
       card.append(h("b",{},"#"+o.id+" — "+o.name+" — "+o.total+" ج.م ("+(MN[o.method]||o.method)+")"),
+        h("div",{class:o.payment_status==="paid"?"ok":"mu"},"حالة الدفع: "+paymentLabel),
+        paymentControl,
         o.discount?h("div",{class:"ok"},"كوبون "+o.coupon+": −"+o.discount+" ج.م"):null,
         h("div",{dir:"ltr",class:"mu"},o.phone),h("div",{class:"mu"},o.address||"—"),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),h("div",{class:"mu"},date(o.created_at)),
         o.method==="wallet"?h("div",{},o.has_receipt?h("button",{class:"btn o",type:"button",onclick:async function(){

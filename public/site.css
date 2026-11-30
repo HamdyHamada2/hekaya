@@ -59,4 +59,7 @@ summary{cursor:pointer;font-weight:700}
 .hk-flinks a:hover{color:var(--gold)}
 @media(min-width:860px){.hk-nav{display:flex}.hk-tabs{display:none}}
 @media(max-width:859px){body{padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom,0px))}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

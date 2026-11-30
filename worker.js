@@ -1366,7 +1366,7 @@ async function route(req, env, ctx) {
       const categoryTargets=b.target_categories===undefined?[]:b.target_categories;
       const validTargets=(values)=>Array.isArray(values)&&values.length<=100&&values.every(id=>Number.isInteger(id)&&id>0)&&new Set(values).size===values.length;
       const okV = Number.isInteger(value) && value >= 1 && value <= (kind === "percent" ? 90 : 100000);
-      if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(maxDiscount) || maxDiscount < 0 || maxDiscount > 1000000 || !validTargets(productTargets) || !validTargets(categoryTargets)) return E("bad_input");
+      if (!CODE_RE.test(code) || !okV || !Number.isInteger(minT) || minT < 0 || !Number.isInteger(maxU) || maxU < 0 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(maxDiscount) || maxDiscount < 0 || maxDiscount > 1000000 || !validTargets(productTargets) || !validTargets(categoryTargets) || productTargets.length+categoryTargets.length>90) return E("bad_input");
       const startsAt=startsText?Date.parse(startsText+"T00:00:00.000Z"):0;
       if(startsText&&!/^\d{4}-\d{2}-\d{2}$/.test(startsText)||startsText&&!Number.isFinite(startsAt))return E("bad_input");
       for(const productId of productTargets){

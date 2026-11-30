@@ -500,6 +500,7 @@ async function route(req, env, ctx) {
       env.DB.prepare("INSERT INTO customer_profiles(user_id,phone,created_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET phone=excluded.phone,updated_at=excluded.updated_at")
         .bind(user.id,phone,now,now)
     ]);
+    await auditActivity(env,user,"customer.profile_updated","customer",user.id,{phone_updated:true});
     return J({ok:true,profile:{name,phone}});
   }
   if (p === "/api/my/addresses" && m === "GET") {
@@ -523,9 +524,11 @@ async function route(req, env, ctx) {
       .bind(user.id,label,recipient,phone,governorate,city,area,street,building,floor,apartment,notes,makeDefault?1:0,now,now);
     if(makeDefault){
       const rows=await env.DB.batch([env.DB.prepare("UPDATE customer_addresses SET is_default=0 WHERE user_id=?").bind(user.id),insert]);
+      await auditActivity(env,user,"customer.address_created","customer",user.id,{address_id:rows[1].meta.last_row_id,is_default:true});
       return J({ok:true,id:rows[1].meta.last_row_id},201);
     }
     const saved=await insert.run();
+    await auditActivity(env,user,"customer.address_created","customer",user.id,{address_id:saved.meta.last_row_id,is_default:false});
     return J({ok:true,id:saved.meta.last_row_id},201);
   }
   if ((x=p.match(/^\/api\/my\/addresses\/(\d+)$/))) {
@@ -546,12 +549,14 @@ async function route(req, env, ctx) {
         .bind(label,recipient,phone,governorate,city,area,street,building,floor,apartment,notes,isDefault?1:(current.is_default?1:0),now,addressId,user.id);
       if(isDefault)await env.DB.batch([env.DB.prepare("UPDATE customer_addresses SET is_default=0 WHERE user_id=?").bind(user.id),update]);
       else await update.run();
+      await auditActivity(env,user,"customer.address_updated","customer",user.id,{address_id:addressId,is_default:isDefault||!!current.is_default});
       return J({ok:true});
     }
     if(m==="DELETE"){
       const statements=[env.DB.prepare("DELETE FROM customer_addresses WHERE id=? AND user_id=?").bind(addressId,user.id)];
       if(current.is_default)statements.push(env.DB.prepare("UPDATE customer_addresses SET is_default=1,updated_at=? WHERE id=(SELECT id FROM customer_addresses WHERE user_id=? ORDER BY updated_at DESC,id DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM customer_addresses WHERE user_id=? AND is_default=1)").bind(Date.now(),user.id,user.id));
       await env.DB.batch(statements);
+      await auditActivity(env,user,"customer.address_deleted","customer",user.id,{address_id:addressId});
       return J({ok:true});
     }
   }

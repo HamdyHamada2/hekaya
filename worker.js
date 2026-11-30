@@ -378,7 +378,7 @@ async function route(req, env, ctx) {
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
-    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses"]) {
+    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds"]) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
@@ -1295,9 +1295,37 @@ async function route(req, env, ctx) {
         return J({ok:true,quantity:qty,stock_restored:tracked},201);
       }
     }
+    if ((x=p.match(/^\/api\/admin\/orders\/(\d+)\/refunds$/))) {
+      const orderId=Number(x[1]);
+      const order=await env.DB.prepare("SELECT id,total,payment_status FROM orders WHERE id=?").bind(orderId).first();
+      if(!order)return E("not_found",404);
+      if(m==="GET"){
+        const rows=await env.DB.prepare("SELECT r.id,r.amount,r.reason,r.external_reference,r.created_at,u.name AS employee_name FROM order_refunds r LEFT JOIN users u ON u.id=r.employee_id WHERE r.order_id=? ORDER BY r.id DESC").bind(orderId).all();
+        const sum=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS refunded FROM order_refunds WHERE order_id=?").bind(orderId).first();
+        return J({refunds:rows.results,refunded_total:sum.refunded,remaining:Math.max(0,order.total-sum.refunded),payment_status:order.payment_status});
+      }
+      if(m==="POST"){
+        if(order.payment_status!=="paid")return E("order_not_refundable",409);
+        const b=await readBody(req),amount=b.amount,reason=typeof b.reason==="string"?b.reason.trim().slice(0,240):"";
+        const reference=typeof b.external_reference==="string"?b.external_reference.trim().slice(0,80):"";
+        if(!Number.isInteger(amount)||amount<1||amount>100000000)return E("bad_refund_amount");
+        const now=Date.now();
+        const result=await env.DB.batch([
+          env.DB.prepare("INSERT INTO order_refunds(order_id,amount,reason,employee_id,external_reference,created_at) SELECT ?,?,?,?,?,? FROM orders o WHERE o.id=? AND o.payment_status='paid' AND ?<=(o.total-(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=o.id))")
+            .bind(orderId,amount,reason,user.id,reference,now,orderId,amount),
+          env.DB.prepare("UPDATE orders SET payment_status='refunded' WHERE id=? AND payment_status='paid' AND (SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=?) >= total AND changes()=1")
+            .bind(orderId,orderId)
+        ]);
+        if(!result[0]?.meta?.changes)return E("refund_limit_exceeded",409);
+        const sum=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS refunded FROM order_refunds WHERE order_id=?").bind(orderId).first();
+        await auditActivity(env,user,"order.refund_recorded","order",orderId,{amount,refunded_total:sum.refunded,reason,external_reference:reference});
+        return J({ok:true,refunded_total:sum.refunded,remaining:Math.max(0,order.total-sum.refunded),fully_refunded:sum.refunded>=order.total},201);
+      }
+    }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/payment$/)) && m === "PUT") {
       const b=await readBody(req),status=b.payment_status,id=Number(x[1]);
       if(!["pending","paid","failed","refunded"].includes(status))return E("bad_payment_status");
+      if(status==="refunded")return E("refund_record_required",409);
       const current=await env.DB.prepare("SELECT status,payment_status FROM orders WHERE id=?").bind(id).first();
       if(!current)return E("not_found",404);
       if(status===current.payment_status)return J({ok:true,payment_status:status});
@@ -1305,7 +1333,7 @@ async function route(req, env, ctx) {
       const allowed={
         pending:["paid","failed"],
         failed:["pending","paid"],
-        paid:current.status==="cancelled"?["refunded"]:[],
+        paid:[],
         refunded:[]
       };
       if(!allowed[current.payment_status]?.includes(status))return E("invalid_payment_transition",409);

@@ -1592,8 +1592,9 @@ async function route(req, env, ctx) {
       // can be retried, but reject backwards/terminal-state transitions.
       if (b.status !== current.status) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
-        // Online orders must be confirmed by the payment provider before fulfillment.
-        if (["paid","preparing","shipped","done"].includes(b.status) && current.payment_status !== "paid" && (current.method === "online" || b.status === "paid")) {
+        // Electronic and wallet orders must be confirmed before fulfillment.
+        // COD can be prepared and shipped while awaiting collection, but not completed.
+        if (["paid","preparing","shipped","done"].includes(b.status) && current.payment_status !== "paid" && (current.method !== "cod" || b.status === "paid")) {
           return E("payment_required_before_fulfillment", 409);
         }
         // A delivered COD order is not complete until cash collection is confirmed.

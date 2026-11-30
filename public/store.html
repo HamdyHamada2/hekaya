@@ -305,6 +305,7 @@
       const payment=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ بالكامل":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
       box.textContent="";
       box.append(h("b",{},"طلب #"+o.id+" · "+o.total+" ج.م"),
+        h("div",{class:"mu"},"تاريخ الطلب: "+date(o.created_at)),
         h("div",{class:o.status==="cancelled"?"err":"ok"},"حالة الطلب: "+(statuses[o.status]||o.status)),
         h("div",{class:"mu"},"حالة الدفع: "+payment),
         h("div",{class:"mu"},"المنتجات: "+o.items.map(i=>i.name+" × "+i.qty).join("، ")),

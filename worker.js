@@ -757,7 +757,7 @@ async function route(req, env, ctx) {
     if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/finance/reports" && m === "GET") {
       const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"";
-      const validDate=s=>!s||(/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00.000Z"))&&new Date(Date.parse(s+"T00:00:00.000Z")).toISOString().slice(0,10)===s);
+      const validDate=s=>!s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00.000Z"))&&new Date(Date.parse(s+"T00:00:00.000Z")).toISOString().slice(0,10)===s);
       if(!validDate(from)||!validDate(to)||(from&&to&&from>to))return E("bad_input");
       const start=from?Date.parse(from+"T00:00:00.000Z"):null;
       const end=to?Date.parse(to+"T23:59:59.999Z"):null;

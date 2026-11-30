@@ -798,6 +798,22 @@ async function route(req, env, ctx) {
         return r.meta.changes?J({ok:true}):E("not_found",404);
       }
     }
+    if (p === "/api/admin/movements" && m === "GET") {
+      const where=[],values=[];
+      const type=url.searchParams.get("type")||"";
+      const q=(url.searchParams.get("q")||"").trim().slice(0,100);
+      const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"";
+      const validDate=s=>!s||/^\\d{4}-\\d{2}-\\d{2}$/.test(s);
+      if(type&&!["opening","purchase","sale","return","adjustment","reservation","release","writeoff"].includes(type))return E("bad_input");
+      if(!validDate(from)||!validDate(to))return E("bad_input");
+      if(from){const t=Date.parse(from+"T00:00:00.000Z");if(!Number.isFinite(t))return E("bad_input");where.push("m.created_at>=?");values.push(t);}
+      if(to){const t=Date.parse(to+"T23:59:59.999Z");if(!Number.isFinite(t))return E("bad_input");where.push("m.created_at<=?");values.push(t);}
+      if(type){where.push("m.movement_type=?");values.push(type);}
+      if(q){where.push("(p.name LIKE ? OR p.sku LIKE ? OR v.name LIKE ? OR v.sku LIKE ? OR u.name LIKE ? OR CAST(m.order_id AS TEXT) LIKE ?)");const like="%"+q+"%";values.push(like,like,like,like,like,like);}
+      const sql="SELECT m.id,m.product_id,m.variant_id,m.order_id,m.movement_type,m.quantity,m.before_quantity,m.after_quantity,m.note,m.created_at,p.name AS product_name,p.sku AS product_sku,v.name AS variant_name,v.sku AS variant_sku,u.name AS employee_name FROM inventory_movements m LEFT JOIN products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id LEFT JOIN users u ON u.id=m.employee_id"+(where.length?" WHERE "+where.join(" AND "):"")+" ORDER BY m.id DESC LIMIT 500";
+      const rows=await env.DB.prepare(sql).bind(...values).all();
+      return J(rows.results);
+    }
     if (p === "/api/admin/inventory" && m === "GET") {
       const r=await env.DB.prepare("SELECT id,name,sku,stock_quantity,low_stock_threshold,active,CASE WHEN stock_quantity=0 THEN 'out' WHEN stock_quantity<=low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM products WHERE stock_tracked=1 ORDER BY CASE WHEN stock_quantity=0 THEN 0 WHEN stock_quantity<=low_stock_threshold THEN 1 ELSE 2 END,stock_quantity,id DESC LIMIT 500").all();
       const variants=await env.DB.prepare("SELECT v.id,v.product_id,p.name AS product_name,v.name AS variant_name,v.sku,v.stock_quantity,v.low_stock_threshold,v.active,CASE WHEN v.stock_quantity=0 THEN 'out' WHEN v.stock_quantity<=v.low_stock_threshold THEN 'low' ELSE 'ok' END AS stock_status FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.stock_tracked=1 AND v.active=1 ORDER BY CASE WHEN v.stock_quantity=0 THEN 0 WHEN v.stock_quantity<=v.low_stock_threshold THEN 1 ELSE 2 END,v.stock_quantity LIMIT 500").all();

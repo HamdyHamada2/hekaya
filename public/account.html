@@ -105,7 +105,8 @@ async function loadOrders(){
   try{const r=await api("/my/orders");box.textContent="";
     if(!r.orders.length)box.textContent="مفيش طلبات لسه.";
     r.orders.forEach(o=>{
-      const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")));
+      const paymentLabel=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
+      const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)),h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")));
       if(o.method==="wallet"&&o.status==="new"){
         const w=h("select",{},[["vodafone","فودافون كاش"],["orange","أورانج كاش"],["etisalat","اتصالات كاش"],["we","WE Pay"],["instapay","انستاباي"],["other","محفظة أخرى"]].map(([v,t])=>h("option",{value:v},t)));
         const f=h("input",{type:"file",accept:"image/*"}),st=h("div",{class:"err",role:"status"});

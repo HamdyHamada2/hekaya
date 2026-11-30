@@ -691,10 +691,17 @@ async function webhook(req, env, url) {
   if (!obj || typeof obj !== "object") return E("bad_payload");
   if (!(await verifyWebhook(env, obj, url.searchParams.get("hmac") || ""))) return E("bad_hmac", 401);
   const oid = parseInt(obj.order && obj.order.merchant_order_id, 10);
-  if (obj.success === true && obj.pending !== true && Number.isInteger(oid)) {
-    const o = await env.DB.prepare("SELECT total,status FROM orders WHERE id=?").bind(oid).first();
-    if (o && o.status === "new" && obj.amount_cents === o.total * 100)
-      await env.DB.prepare("UPDATE orders SET status='paid' WHERE id=? AND status='new'").bind(oid).run();
+  if (obj.success === true && obj.pending !== true && obj.is_refunded !== true &&
+      obj.is_voided !== true && obj.currency === "EGP" &&
+      Number(obj.integration_id) === Number(env.PAYMOB_INTEGRATION_ID) &&
+      Number.isInteger(oid) && String(obj.order && obj.order.id || "")) {
+    const o = await env.DB.prepare("SELECT total,status,pay_ref FROM orders WHERE id=?").bind(oid).first();
+    const paymentOrderId = String(obj.order.id);
+    if (o && o.status === "new" && o.pay_ref === paymentOrderId &&
+        Number(obj.amount_cents) === o.total * 100) {
+      await env.DB.prepare("UPDATE orders SET status='paid' WHERE id=? AND status='new' AND pay_ref=?")
+        .bind(oid, paymentOrderId).run();
+    }
   }
   return J({ ok: true });
 }

@@ -6,7 +6,14 @@
   <h1>لوحة الإدارة</h1>
   <div class="stats" id="stats"></div>
 
-  <h2 style="margin-top:24px">الطلبات</h2><div id="orders" class="mu">جاري التحميل…</div>
+  <h2 style="margin-top:24px">الطلبات</h2>
+  <div class="row order-filters">
+    <input id="orderSearch" type="search" placeholder="بحث برقم الطلب أو الاسم أو الهاتف" aria-label="بحث في الطلبات" style="flex:1;min-width:180px">
+    <select id="orderStatus" aria-label="فلترة حالة الطلب" style="flex:1;min-width:150px">
+      <option value="">كل الحالات</option><option value="new">جديد</option><option value="paid">مدفوع</option><option value="preparing">جاري التجهيز</option><option value="shipped">خرج للتوصيل</option><option value="done">تم التسليم</option><option value="cancelled">ملغي</option>
+    </select>
+  </div>
+  <div id="orders" class="mu">جاري التحميل…</div>
 
   <h2 style="margin-top:24px">كوبونات الخصم</h2>
   <form id="cf" class="card">
@@ -41,6 +48,13 @@ const SL={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",s
 const WN={vodafone:"فودافون كاش",orange:"أورانج كاش",etisalat:"اتصالات كاش",we:"WE Pay",instapay:"انستاباي",other:"محفظة أخرى"};
 const MN={cod:"عند الاستلام",online:"أونلاين",wallet:"محفظة"};
 let editing=null,img="";
+const applyOrderFilters=()=>{
+  const q=$("#orderSearch").value.trim().toLowerCase(),status=$("#orderStatus").value;
+  document.querySelectorAll("#orders [data-order-card]").forEach(card=>{
+    card.hidden=!!(status&&card.dataset.status!==status)||!!(q&&!card.dataset.search.includes(q));
+  });
+};
+$("#orderSearch").oninput=applyOrderFilters;$("#orderStatus").onchange=applyOrderFilters;
 function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_c").hidden=true;$("#p_e").textContent=""}
 $("#p_c").onclick=resetForm;
 $("#p_i").onchange=function(){const f=this.files[0];if(!f)return;compressImage(f,500,d=>{img=d;$("#p_e").textContent="تم تجهيز الصورة ✓"},()=>{$("#p_e").textContent="الصورة غير مدعومة"})};
@@ -67,7 +81,10 @@ async function loadOrders(){
       const sel=h("select",{onchange:async()=>{try{await api("/admin/orders/"+o.id,"PUT",{status:sel.value});loadStats()}catch(e){alert(msg(e.message))}}},
         Object.entries(SL).map(([k,v])=>{const op=h("option",{value:k},v);if(k===o.status)op.selected=true;return op}));
       const rc=h("div",{});
-      const card=h("div",{class:"card"},h("b",{},"#"+o.id+" — "+o.name+" — "+o.total+" ج.م ("+(MN[o.method]||o.method)+")"),
+      const card=h("div",{class:"card"});
+      card.dataset.orderCard="1";card.dataset.status=o.status;
+      card.dataset.search=("#"+o.id+" "+o.name+" "+o.phone+" "+(o.address||"")).toLowerCase();
+      card.append(h("b",{},"#"+o.id+" — "+o.name+" — "+o.total+" ج.م ("+(MN[o.method]||o.method)+")"),
         o.discount?h("div",{class:"ok"},"كوبون "+o.coupon+": −"+o.discount+" ج.م"):null,
         h("div",{dir:"ltr",class:"mu"},o.phone),h("div",{class:"mu"},o.address||"—"),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),h("div",{class:"mu"},date(o.created_at)),
         o.method==="wallet"?h("div",{},o.has_receipt?h("button",{class:"btn o",type:"button",onclick:async function(){
@@ -75,6 +92,7 @@ async function loadOrders(){
             rc.append(h("div",{class:"mu"},(WN[r.wallet]||r.wallet)+(r.ref?" — عملية: "+r.ref:"")+" — "+date(r.uploaded_at)),h("img",{src:r.image,alt:"إيصال",style:"max-width:100%;border-radius:12px;margin-top:6px"}))}catch(e){rc.textContent=msg(e.message)}}},"عرض الإيصال"):h("span",{class:"err"},"لسه مرفعش إيصال")):null,
         rc,sel);
       box.append(card)});
+    applyOrderFilters();
   }catch(e){box.textContent=msg(e.message)}
 }
 async function loadCoupons(){
@@ -101,4 +119,16 @@ async function loadProds(){
   if(!u||u.role!=="admin"){$("#gate").hidden=false;return}
   $("#dash").hidden=false;loadStats();loadOrders();loadCoupons();loadProds();
 })();
-</script></body></html>
+</script>
+<style>
+.order-filters{position:sticky;top:60px;z-index:5;padding:8px 0;background:rgba(20,18,15,.96);backdrop-filter:blur(10px)}
+#orders .card{min-width:0;overflow-wrap:anywhere}
+#orders .card .row,#orders .card select{max-width:100%}
+@media(max-width:600px){
+  .w{padding:14px 12px}
+  #orders .card{padding:14px;border-radius:16px}
+  #orders .card .btn{padding:9px 14px}
+  #orders .card select{min-width:0}
+}
+</style>
+</body></html>

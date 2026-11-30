@@ -325,7 +325,7 @@ async function loadOrders(){
         h("div",{class:o.payment_status==="paid"?"ok":"mu"},"حالة الدفع: "+paymentLabel),
         paymentControl,
         o.discount?h("div",{class:"ok"},"كوبون "+o.coupon+": −"+o.discount+" ج.م"):null,
-        h("div",{dir:"ltr",class:"mu"},o.phone),h("div",{class:"mu"},o.address||"—"),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),h("div",{class:"mu"},date(o.created_at)),
+        h("div",{dir:"ltr",class:"mu"},o.phone),o.notification_email?h("div",{dir:"ltr",class:"mu"},"البريد للإشعارات: "+o.notification_email):null,h("div",{class:"mu"},o.address||"—"),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),h("div",{class:"mu"},date(o.created_at)),
         o.method==="wallet"?h("div",{},o.has_receipt?h("button",{class:"btn o",type:"button",onclick:async function(){
           rc.textContent="…";try{const r=await api("/admin/orders/"+o.id+"/receipt");rc.textContent="";
             rc.append(h("div",{class:"mu"},(WN[r.wallet]||r.wallet)+(r.ref?" — عملية: "+r.ref:"")+" — "+date(r.uploaded_at)),h("img",{src:r.image,alt:"إيصال",style:"max-width:100%;border-radius:12px;margin-top:6px"}))}catch(e){rc.textContent=msg(e.message)}}},"عرض الإيصال"):h("span",{class:"err"},"لسه مرفعش إيصال")):null,

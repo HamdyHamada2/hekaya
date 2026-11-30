@@ -1070,9 +1070,17 @@ async function createOrder(req, env, user) {
   const id = r.meta.last_row_id;
   const reservationExpiry = method === "online" ? Date.now() + 30 * 60_000 : null;
   if (reservationExpiry) await env.DB.prepare("UPDATE orders SET payment_expires_at=? WHERE id=? AND status='new'").bind(reservationExpiry,id).run();
-  if (!(await reserveInventory(env, id, inventoryLines, reservationExpiry))) {
+  let inventoryReserved=false;
+  try {
+    inventoryReserved=await reserveInventory(env,id,inventoryLines,reservationExpiry);
+  } catch(e) {
     await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
-    if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
+    if(cp.code) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(cp.code).run();
+    throw e;
+  }
+  if (!inventoryReserved) {
+    await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
+    if (cp.code) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(cp.code).run();
     return E("out_of_stock", 409);
   }
   const base = { order_id: id, subtotal, discount: cp.discount, total };

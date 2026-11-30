@@ -389,7 +389,7 @@ async function route(req, env, ctx) {
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
-    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds"]) {
+    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds", "coupon_targets"]) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
@@ -821,13 +821,22 @@ async function route(req, env, ctx) {
     if (adminOnlyPath) needAdmin(user);
     else {
       const permissionByPath = (p === "/api/admin/stats" || p.startsWith("/api/admin/expenses") || p.startsWith("/api/admin/finance")) ? "analytics"
+        : p.startsWith("/api/admin/coupon-target-") ? "coupons"
         : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/movements") || p.startsWith("/api/admin/categories") || p.startsWith("/api/admin/variants")) ? "products"
         : p.startsWith("/api/admin/coupons") ? "coupons"
         : p.startsWith("/api/admin/orders") ? "orders"
         : p === "/api/admin/gifts" ? "gifts"
         : p.startsWith("/api/admin/customers") ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
-      else { const couponTargetLookup=m==="GET"&&(p==="/api/admin/products"||p==="/api/admin/categories"); const allowed=couponTargetLookup?(user?.permissions?.coupons===true||user?.permissions?.products===true):(!!permissionByPath&&user?.permissions?.[permissionByPath]===true); if(!user||user.role!=="employee"||!allowed)return E(user?"forbidden":"unauthorized",user?403:401); }
+      else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
+    }
+    if (p === "/api/admin/coupon-target-products" && m === "GET") {
+      const rows=await env.DB.prepare("SELECT id,name,sku,category_id FROM products WHERE active=1 ORDER BY name COLLATE NOCASE,id LIMIT 500").all();
+      return J(rows.results);
+    }
+    if (p === "/api/admin/coupon-target-categories" && m === "GET") {
+      const rows=await env.DB.prepare("SELECT id,name,slug FROM product_categories WHERE active=1 ORDER BY sort_order,name COLLATE NOCASE,id LIMIT 200").all();
+      return J(rows.results);
     }
     if (p === "/api/admin/activity" && m === "GET") {
       const rows=await env.DB.prepare("SELECT a.id,a.actor_role,a.action,a.entity_type,a.entity_id,a.details,a.created_at,u.name AS actor_name,u.email AS actor_email FROM activity_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 400").all();

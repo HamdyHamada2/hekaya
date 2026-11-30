@@ -20,6 +20,7 @@
   <div id="c_cmsg" class="err" role="status"></div>
   <label>الاسم<input id="c_name" maxlength="60" required></label>
   <label>رقم الموبايل<input id="c_phone" type="tel" dir="ltr" placeholder="01012345678" required></label>
+  <label id="savedAddressWrap" hidden>استخدم عنوان محفوظ<select id="savedAddressSelect"><option value="">اكتب عنوانًا جديدًا</option></select></label>
   <label>العنوان<textarea id="c_addr" rows="2" maxlength="300" required></textarea></label>
   <div class="row"><label class="row"><input type="radio" name="m" value="cod" checked> الدفع عند الاستلام</label>
   <label class="row" id="m_wallet" hidden><input type="radio" name="m" value="wallet"> محفظة كاش (تحويل)</label>
@@ -243,10 +244,34 @@
     catch(e){applied=null;$("#c_cmsg").textContent=msg(e.message)}
     renderCart();
   };
+  let selectedAddressId=null;
+  const useSavedAddress=addr=>{
+    if(!addr){selectedAddressId=null;$("#c_name").value="";$("#c_phone").value="";$("#c_addr").value="";return}
+    selectedAddressId=addr.id;$("#c_name").value=addr.recipient_name;$("#c_phone").value=addr.phone;
+    $("#c_addr").value=[addr.governorate,addr.city,addr.area,addr.street,addr.building,addr.floor,addr.apartment,addr.notes].filter(Boolean).join("، ");
+  };
   try{
     const me=await api("/me");
-    if(me.user){$("#c_name").value=me.user.name;loadMyOrders()}
-    else $("#myOrders").textContent="سجّل دخولك لعرض الطلبات المرتبطة بحسابك.";
+    if(me.user){
+      $("#c_name").value=me.user.name;loadMyOrders();
+      try{
+        const profile=await api("/my/profile");
+        if(profile.profile.phone)$("#c_phone").value=profile.profile.phone;
+        const addresses=profile.addresses||[];
+        if(addresses.length){
+          const select=$("#savedAddressSelect");select.textContent="";
+          select.append(h("option",{value:""},"اكتب عنوانًا جديدًا"));
+          addresses.forEach(addr=>select.append(h("option",{value:addr.id},addr.label+" · "+addr.city+(addr.is_default?" (افتراضي)":""))));
+          $("#savedAddressWrap").hidden=false;
+          const defaultAddress=addresses.find(addr=>addr.is_default)||addresses[0];
+          select.value=String(defaultAddress.id);useSavedAddress(defaultAddress);
+          select.onchange=()=>useSavedAddress(addresses.find(addr=>String(addr.id)===select.value)||null);
+          ["c_name","c_phone","c_addr"].forEach(id=>$("#"+id).addEventListener("input",()=>{
+            if(selectedAddressId){selectedAddressId=null;select.value=""}
+          }));
+        }
+      }catch(e){}
+    }else $("#myOrders").textContent="سجّل دخولك لعرض الطلبات المرتبطة بحسابك.";
   }catch(e){}
   async function loadMyOrders(){
     try{
@@ -272,7 +297,7 @@
     e.preventDefault();$("#c_err").textContent="";$("#c_go").disabled=true;
     try{
       const method=document.querySelector('input[name=m]:checked').value;
-      const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,method,items:items(),coupon:$("#c_code").value.trim()||undefined});
+      const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,...(selectedAddressId?{address_id:Number(selectedAddressId)}:{}),method,items:items(),coupon:$("#c_code").value.trim()||undefined});
       cart={};save();applied=null;
       if(r.pay_url){location.href=r.pay_url;return}
       if(r.order_id)loadMyOrders();

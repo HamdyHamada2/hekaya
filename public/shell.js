@@ -3,7 +3,7 @@
   if (window.HK) return;
   const D = {
     ar: {
-      nav_home: "الرئيسية", nav_studio: "اصنع هديتك", nav_quiz: "تعرفني قد إيه؟", nav_tools: "الأدوات", nav_offers: "العروض", nav_store: "المتجر", nav_account: "حسابي", nav_admin: "الإدارة",
+      nav_home: "الرئيسية", nav_studio: "اصنع هديتك", nav_stories: "حكايتنا", nav_quiz: "تعرفني قد إيه؟", nav_tools: "الأدوات", nav_offers: "العروض", nav_store: "المتجر", nav_account: "حسابي", nav_admin: "الإدارة",
       lang_btn: "English", foot_tag: "اصنع لحظة، مش رسالة.", foot_priv: "الهدايا تتصنع وتتشفّر داخل جهازك، وكلمة السر ما بتتبعتش لأي سيرفر.", foot_rights: "جميع الحقوق محفوظة",
       meta_title: "حكاية حب | هدايا رقمية فاخرة", meta_desc: "اصنع هدية رقمية مشفّرة بكلمة سر: رسالتك وصورك وصوتك وموسيقاك في رابط واحد تتفتح بلحظة سينمائية.",
       h_kicker: "هدايا رقمية فاخرة", h_title: "اصنع لحظة، مش رسالة",
@@ -32,7 +32,7 @@
       cta_t: "جاهز تصنع لحظتك؟", cta_d: "ابدأ دلوقتي، ومش هتاخد دقايق.", cta_btn: "اصنع هديتك",
     },
     en: {
-      nav_home: "Home", nav_studio: "Create a gift", nav_quiz: "How well do you know me?", nav_tools: "Tools", nav_offers: "Offers", nav_store: "Store", nav_account: "Account", nav_admin: "Admin",
+      nav_home: "Home", nav_studio: "Create a gift", nav_stories: "Our stories", nav_quiz: "How well do you know me?", nav_tools: "Tools", nav_offers: "Offers", nav_store: "Store", nav_account: "Account", nav_admin: "Admin",
       lang_btn: "عربي", foot_tag: "Create a moment, not a message.", foot_priv: "Gifts are built and encrypted on your device. Your password is never sent to any server.", foot_rights: "All rights reserved",
       meta_title: "Hekaya Hob | Luxury digital gifts", meta_desc: "Create an encrypted, password-protected digital gift: your words, photos, voice and music in one link that opens like a movie moment.",
       h_kicker: "Luxury digital gifts", h_title: "Create a moment, not a message",
@@ -72,8 +72,8 @@
     bag: "M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0",
     user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   };
-  const LINKS = [["/", "nav_home", "home"], ["/create", "nav_studio", "gift"], ["/wheel", "nav_offers", "star"], ["/store", "nav_store", "bag"], ["/account", "nav_account", "user"]];
-  const MOBILE_LINKS = [LINKS[0], LINKS[1], ["/studio", "nav_tools", "star"], ...LINKS.slice(2)];
+  const LINKS = [["/", "nav_home", "home"], ["/create", "nav_studio", "gift"], ["/stories", "nav_stories", "star"], ["/wheel", "nav_offers", "star"], ["/store", "nav_store", "bag"], ["/account", "nav_account", "user"]];
+  const MOBILE_LINKS = [LINKS[0], LINKS[1], LINKS[2], ["/studio", "nav_tools", "star"], ...LINKS.slice(3)];
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const isOn = (href) => (href === "/account" ? path === "/account" || path === "/admin" : href === "/" ? path === "/" || path === "/index.html" : path === href);
   const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -123,7 +123,7 @@
     const localizedPage = !!(document.body && document.body.hasAttribute("data-i18n-page"));
     [top, tabs, foot].forEach((e) => { e.setAttribute("dir", ld); e.setAttribute("lang", lang); });
     const nav = LINKS.concat([["/quiz", "nav_quiz", "star"], ["/studio", "nav_tools", "star"]]);
-    const order = ["/", "/create", "/studio", "/quiz", "/wheel", "/store", "/account"];
+    const order = ["/", "/create", "/stories", "/studio", "/quiz", "/wheel", "/store", "/account"];
     const sorted = order.map((h) => nav.find((x) => x[0] === h));
     top.innerHTML = '<div class="hk-in"><a class="hk-logo" href="/">' + LOGO + '<span>' + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + '</span></a>' +
       '<nav class="hk-nav" aria-label="Main">' + sorted.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + t(x[1]) + "</a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on"' : "") + ">" + t("nav_admin") + "</a>" : "") + "</nav>" +

@@ -44,7 +44,7 @@ const ERR = {
   too_many_images: "المنتج وصل للحد الأقصى وهو 12 صورة.",
   bad_payment_status: "حالة الدفع غير صحيحة.",
   order_not_cancellable: "الطلب لم يعد قابلًا للإلغاء؛ تواصل مع خدمة العملاء لو محتاج مساعدة.",
-  order_status_conflict: "حالة الطلب اتغيرت بالفعل. حدّث الصفحة.", invalid_status_transition: "الانتقال بين حالتي الطلب غير مسموح.", order_not_refundable: "لا يمكن رد مبلغ لهذا الطلب في حالته الحالية.", bad_refund_amount: "اكتب مبلغًا صحيحًا أكبر من صفر.", refund_limit_exceeded: "المبلغ المطلوب أكبر من المبلغ المتبقي القابل للرد.", refund_record_required: "سجّل عملية رد المبلغ من قسم الاسترداد أولًا.",
+  order_status_conflict: "حالة الطلب اتغيرت بالفعل. حدّث الصفحة.", invalid_status_transition: "الانتقال بين حالتي الطلب غير مسموح.", order_not_refundable: "لا يمكن رد مبلغ لهذا الطلب في حالته الحالية.", bad_refund_amount: "اكتب مبلغًا صحيحًا أكبر من صفر.", refund_limit_exceeded: "المبلغ المطلوب أكبر من المبلغ المتبقي القابل للرد.", refund_record_required: "سجّل عملية رد المبلغ من قسم الاسترداد أولًا.", payment_required_before_fulfillment: "لا يمكن تجهيز أو شحن طلب الدفع الإلكتروني قبل تأكيد الدفع.", payment_required_before_delivery_completion: "أكد تحصيل قيمة الطلب أولًا قبل تسجيل التسليم النهائي.", refund_required_before_cancellation: "الطلب مدفوع؛ سجّل رد كامل المبلغ أولًا قبل إلغائه.",
   variant_parent_stock_enabled: "أوقف تتبع مخزون المنتج الرئيسي قبل تفعيل مخزون مستقل للمتغير.",
   variant_exists: "تركيبة اللون والمقاس دي مضافة بالفعل.",
   server_error: "قاعدة البيانات مش جاهزة. نفّذ ملف schema.sql في D1 Console.",

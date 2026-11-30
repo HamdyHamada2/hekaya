@@ -284,7 +284,7 @@
         const paymentLabel=o.payment_status==="paid"?"تم الدفع بنجاح":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
         const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" · "+o.total+" ج.م"),
           h("div",{class:"mu"},date(o.created_at)),
-          h("div",{},o.items.map(i=>i.name+" × "+i.qty).join("، ")),
+          h("div",{},o.items.map(i=>i.name+" × "+i.qty).join("، ")),o.refunded_total?h("div",{class:"mu"},"تم رد "+o.refunded_total+" ج.م من قيمة الطلب"):null,
           h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),
           h("div",{class:"order-status"},steps.map((k,i)=>h("span",{class:statusIndex>=i&&statusIndex>=0?"active":""},labels[k]))),
           o.status==="cancelled"?h("p",{class:"err"},"تم إلغاء الطلب."):null

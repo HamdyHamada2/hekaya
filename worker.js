@@ -702,7 +702,7 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/coupons" && m === "GET") {
     needUser(user);
-    const r = await env.DB.prepare("SELECT code,kind,value,min_total,expires_at FROM coupons WHERE owner=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) ORDER BY created_at DESC LIMIT 50").bind(user.id, Date.now()).all();
+    const r = await env.DB.prepare("SELECT code,kind,value,min_total,starts_at,max_discount,expires_at FROM coupons WHERE owner=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (starts_at=0 OR starts_at<=?) AND (expires_at=0 OR expires_at>?) ORDER BY created_at DESC LIMIT 50").bind(user.id, Date.now(), Date.now()).all();
     return J({ coupons: r.results });
   }
 
@@ -827,7 +827,7 @@ async function route(req, env, ctx) {
         : p === "/api/admin/gifts" ? "gifts"
         : p.startsWith("/api/admin/customers") ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
-      else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
+      else { const couponTargetLookup=m==="GET"&&(p==="/api/admin/products"||p==="/api/admin/categories"); const allowed=couponTargetLookup?(user?.permissions?.coupons===true||user?.permissions?.products===true):(!!permissionByPath&&user?.permissions?.[permissionByPath]===true); if(!user||user.role!=="employee"||!allowed)return E(user?"forbidden":"unauthorized",user?403:401); }
     }
     if (p === "/api/admin/activity" && m === "GET") {
       const rows=await env.DB.prepare("SELECT a.id,a.actor_role,a.action,a.entity_type,a.entity_id,a.details,a.created_at,u.name AS actor_name,u.email AS actor_email FROM activity_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 400").all();

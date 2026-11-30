@@ -363,7 +363,10 @@ function startVariantEdit(v){
 async function loadVariants(productId){
   const box=$("#variantsList");box.textContent="جاري تحميل المتغيرات…";
   try{
-    const rows=await api("/admin/products/"+productId+"/variants");variantRows=rows;box.textContent="";
+    const rows=await api("/admin/products/"+productId+"/variants");variantRows=rows;
+    const configured=rows.map(getVariantOptions).find(o=>o.size&&o.size_group)?.size_group||"none";
+    $("#v_size_group").value=VARIANT_CATALOG.sizeGroups[configured]?configured:"none";
+    selectedColor=null;selectedSize=null;editingVariant=null;renderVariantBuilder();box.textContent="";
     if(!rows.length){box.textContent="لا توجد متغيرات لهذا المنتج.";return}
     rows.forEach(v=>{
       const o=getVariantOptions(v),color=o.color&&(typeof o.color==="object"?o.color.name:o.color),size=o.size&&(typeof o.size==="object"?o.size.name:o.size);

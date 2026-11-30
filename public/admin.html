@@ -368,7 +368,7 @@ async function loadOrders(){
 }
 async function loadCouponTargets(){
   try{
-    const [products,categories]=await Promise.all([api("/admin/products"),api("/admin/categories")]);
+    const [products,categories]=await Promise.all([api("/admin/coupon-target-products"),api("/admin/coupon-target-categories")]);
     const productSelect=$("#k_products"),categorySelect=$("#k_categories");
     productSelect.textContent="";categorySelect.textContent="";
     products.filter(p=>p.active).forEach(p=>productSelect.append(h("option",{value:p.id},p.name+(p.sku?" · "+p.sku:""))));

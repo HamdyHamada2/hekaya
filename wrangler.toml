@@ -24,3 +24,6 @@ MAIL_FROM = ""
 SITE_URL = ""
 WALLET_NUMBER = ""
 WALLET_NAME = ""
+
+[triggers]
+crons = ["*/10 * * * *"]

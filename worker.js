@@ -837,6 +837,7 @@ async function route(req, env, ctx) {
       try {
         const r = await env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,permissions,active,created_at) VALUES(?,?,?,?,?,?,1,?)")
           .bind(email, name, hash, b64(salt), "employee", JSON.stringify(permissions), Date.now()).run();
+        await auditActivity(env,user,"employee.created","employee",r.meta.last_row_id,{email,permissions:Object.keys(permissions).filter(k=>permissions[k])});
         return J({ id: r.meta.last_row_id, email, name, role: "employee", permissions }, 201);
       } catch (e) {
         if (/UNIQUE/i.test(String((e && e.message) || e))) return E("email_taken", 409);
@@ -860,7 +861,9 @@ async function route(req, env, ctx) {
       if (!sets.length) return E("bad_input");
       values.push(Number(x[1]));
       const r = await env.DB.prepare("UPDATE users SET " + sets.join(",") + " WHERE id=? AND role='employee'").bind(...values).run();
-      return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+      if(!r.meta.changes)return E("not_found",404);
+      await auditActivity(env,user,"employee.updated","employee",x[1],{permissions_changed:b.permissions!==undefined,active_changed:b.active!==undefined,active:b.active});
+      return J({ok:true});
     }
     if (p === "/api/admin/customers" && m === "GET") {
       const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at,(SELECT phone FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_phone,(SELECT address FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_address FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
@@ -1194,15 +1197,18 @@ async function route(req, env, ctx) {
         await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at,starts_at,max_discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
           .bind(code, kind, value, minT, maxU, 0, days ? Date.now() + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, Date.now(), startsAt, maxDiscount).run();
       } catch (e) { if (/UNIQUE|PRIMARY/i.test(String((e && e.message) || ""))) return E("code_taken", 409); throw e; }
+      await auditActivity(env,user,"coupon.created","coupon",code,{kind,value,min_total:minT,max_uses:maxU,max_discount:maxDiscount,starts_at:startsAt});
       return J({ ok: true, code }, 201);
     }
     if ((x = p.match(/^\/api\/admin\/coupons\/([A-Za-z0-9_-]{3,24})$/))) {
       if (m === "PUT") {
         const b = await readBody(req);
         const r = await env.DB.prepare("UPDATE coupons SET active=? WHERE code=?").bind(b.active ? 1 : 0, x[1]).run();
-        return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+        if(!r.meta.changes)return E("not_found",404);
+        await auditActivity(env,user,"coupon.updated","coupon",x[1],{active:!!b.active});
+        return J({ok:true});
       }
-      if (m === "DELETE") { await env.DB.prepare("DELETE FROM coupons WHERE code=?").bind(x[1]).run(); return J({ ok: true }); }
+      if (m === "DELETE") { const r=await env.DB.prepare("DELETE FROM coupons WHERE code=?").bind(x[1]).run(); if(!r.meta.changes)return E("not_found",404); await auditActivity(env,user,"coupon.deleted","coupon",x[1]); return J({ok:true}); }
     }
     if ((x=p.match(/^\/api\/admin\/orders\/(\d+)\/history$/)) && m === "GET") {
       const orderId=Number(x[1]);
@@ -1296,7 +1302,9 @@ async function route(req, env, ctx) {
       const now=Date.now();
       const r=await env.DB.prepare("UPDATE orders SET payment_status=?,paid_at=? WHERE id=? AND payment_status=?")
         .bind(status,status==="paid"?(now):null,id,current.payment_status).run();
-      return r.meta.changes?J({ok:true,payment_status:status}):E("payment_status_conflict",409);
+      if(!r.meta.changes)return E("payment_status_conflict",409);
+      await auditActivity(env,user,"order.payment_changed","order",id,{from:current.payment_status,to:status});
+      return J({ok:true,payment_status:status});
     }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)$/)) && m === "PUT") {
       const b = await readBody(req);
@@ -1316,6 +1324,7 @@ async function route(req, env, ctx) {
             .bind(orderId,current.status,b.status,user.id,Date.now())
         ]);
         if (!changed[0]?.meta?.changes) return E("order_status_conflict", 409);
+        await auditActivity(env,user,"order.status_changed","order",orderId,{from:current.status,to:b.status});
       }
       if (b.status === "cancelled") {
         await releaseInventory(env, orderId);

@@ -1613,6 +1613,10 @@ async function route(req, env, ctx) {
       // can be retried, but reject backwards/terminal-state transitions.
       if (b.status !== current.status) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
+        // A fully refunded order must never move forward through fulfillment again.
+        if (["preparing","shipped","done"].includes(b.status) && current.payment_status === "refunded") {
+          return E("refunded_order_cannot_progress", 409);
+        }
         // Electronic and wallet orders must be confirmed before fulfillment.
         // COD can be prepared and shipped while awaiting collection, but not completed.
         if (["paid","preparing","shipped","done"].includes(b.status) && current.payment_status !== "paid" && (current.method !== "cod" || b.status === "paid")) {

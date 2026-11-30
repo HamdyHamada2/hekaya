@@ -317,7 +317,7 @@ async function releaseInventory(env, orderId) {
   }
 }
 
-async function sweepExpiredInventory(env) {
+async function sweepExpiredInventory(env,ctx) {
   const now=Date.now();
   const expired=await env.DB.prepare("SELECT id,coupon FROM orders WHERE status='new' AND method='online' AND payment_expires_at IS NOT NULL AND payment_expires_at<=? ORDER BY id LIMIT 100").bind(now).all();
   for(const order of expired.results){
@@ -327,6 +327,7 @@ async function sweepExpiredInventory(env) {
     ]);
     if(changed[0]?.meta?.changes){
       await auditActivity(env,null,"order.payment_expired","order",order.id);
+      queueOrderNotice(ctx,env,order.id,"انتهت مهلة الدفع","انتهت مهلة الدفع الإلكتروني وتم إلغاء الطلب تلقائيًا. يمكنك إنشاء طلب جديد.");
       await releaseInventory(env,order.id);
       if(order.coupon) await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(order.coupon).run();
     }
@@ -1596,7 +1597,7 @@ async function route(req, env, ctx) {
 }
 
 async function createOrder(req, env, user, ctx) {
-  await sweepExpiredInventory(env);
+  await sweepExpiredInventory(env,ctx);
   await limit(env, "order:" + ip(req), 30, 86400);
   const b = await readBody(req);
   let name = str(b.name, 2, 60);
@@ -1674,6 +1675,8 @@ async function createOrder(req, env, user, ctx) {
       return J({ ...base, pay_url: pay.pay_url }, 201);
     } catch {
       await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=?").bind(id).run();
+      await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) VALUES(?,'new','cancelled',NULL,'تعذر بدء الدفع الإلكتروني',?)").bind(id,Date.now()).run();
+      queueOrderNotice(ctx,env,id,"تعذر بدء الدفع الإلكتروني","لم نتمكن من بدء عملية الدفع، ولم يتم خصم أي مبلغ من خلال هذه المحاولة. يمكنك إعادة الطلب بطريقة دفع أخرى.");
       await releaseInventory(env, id);
       if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
       return E("payment_failed", 502);
@@ -1745,6 +1748,6 @@ export default {
     }
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(sweepExpiredInventory(env).catch(e => console.error("inventory expiry sweep failed", e)));
+    ctx.waitUntil(sweepExpiredInventory(env,ctx).catch(e => console.error("inventory expiry sweep failed", e)));
   },
 };

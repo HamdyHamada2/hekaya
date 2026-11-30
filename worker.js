@@ -284,13 +284,13 @@ async function sweepExpiredInventory(env) {
 }
 
 async function fulfillInventory(env, orderId) {
-  const rows = await env.DB.prepare("SELECT id,product_id,quantity FROM inventory_reservations WHERE order_id=? AND status='reserved'").bind(orderId).all();
+  const rows = await env.DB.prepare("SELECT r.id,r.product_id,r.variant_id,r.quantity,COALESCE(p.cost_price,0) AS unit_cost FROM inventory_reservations r JOIN products p ON p.id=r.product_id WHERE r.order_id=? AND r.status='reserved'").bind(orderId).all();
   for (const row of rows.results) {
     const now = Date.now();
     await env.DB.batch([
       env.DB.prepare("UPDATE inventory_reservations SET status='fulfilled',updated_at=? WHERE id=? AND status='reserved'").bind(now, row.id),
-      env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,note,created_at) SELECT ?,?,?, 'sale',?,'تأكيد البيع بعد التسليم',? WHERE changes()=1")
-        .bind(row.product_id,row.variant_id||null,orderId,-row.quantity,now)
+      env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,unit_cost,note,created_at) SELECT ?,?,?, 'sale',?, ?, 'تأكيد البيع بعد التسليم',? WHERE changes()=1")
+        .bind(row.product_id,row.variant_id||null,orderId,-row.quantity,row.unit_cost,now)
     ]);
   }
 }
@@ -701,7 +701,7 @@ async function route(req, env, ctx) {
     const employeePath = p === "/api/admin/employees" || /^\/api\/admin\/employees\/\d+$/.test(p);
     if (employeePath) needAdmin(user);
     else {
-      const permissionByPath = p === "/api/admin/stats" ? "analytics"
+      const permissionByPath = (p === "/api/admin/stats" || p.startsWith("/api/admin/expenses")) ? "analytics"
         : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/movements") || p.startsWith("/api/admin/categories") || p.startsWith("/api/admin/variants")) ? "products"
         : p.startsWith("/api/admin/coupons") ? "coupons"
         : p.startsWith("/api/admin/orders") ? "orders"
@@ -755,6 +755,28 @@ async function route(req, env, ctx) {
     }
     if (p === "/api/admin/customers" && m === "GET") { const r = await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE role != 'admin' ORDER BY id DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
+    if (p === "/api/admin/expenses" && m === "GET") {
+      const rows=await env.DB.prepare("SELECT e.id,e.category,e.description,e.amount,e.expense_date,e.created_at,u.name AS employee_name FROM expenses e LEFT JOIN users u ON u.id=e.employee_id ORDER BY e.expense_date DESC,e.id DESC LIMIT 500").all();
+      return J(rows.results);
+    }
+    if (p === "/api/admin/expenses" && m === "POST") {
+      const b=await readBody(req);
+      const categories=["rent","shipping","marketing","packaging","salaries","utilities","maintenance","other"];
+      const category=typeof b.category==="string"?b.category:"";
+      const description=str(b.description,2,180);
+      const amount=b.amount;
+      const dateText=typeof b.date==="string"?b.date:"";
+      if(!categories.includes(category)||!description||!Number.isInteger(amount)||amount<1||amount>100000000||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText))return E("bad_input");
+      const expenseDate=Date.parse(dateText+"T12:00:00.000Z");
+      if(!Number.isFinite(expenseDate))return E("bad_input");
+      const now=Date.now();
+      const r=await env.DB.prepare("INSERT INTO expenses(category,description,amount,expense_date,employee_id,created_at) VALUES(?,?,?,?,?,?)").bind(category,description,amount,expenseDate,user.id,now).run();
+      return J({id:r.meta.last_row_id},201);
+    }
+    if ((x=p.match(/^\\/api\\/admin\\/expenses\\/(\\d+)$/)) && m === "DELETE") {
+      const r=await env.DB.prepare("DELETE FROM expenses WHERE id=?").bind(Number(x[1])).run();
+      return r.meta.changes?J({ok:true}):E("not_found",404);
+    }
     if (p === "/api/admin/stats" && m === "GET") {
       const c = async (q) => (await env.DB.prepare(q).first()).n;
       return J({
@@ -819,6 +841,9 @@ async function route(req, env, ctx) {
       const variantValue=await env.DB.prepare("SELECT COALESCE(SUM(v.stock_quantity*COALESCE(p.cost_price,0)),0) AS cost_value,COALESCE(SUM(v.stock_quantity*COALESCE(v.price,p.price)),0) AS retail_value,COALESCE(SUM(CASE WHEN v.stock_quantity>0 AND v.stock_quantity<=v.low_stock_threshold THEN 1 ELSE 0 END),0) AS low_count,COALESCE(SUM(CASE WHEN v.stock_quantity=0 THEN 1 ELSE 0 END),0) AS out_count,COALESCE(SUM(v.stock_quantity),0) AS units FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1").first();
       const best=await env.DB.prepare("SELECT m.product_id,m.variant_id,p.name AS product_name,v.name AS variant_name,SUM(-m.quantity) AS sold FROM inventory_movements m JOIN products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id WHERE m.movement_type='sale' GROUP BY m.product_id,m.variant_id,p.name,v.name HAVING SUM(-m.quantity)>0 ORDER BY sold DESC LIMIT 10").all();
       const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total),0) AS paid_revenue,COUNT(*) AS paid_orders FROM orders WHERE payment_status='paid'").first();
+      const expenses=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total,count(*) AS count FROM expenses").first();
+      const cogs=await env.DB.prepare("SELECT COALESCE(SUM((-m.quantity)*m.unit_cost),0) AS amount,COALESCE(SUM(CASE WHEN m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE m.movement_type='sale' AND o.payment_status='paid'").first();
+      const knownGross=revenue.paid_revenue-cogs.amount;
       return J({
         inventory:{
           cost_value:valuation.cost_value+variantValue.cost_value,
@@ -829,7 +854,8 @@ async function route(req, env, ctx) {
           tracked_items:(await env.DB.prepare("SELECT (SELECT COUNT(*) FROM products WHERE active=1 AND stock_tracked=1)+(SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1) AS n").first()).n
         },
         best_sellers:best.results,
-        sales:{paid_revenue:revenue.paid_revenue,paid_orders:revenue.paid_orders}
+        sales:{paid_revenue:revenue.paid_revenue,paid_orders:revenue.paid_orders},
+        finance:{expenses:expenses.total,expense_count:expenses.count,cost_of_goods:cogs.amount,uncosted_sale_units:cogs.uncosted_units,gross_profit_known:knownGross,net_profit_known:knownGross-expenses.total}
       });
     }
     if (p === "/api/admin/inventory" && m === "GET") {

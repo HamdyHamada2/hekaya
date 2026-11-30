@@ -474,13 +474,27 @@ async function route(req, env, ctx) {
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
-    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds", "coupon_targets", "product_reviews"]) {
+    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds", "coupon_targets", "product_reviews", "product_categories", "product_images", "product_variants", "inventory_reservations", "inventory_movements", "order_returns", "expenses"]) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
     try { await env.DB.prepare("SELECT shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at FROM orders LIMIT 1").first(); tables.orders_shipping = true; } catch { tables.orders_shipping = false; }
     try { await env.DB.prepare("SELECT customer_email FROM orders LIMIT 1").first(); tables.orders_customer_email = true; } catch { tables.orders_customer_email = false; }
-    return J({ kv: !!env.GIFTS, tables, mail: mailReady(env), payments: paymobReady(env) });
+    try { await env.DB.prepare("SELECT old_status,new_status,changed_by,note FROM order_status_history LIMIT 1").first(); tables.order_status_history_fields = true; } catch { tables.order_status_history_fields = false; }
+    try { await env.DB.prepare("SELECT starts_at,max_discount FROM coupons LIMIT 1").first(); tables.coupon_rules = true; } catch { tables.coupon_rules = false; }
+    try { await env.DB.prepare("SELECT permissions,active FROM users LIMIT 1").first(); tables.employee_permissions = true; } catch { tables.employee_permissions = false; }
+    try { await env.DB.prepare("SELECT cost_price FROM product_variants LIMIT 1").first(); tables.variant_cost = true; } catch { tables.variant_cost = false; }
+    const readiness = {
+      catalog: tables.products && tables.product_categories && tables.product_images && tables.product_variants,
+      inventory: tables.inventory_reservations && tables.inventory_movements && tables.order_returns,
+      finance: tables.expenses && tables.order_refunds,
+      customer_management: tables.customer_profiles && tables.customer_addresses && tables.activity_logs,
+      order_history: tables.order_status_history && tables.order_status_history_fields,
+      shipping: tables.orders_shipping,
+      guest_email: tables.orders_customer_email,
+      coupon_rules: tables.coupon_rules
+    };
+    return J({ kv: !!env.GIFTS, tables, readiness, mail: mailReady(env), payments: paymobReady(env) });
   }
   if (p === "/api/me" && m === "GET") return J({ user: user ? pub(user) : null });
   if (p === "/api/my/profile" && m === "GET") {

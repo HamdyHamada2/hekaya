@@ -1094,6 +1094,7 @@ async function route(req, env, ctx) {
       const current=await env.DB.prepare("SELECT status,payment_status FROM orders WHERE id=?").bind(id).first();
       if(!current)return E("not_found",404);
       if(status===current.payment_status)return J({ok:true,payment_status:status});
+      if(status==="paid"&&current.status==="cancelled")return E("cancelled_order_cannot_be_marked_paid",409);
       const allowed={
         pending:["paid","failed"],
         failed:["pending","paid"],

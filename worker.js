@@ -284,7 +284,7 @@ async function sweepExpiredInventory(env) {
 }
 
 async function fulfillInventory(env, orderId) {
-  const rows = await env.DB.prepare("SELECT r.id,r.product_id,r.variant_id,r.quantity,COALESCE(p.cost_price,0) AS unit_cost FROM inventory_reservations r JOIN products p ON p.id=r.product_id WHERE r.order_id=? AND r.status='reserved'").bind(orderId).all();
+  const rows = await env.DB.prepare("SELECT r.id,r.product_id,r.variant_id,r.quantity,p.cost_price AS unit_cost FROM inventory_reservations r JOIN products p ON p.id=r.product_id WHERE r.order_id=? AND r.status='reserved'").bind(orderId).all();
   for (const row of rows.results) {
     const now = Date.now();
     await env.DB.batch([
@@ -766,14 +766,14 @@ async function route(req, env, ctx) {
       const description=str(b.description,2,180);
       const amount=b.amount;
       const dateText=typeof b.date==="string"?b.date:"";
-      if(!categories.includes(category)||!description||!Number.isInteger(amount)||amount<1||amount>100000000||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText))return E("bad_input");
+      if(!categories.includes(category)||!description||!Number.isInteger(amount)||amount<1||amount>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(dateText))return E("bad_input");
       const expenseDate=Date.parse(dateText+"T12:00:00.000Z");
       if(!Number.isFinite(expenseDate))return E("bad_input");
       const now=Date.now();
       const r=await env.DB.prepare("INSERT INTO expenses(category,description,amount,expense_date,employee_id,created_at) VALUES(?,?,?,?,?,?)").bind(category,description,amount,expenseDate,user.id,now).run();
       return J({id:r.meta.last_row_id},201);
     }
-    if ((x=p.match(/^\\/api\\/admin\\/expenses\\/(\\d+)$/)) && m === "DELETE") {
+    if ((x=p.match(/^\/api\/admin\/expenses\/(\d+)$/)) && m === "DELETE") {
       const r=await env.DB.prepare("DELETE FROM expenses WHERE id=?").bind(Number(x[1])).run();
       return r.meta.changes?J({ok:true}):E("not_found",404);
     }

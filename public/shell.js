@@ -89,7 +89,7 @@
       l.href = "https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Tajawal:wght@400;500;700&display=swap";
       head.appendChild(l);
     }
-    if (!document.querySelector('meta[name="theme-color"]')) { const m = el("meta"); m.name = "theme-color"; m.content = "#14120f"; head.appendChild(m); }
+    const theme = document.querySelector('meta[name="theme-color"]') || el("meta"); theme.name = "theme-color"; theme.content = "#100f12"; if (!theme.parentNode) head.appendChild(theme);
     if (!document.querySelector('link[rel="manifest"]')) { const m = el("link"); m.rel = "manifest"; m.href = "/manifest.webmanifest"; head.appendChild(m); }
     if (!document.querySelector('link[rel="icon"]')) { const m = el("link"); m.rel = "icon"; m.type = "image/svg+xml"; m.href = "/icon.svg"; head.appendChild(m); }
     if (!document.querySelector('meta[property="og:title"]')) {

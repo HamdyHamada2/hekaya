@@ -1085,7 +1085,6 @@ async function route(req, env, ctx) {
       const now=Date.now();
       const r=await env.DB.prepare("INSERT INTO expenses(category,description,amount,expense_date,employee_id,created_at) VALUES(?,?,?,?,?,?)").bind(category,description,amount,expenseDate,user.id,now).run();
       await auditActivity(env,user,"expense.created","expense",r.meta.last_row_id,{category,amount});
-      await auditActivity(env,user,"variant.created","variant",r.meta.last_row_id,{product_id:productId,name,sku,price,stock_tracked:!!tracked});
            return J({id:r.meta.last_row_id},201);
     }
     if ((x=p.match(/^\/api\/admin\/expenses\/(\d+)$/)) && m === "DELETE") {
@@ -1219,6 +1218,7 @@ async function route(req, env, ctx) {
             .bind(productId,sku,name,options,price,costPrice,tracked,quantity,low,Number.isInteger(b.sort_order)?b.sort_order:0,now,now).run();
           if(tracked&&quantity>0) await env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?,'opening',?,0,?,'رصيد افتتاحي للمتغير',?)")
             .bind(productId,r.meta.last_row_id,user.id,quantity,quantity,now).run();
+          await auditActivity(env,user,"variant.created","variant",r.meta.last_row_id,{product_id:productId,name,sku,price,stock_tracked:!!tracked});
           return J({id:r.meta.last_row_id},201);
         }catch(e){if(/UNIQUE/i.test(String(e.message||e)))return E("sku_taken",409);throw e}
       }

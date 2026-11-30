@@ -140,7 +140,7 @@ async function loadEmployees(){
       const card=h("div",{class:"card"});
       card.append(h("b",{},emp.name+" — "+emp.email),h("div",{class:"mu"},emp.active?"نشط":"موقوف"));
       const checks=h("div",{});
-      EMP_PERMS.forEach(([key,label])=>checks.append(h("label",{class:"row"},h("input",{type:"checkbox",checked:emp.permissions?.[key]===true,onchange:function(){}}),label)));
+      EMP_PERMS.forEach(([key,label])=>{const input=h("input",{type:"checkbox"});input.checked=emp.permissions?.[key]===true;checks.append(h("label",{class:"row"},input,label));});
       checks.querySelectorAll("input").forEach((c,i)=>c.dataset.permission=EMP_PERMS[i][0]);
       const save=h("button",{class:"btn o",type:"button",onclick:async()=>{
         const permissions={};checks.querySelectorAll("input").forEach(c=>permissions[c.dataset.permission]=c.checked);

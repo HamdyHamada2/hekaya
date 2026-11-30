@@ -285,7 +285,7 @@ async function loadOrders(){
         const w=h("select",{},[["vodafone","فودافون كاش"],["orange","أورانج كاش"],["etisalat","اتصالات كاش"],["we","WE Pay"],["instapay","انستاباي"],["other","محفظة أخرى"]].map(([v,t])=>h("option",{value:v},t)));
         const f=h("input",{type:"file",accept:"image/*"}),st=h("div",{class:"err",role:"status"});
         const go=h("button",{class:"btn o",type:"button",onclick:()=>{if(!f.files[0]){st.textContent="اختار صورة الإيصال.";return}go.disabled=true;st.textContent="";
-          compressImage(f.files[0],800,async img=>{try{await api("/orders/"+o.id+"/receipt","POST",{image:img,wallet:w.value});st.className="ok";st.textContent="وصلنا الإيصال ✅"}catch(e){st.className="err";st.textContent=msg(e.message);go.disabled=false}},()=>{st.textContent="الصورة غير مدعومة";go.disabled=false})}},"رفع إيصال الدفع");
+          compressImage(f.files[0],800,async img=>{try{await api("/orders/"+o.id+"/receipt","POST",{image:img,wallet:w.value});st.className="ok";st.textContent="وصلنا الإيصال ✅"}catch(e){st.className="err";st.textContent=msg(e.message);go.disabled=false}},er=>{st.className="err";st.textContent=msg(er.message);go.disabled=false})}},"رفع إيصال الدفع");
         card.append(h("div",{class:"mu"},"الدفع بمحفظة كاش — لو لسه مرفعتش الإيصال:"),w,f,go,st);
       }
       box.append(card)});

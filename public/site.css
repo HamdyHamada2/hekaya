@@ -123,3 +123,20 @@ html[data-hk-theme="light"] .hk-topbtn{background:rgba(255,250,242,.94);color:#8
 html[data-hk-theme="light"] .idea,html[data-hk-theme="light"] .feat{background:linear-gradient(145deg,#fffdf8,#f5eee4);color:#2b241e;border-color:rgba(126,94,56,.18)}
 html[data-hk-theme="light"] details{background:#fffaf2;border-color:rgba(126,94,56,.2)}
 @media(max-width:859px){.hk-head-actions{margin-inline-start:auto}.hk-head-actions .hk-lang{padding:6px 10px}}
+
+/* Hekaya navigation and interaction polish */
+.hk-in{gap:10px}
+.hk-nav{align-items:center}
+.hk-nav a{font-size:14px;padding:7px 10px;transition:background .2s,color .2s,transform .2s}
+.hk-nav a.on{box-shadow:inset 0 0 0 1px rgba(240,217,160,.14)}
+.btn{min-height:46px;letter-spacing:.01em}
+.btn:active{transform:translateY(1px) scale(.985);box-shadow:0 3px 12px rgba(200,164,92,.16)}
+.btn.o:active{background:rgba(200,164,92,.12)}
+button:not(.btn){font:inherit}
+.card,.idea,.feat,.step,.offer,.final{border-radius:22px}
+label{line-height:1.55}
+input,select,textarea{min-height:46px}
+textarea{min-height:112px}
+@media(min-width:860px) and (max-width:1120px){.hk-in{padding-inline:12px}.hk-logo{font-size:20px}.hk-nav a{padding-inline:8px;font-size:13px}}
+@media(max-width:859px){.hk-tabs a{min-width:0}.hk-tabs a span{white-space:nowrap;font-size:10px}.hk-tabs a:active{background:rgba(240,217,160,.08)}}
+@media(prefers-reduced-motion:reduce){.hk-nav a,.hk-tabs a,.btn{transition:none}}

@@ -128,6 +128,11 @@
     <div class="row" style="justify-content:space-between;flex-wrap:wrap">
       <b>ملخص مالي</b><button class="btn o" id="financeRefresh" type="button">تحديث</button>
     </div>
+    <div class="row" style="flex-wrap:wrap;align-items:end">
+      <label style="flex:1;min-width:130px">من تاريخ<input id="financeFrom" type="date"></label>
+      <label style="flex:1;min-width:130px">إلى تاريخ<input id="financeTo" type="date"></label>
+      <button class="btn o" id="financeExport" type="button">تصدير الملخص CSV</button>
+    </div>
     <div id="financeStats" class="stats">جاري تحميل الحسابات…</div>
     <p class="mu">صافي الربح المعروض تقديري للبيانات المسجلة: الإيرادات المدفوعة ناقص تكلفة البضاعة المعروفة والمصروفات. المبيعات القديمة أو المنتجات التي لم يُسجل لها سعر تكلفة قد لا تدخل تكلفتها في الحساب.</p>
     <h3>تسجيل مصروف جديد</h3>
@@ -382,12 +387,16 @@ async function loadInventory(){
   }catch(e){box.textContent=msg(e.message)}
 }
 const EXPENSE_LABELS={rent:"إيجار",shipping:"شحن وتوصيل",marketing:"تسويق وإعلانات",packaging:"تغليف وخامات",salaries:"رواتب وأجور",utilities:"مرافق وفواتير",maintenance:"صيانة",other:"أخرى"};
+let financeReportCache=null;
 async function loadFinanceReports(){
   const box=$("#financeStats");box.textContent="جاري تحميل الحسابات…";
   try{
-    const r=await api("/admin/finance/reports");box.textContent="";
+    const from=$("#financeFrom").value,to=$("#financeTo").value;
+    const params=new URLSearchParams();if(from)params.set("from",from);if(to)params.set("to",to);
+    const r=await api("/admin/finance/reports"+(params.toString()?"?"+params.toString():""));
+    financeReportCache=r;box.textContent="";
     [["الإيرادات المحصلة",moneyEGP(r.revenue)],["تكلفة البضاعة المعروفة",moneyEGP(r.cost_of_goods)],["إجمالي المصروفات",moneyEGP(r.expenses)],["مجمل الربح المعروف",moneyEGP(r.gross_profit_known)],["صافي الربح التقديري",moneyEGP(r.net_profit_known)],["الطلبات المدفوعة",String(r.paid_orders||0)],["وحدات مباعة بلا تكلفة مسجلة",String(r.uncosted_sale_units||0)]].forEach(([label,value])=>box.append(h("div",{},h("b",{},value),label)));
-  }catch(e){box.textContent=msg(e.message)}
+  }catch(e){financeReportCache=null;box.textContent=msg(e.message)}
 }
 async function loadExpenses(){
   const box=$("#expenseRows");box.textContent="جاري تحميل المصروفات…";
@@ -412,6 +421,15 @@ $("#expenseForm").onsubmit=async e=>{
   }catch(er){$("#expenseError").textContent=msg(er.message)}
 };
 $("#financeRefresh").onclick=()=>{loadFinanceReports();loadExpenses()};
+$("#financeFrom").onchange=loadFinanceReports;
+$("#financeTo").onchange=loadFinanceReports;
+$("#financeExport").onclick=()=>{
+  if(!financeReportCache){alert("حمّل الملخص أولًا.");return}
+  const r=financeReportCache,rows=[["المؤشر","القيمة"],["من تاريخ",r.from||"كل الفترات"],["إلى تاريخ",r.to||"كل الفترات"],["الإيرادات المحصلة",r.revenue],["تكلفة البضاعة المعروفة",r.cost_of_goods],["إجمالي المصروفات",r.expenses],["مجمل الربح المعروف",r.gross_profit_known],["صافي الربح التقديري",r.net_profit_known],["الطلبات المدفوعة",r.paid_orders],["وحدات مباعة بلا تكلفة مسجلة",r.uncosted_sale_units]];
+  const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="hekaya-finance-report.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
 let inventoryReportCache=null;
 const moneyEGP=n=>Number(n||0).toLocaleString("ar-EG")+" ج.م";
 async function loadInventoryReports(){

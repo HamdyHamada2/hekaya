@@ -565,6 +565,8 @@ async function loadCustomers(){
             h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),
             h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)+" · "+(o.payment_status==="paid"?"مدفوع":"غير مدفوع")),
             h("div",{class:"mu"},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),
+            h("div",{class:"mu",dir:"ltr"},"هاتف الطلب: "+o.phone),
+            o.address?h("div",{class:"mu"},"عنوان الطلب: "+o.address):null,
             o.coupon?h("div",{class:"mu"},"الكوبون: "+o.coupon+" · الخصم: "+o.discount+" ج.م"):null)));
           details.append(h("h4",{},"الهدايا ("+d.gifts.length+")"));
           if(!d.gifts.length)details.append(h("p",{class:"mu"},"لا توجد هدايا."));
@@ -577,6 +579,8 @@ async function loadCustomers(){
         h("b",{},u.name),h("div",{class:"mu"},u.email),
         h("div",{class:"mu"},"رقم الحساب: "+u.id+" · التسجيل: "+date(u.created_at)),
         h("div",{class:"mu"},"الطلبات: "+u.order_count+" · إجمالي المدفوع: "+moneyEGP(u.paid_total)+" · آخر طلب: "+(u.last_order_at?date(u.last_order_at):"لا يوجد")),
+        u.last_phone?h("div",{class:"mu",dir:"ltr"},"آخر رقم تواصل: "+u.last_phone):null,
+        u.last_address?h("div",{class:"mu"},"آخر عنوان مسجل: "+u.last_address):null,
         toggle,details));
     });
   }catch(e){box.textContent=msg(e.message)}

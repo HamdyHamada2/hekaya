@@ -994,7 +994,7 @@ async function route(req, env, ctx) {
         : p.startsWith("/api/admin/coupons") ? "coupons"
         : p.startsWith("/api/admin/orders") ? "orders"
         : p === "/api/admin/gifts" ? "gifts"
-        : p.startsWith("/api/admin/customers") ? "customers" : null;
+        : (p.startsWith("/api/admin/customers") || p.startsWith("/api/admin/guest-customers")) ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
       else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
     }
@@ -1069,6 +1069,19 @@ async function route(req, env, ctx) {
       if(!r.meta.changes)return E("not_found",404);
       await auditActivity(env,user,"employee.updated","employee",x[1],{permissions_changed:b.permissions!==undefined,active_changed:b.active!==undefined,active:b.active});
       return J({ok:true});
+    }
+    if (p === "/api/admin/guest-customers" && m === "GET") {
+      const phoneRaw=url.searchParams.get("phone");
+      if(phoneRaw!==null){
+        const phone=phoneRaw.replace(/[\\s-]/g,"");
+        if(!/^\\+?\\d{8,15}$/.test(phone))return E("bad_input");
+        const customer=await env.DB.prepare("SELECT phone,(SELECT name FROM orders WHERE user_id IS NULL AND phone=? ORDER BY id DESC LIMIT 1) AS name,(SELECT customer_email FROM orders WHERE user_id IS NULL AND phone=? AND customer_email<>'' ORDER BY id DESC LIMIT 1) AS email,COUNT(*) AS order_count,SUM(CASE WHEN payment_status IN ('paid','refunded') AND status!='cancelled' THEN total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=orders.id) ELSE 0 END) AS paid_total,MAX(created_at) AS last_order_at FROM orders WHERE user_id IS NULL AND phone=? GROUP BY phone").bind(phone,phone,phone).first();
+        if(!customer)return E("not_found",404);
+        const rows=await env.DB.prepare("SELECT id,name,phone,address,customer_email,items,total,method,status,payment_status,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,coupon,discount,created_at,paid_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id IS NULL AND phone=? ORDER BY id DESC LIMIT 100").bind(phone).all();
+        return J({customer,orders:rows.results.map(o=>({...o,items:JSON.parse(o.items||"[]")}))});
+      }
+      const rows=await env.DB.prepare("SELECT phone,(SELECT name FROM orders latest WHERE latest.user_id IS NULL AND latest.phone=orders.phone ORDER BY latest.id DESC LIMIT 1) AS name,(SELECT customer_email FROM orders latest WHERE latest.user_id IS NULL AND latest.phone=orders.phone AND latest.customer_email<>'' ORDER BY latest.id DESC LIMIT 1) AS email,COUNT(*) AS order_count,SUM(CASE WHEN payment_status IN ('paid','refunded') AND status!='cancelled' THEN total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=orders.id) ELSE 0 END) AS paid_total,MAX(created_at) AS last_order_at,(SELECT address FROM orders latest WHERE latest.user_id IS NULL AND latest.phone=orders.phone ORDER BY latest.id DESC LIMIT 1) AS last_address FROM orders WHERE user_id IS NULL GROUP BY phone ORDER BY last_order_at DESC LIMIT 300").all();
+      return J(rows.results);
     }
     if (p === "/api/admin/customers" && m === "GET") {
       const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=o.id) ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at,COALESCE(NULLIF(cp.phone,''),(SELECT phone FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1)) AS last_phone,(SELECT address FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_address FROM users u LEFT JOIN customer_profiles cp ON cp.user_id=u.id LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();

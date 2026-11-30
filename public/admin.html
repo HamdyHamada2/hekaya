@@ -246,9 +246,18 @@ async function loadInventory(){
       const note=h("input",{placeholder:"ملاحظة الحركة (اختياري)",maxlength:"240",style:"flex:1;min-width:130px"});
       const add=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"purchase",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"إضافة");
       const remove=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"writeoff",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"سحب");
+      const history=h("div",{class:"mu"});
+      const historyButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
+        history.textContent="جاري تحميل سجل الحركات…";
+        try{
+          const rows=await api("/admin/products/"+p.id+"/movements");history.textContent="";
+          if(!rows.length){history.textContent="لا توجد حركات مسجلة."}
+          rows.forEach(m=>history.append(h("div",{class:"mu"},date(m.created_at)+" · "+m.movement_type+" · "+(m.quantity>0?"+":"")+m.quantity+" · "+(m.employee_name||"النظام")+(m.note?" · "+m.note:""))));
+        }catch(e){history.textContent=msg(e.message)}
+      }},"سجل الحركات");
       box.append(h("div",{class:"card"},h("div",{class:"row"},h("b",{},p.name),h("span",{class:p.stock_status==="out"?"err":p.stock_status==="low"?"warn":"ok"},p.stock_quantity+" قطعة · "+(p.stock_status==="out"?"نافد":p.stock_status==="low"?"منخفض":"متاح"))),
         h("div",{class:"mu"},"SKU: "+(p.sku||"—")+" · حد التنبيه: "+p.low_stock_threshold),
-        h("div",{class:"row"},amount,note,add,remove)));
+        h("div",{class:"row"},amount,note,add,remove,historyButton),history));
     });
   }catch(e){box.textContent=msg(e.message)}
 }

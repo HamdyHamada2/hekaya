@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS orders(
   payment_expires_at INTEGER,
   payment_status TEXT NOT NULL DEFAULT 'pending',
   paid_at INTEGER,
+  customer_email TEXT NOT NULL DEFAULT '',
   shipping_provider TEXT NOT NULL DEFAULT '',
   tracking_number TEXT NOT NULL DEFAULT '',
   tracking_url TEXT NOT NULL DEFAULT '',
@@ -111,6 +112,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_payment_expiry ON orders(status,method,pay
 CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON orders(payment_status,created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_tracking_number ON orders(tracking_number) WHERE tracking_number <> '';
 CREATE INDEX IF NOT EXISTS idx_orders_shipped_at ON orders(shipped_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON orders(customer_email) WHERE customer_email <> '';
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_gifts_user ON gifts(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);

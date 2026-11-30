@@ -34,9 +34,11 @@
     <div id="activityRows" class="mu">جاري تحميل سجل النشاط…</div>
   </section>
 
-  <h2 style="margin-top:24px" data-permission="customers">العملاء</h2>
+  <h2 style="margin-top:24px" data-permission="customers">العملاء أصحاب الحسابات</h2>
   <input id="customerSearch" type="search" data-permission="customers" placeholder="ابحث باسم العميل أو الإيميل أو رقم الهاتف أو رقم الحساب" aria-label="البحث في العملاء">
   <div id="customers" data-permission="customers" class="mu">جاري التحميل…</div>
+  <h3 style="margin-top:20px" data-permission="customers">عملاء الشراء كضيف</h3>
+  <div id="guestCustomers" data-permission="customers" class="mu">جاري تحميل عملاء الضيوف…</div>
   <h2 style="margin-top:24px" data-permission="gifts">الهدايا</h2>
   <div id="gifts" data-permission="gifts" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px" data-permission="orders">الطلبات</h2>
@@ -710,7 +712,50 @@ async function loadReviewQueue(){
   }catch(e){box.textContent=msg(e.message)}
 }
 $("#reviewRefresh").onclick=loadReviewQueue;$("#reviewStatusFilter").onchange=loadReviewQueue;
-$("#customerSearch").oninput=()=>{const q=$("#customerSearch").value.trim().toLowerCase();$("#customers").querySelectorAll(":scope > .card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q)})};
+$("#customerSearch").oninput=()=>{const q=$("#customerSearch").value.trim().toLowerCase();["#customers","#guestCustomers"].forEach(selector=>$(selector).querySelectorAll(":scope > .card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q)}))};
+async function loadGuestCustomers(){
+  const box=$("#guestCustomers");
+  try{
+    const rows=await api("/admin/guest-customers");box.textContent="";
+    if(!rows.length){box.textContent="لا توجد طلبات ضيوف مسجلة حتى الآن.";return}
+    rows.forEach(g=>{
+      const details=h("div",{class:"mu"});details.hidden=true;
+      const toggle=h("button",{class:"btn o",type:"button",onclick:async()=>{
+        if(!details.hidden){details.hidden=true;toggle.textContent="تفاصيل الطلبات";return}
+        details.hidden=false;details.textContent="جاري تحميل سجل طلبات العميل…";toggle.disabled=true;
+        try{
+          const d=await api("/admin/guest-customers?phone="+encodeURIComponent(g.phone));
+          details.textContent="";
+          details.append(h("div",{class:"mu"},"إجمالي الطلبات: "+d.customer.order_count+" · المدفوع الصافي: "+moneyEGP(d.customer.paid_total)),
+            h("div",{class:"mu"},"آخر طلب: "+(d.customer.last_order_at?date(d.customer.last_order_at):"—")),
+            h("h4",{},"سجل الطلبات ("+d.orders.length+")"));
+          if(!d.orders.length)details.append(h("p",{class:"mu"},"لا توجد طلبات لهذا الرقم."));
+          d.orders.forEach(o=>{
+            const payment=o.payment_status==="paid"?"مدفوع":o.payment_status==="refunded"?"مردود بالكامل":o.payment_status==="failed"?"فشل الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
+            details.append(h("div",{class:"card"},
+              h("b",{},"طلب #"+o.id+" · "+moneyEGP(o.total)),
+              h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)+" · "+payment),
+              h("div",{class:"mu"},o.items.map(item=>item.name+" ×"+item.qty).join("، ")),
+              h("div",{class:"mu"},"هاتف الطلب: "+o.phone),
+              o.customer_email?h("div",{class:"mu",dir:"ltr"},"البريد: "+o.customer_email):null,
+              o.address?h("div",{class:"mu"},"العنوان: "+o.address):null,
+              o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+moneyEGP(o.refunded_total)):null,
+              o.tracking_number?h("div",{class:"mu"},"التتبع: "+o.tracking_number):null));
+          });
+        }catch(e){details.textContent=msg(e.message)}
+        finally{toggle.disabled=false;toggle.textContent="إخفاء التفاصيل"}
+      }},"تفاصيل الطلبات");
+      box.append(h("div",{class:"card"},
+        h("b",{},g.name||"عميل ضيف"),
+        h("div",{class:"mu",dir:"ltr"},g.phone),
+        g.email?h("div",{class:"mu",dir:"ltr"},g.email):h("div",{class:"mu"},"لم يضف بريدًا إلكترونيًا"),
+        h("div",{class:"mu"},"الطلبات: "+g.order_count+" · إجمالي المدفوع الصافي: "+moneyEGP(g.paid_total)),
+        h("div",{class:"mu"},"آخر طلب: "+(g.last_order_at?date(g.last_order_at):"—")),
+        g.last_address?h("div",{class:"mu"},"آخر عنوان: "+g.last_address):null,
+        toggle,details));
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
 async function loadCustomers(){
   const box=$("#customers");
   try{
@@ -726,8 +771,6 @@ async function loadCustomers(){
           const c=d.customer;
           details.append(h("div",{class:"mu"},"تاريخ التسجيل: "+date(c.created_at)),
             h("div",{class:"mu",dir:"ltr"},"هاتف الحساب: "+(c.profile_phone||"لم يسجل رقمًا بعد")),
-            h("h4",{},"العناوين المحفوظة ("+(d.addresses||[]).length+")"),
-            ...(d.addresses||[]).map(addr=>h("div",{class:"mu"},"["+addr.label+"] "+addr.recipient_name+" · "+addr.phone+" · "+[addr.governorate,addr.city,addr.area,addr.street,addr.building,addr.floor,addr.apartment].filter(Boolean).join("، ")+(addr.is_default?" · افتراضي":""))),
             h("div",{class:"mu"},"كود الدعوة: "+(d.referral_code||"—")+" · الدعوات: "+d.referrals.invited+" · المكافآت: "+d.referrals.rewarded),
             h("h4",{},"العناوين المحفوظة ("+d.addresses.length+")"));
           if(!d.addresses.length)details.append(h("p",{class:"mu"},"لا توجد عناوين محفوظة."));
@@ -875,7 +918,7 @@ async function loadProds(){
   else document.querySelectorAll("[data-permission]").forEach(el=>{if(u.permissions?.[el.dataset.permission]!==true)el.hidden=true});
   if(u.role==="admin"||u.permissions?.analytics){loadStats();loadFinanceReports();loadExpenses();}
   if(u.role==="admin"||u.permissions?.orders)loadOrders();
-  if(u.role==="admin"||u.permissions?.customers)loadCustomers();
+  if(u.role==="admin"||u.permissions?.customers){loadCustomers();loadGuestCustomers();}
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();
   if(u.role==="admin"||u.permissions?.coupons){loadCoupons();loadCouponTargets()}
   if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();loadInventoryReports();loadReviewQueue();}

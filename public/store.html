@@ -250,6 +250,8 @@
   $("#productModalClose").onclick=()=>$("#productModal").hidden=true;
   $("#productModal").onclick=e=>{if(e.target.id==="productModal")$("#productModal").hidden=true};
   renderCart();
+  const requestedProduct=new URLSearchParams(location.search).get("product");
+  if(requestedProduct){const target=products.find(item=>String(item.id)===requestedProduct);if(target)showProduct(target)}
   $("#c_apply").onclick=async()=>{
     const code=$("#c_code").value.trim();$("#c_cmsg").className="err";$("#c_cmsg").textContent="";
     if(!code){applied=null;renderCart();return}

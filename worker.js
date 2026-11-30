@@ -496,16 +496,21 @@ async function route(req, env, ctx) {
   if ((x = p.match(/^\/api\/orders\/(\d+)\/receipt$/)) && m === "POST") {
     await limit(env, "rcpt:" + ip(req), 20, 86400);
     const b = await readBody(req, 600_000);
-    const row = await env.DB.prepare("SELECT o.user_id,r.token_hash FROM orders o JOIN receipts r ON r.order_id=o.id WHERE o.id=?").bind(Number(x[1])).first();
+    const orderId = Number(x[1]);
+    const row = await env.DB.prepare("SELECT o.user_id,o.method,o.status,r.token_hash FROM orders o JOIN receipts r ON r.order_id=o.id WHERE o.id=?").bind(orderId).first();
     if (!row) return E("not_found", 404);
     const owner = !!(user && row.user_id && row.user_id === user.id);
     const tokOk = typeof b.token === "string" && b.token.length >= 20 && safeEq(await sha256hex(b.token), row.token_hash);
     if (!owner && !tokOk) return E("forbidden", 403);
+    if (row.method !== "wallet") return E("receipt_not_applicable", 409);
+    if (row.status !== "new") return E("order_not_receivable", 409);
     const img = b.image, wallet = b.wallet;
     if (typeof img !== "string" || img.length > 400_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) return E("bad_image");
     if (!WALLETS.includes(wallet)) return E("bad_input");
     const ref = typeof b.ref === "string" ? b.ref.trim().slice(0, 40) : "";
-    await env.DB.prepare("UPDATE receipts SET image=?,wallet=?,ref=?,uploaded_at=? WHERE order_id=?").bind(img, wallet, ref, Date.now(), Number(x[1])).run();
+    const saved = await env.DB.prepare("UPDATE receipts SET image=?,wallet=?,ref=?,uploaded_at=? WHERE order_id=? AND EXISTS (SELECT 1 FROM orders WHERE id=? AND method='wallet' AND status='new')")
+      .bind(img, wallet, ref, Date.now(), orderId, orderId).run();
+    if (!saved.meta.changes) return E("order_not_receivable", 409);
     return J({ ok: true });
   }
 

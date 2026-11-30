@@ -364,7 +364,7 @@ async function route(req, env, ctx) {
 
   if (!p.startsWith("/api/")) {
     if(p==="/robots.txt"&&m==="GET"){
-      const body="User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /account\\nDisallow: /api/\\nDisallow: /g/\\nDisallow: /q/\\nSitemap: "+url.origin+"/sitemap.xml\\n";
+      const body="User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api/\nDisallow: /g/\nDisallow: /q/\nSitemap: "+url.origin+"/sitemap.xml\n";
       return new Response(body,{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
     }
     if(p==="/sitemap.xml"&&m==="GET"){
@@ -390,7 +390,7 @@ async function route(req, env, ctx) {
       const canonical=url.origin+"/product/"+product.id;
       const meta='<meta name="description" content="'+description+'"><meta property="og:type" content="product"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><link rel="canonical" href="'+canonical+'">';
       let html=await asset.text();
-      html=html.replace("<!--PRODUCT_SEO_META-->",meta).replace("<!--PRODUCT_BOOTSTRAP-->","<script>window.HK_PRODUCT_ID="+product.id+";</script>").replace(/<title>[^<]*<\\/title>/,"<title>"+title+"</title>");
+      html=html.replace("<!--PRODUCT_SEO_META-->",meta).replace("<!--PRODUCT_BOOTSTRAP-->","<script>window.HK_PRODUCT_ID="+product.id+";</script>").replace("<!--PRODUCT_TITLE-->",title);
       return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin"}});
     }
     const pg = p.match(/^\/([gq])\/[A-Za-z0-9_-]{16}$/);
@@ -697,7 +697,7 @@ async function route(req, env, ctx) {
     const rows=await env.DB.prepare("SELECT r.id,r.rating,r.review,r.created_at,u.name AS reviewer_name FROM product_reviews r JOIN users u ON u.id=r.user_id WHERE r.product_id=? AND r.status='approved' ORDER BY r.created_at DESC LIMIT 30").bind(productId).all();
     return J({count:summary.count,average:Number(summary.average.toFixed(1)),reviews:rows.results});
   }
-  if ((x=p.match(/^\\/api\\/products\\/(\\d+)$/)) && m === "GET") {
+  if ((x=p.match(/^\/api\/products\/(\d+)$/)) && m === "GET") {
     const productId=Number(x[1]);
     const product=await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.sku,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,p.low_stock_threshold,p.compare_at_price,p.seo_title,p.seo_description,c.name AS category_name FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.id=? AND p.active=1").bind(productId).first();
     if(!product)return E("not_found",404);

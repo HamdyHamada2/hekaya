@@ -210,7 +210,7 @@ async function priceWithCoupon(env, user, rawCode, subtotal) {
   if (!CODE_RE.test(code)) throw E("coupon_invalid");
   const c = await env.DB.prepare("SELECT * FROM coupons WHERE code=?").bind(code).first();
   if (!c || !c.active) throw E("coupon_invalid");
-  if (c.expires_at && c.expires_at < Date.now()) throw E("coupon_expired");
+  if (c.expires_at && c.expires_at <= Date.now()) throw E("coupon_expired");
   if (c.max_uses && c.used >= c.max_uses) throw E("coupon_used");
   if (c.owner && (!user || user.id !== c.owner)) throw E("coupon_owner");
   if (subtotal < c.min_total) throw E("coupon_min");
@@ -472,7 +472,7 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/coupons" && m === "GET") {
     needUser(user);
-    const r = await env.DB.prepare("SELECT code,kind,value,min_total,expires_at FROM coupons WHERE owner=? AND active=1 AND used<max_uses AND (expires_at=0 OR expires_at>?) ORDER BY created_at DESC LIMIT 50").bind(user.id, Date.now()).all();
+    const r = await env.DB.prepare("SELECT code,kind,value,min_total,expires_at FROM coupons WHERE owner=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) ORDER BY created_at DESC LIMIT 50").bind(user.id, Date.now()).all();
     return J({ coupons: r.results });
   }
 

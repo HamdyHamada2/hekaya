@@ -405,6 +405,11 @@ async function route(req, env, ctx) {
     const r = await env.DB.prepare("SELECT id,name,description,price,image FROM products WHERE active=1 ORDER BY id DESC LIMIT 100").all();
     return J(r.results);
   }
+  if (p === "/api/my/orders" && m === "GET") {
+    needUser(user);
+    const r = await env.DB.prepare("SELECT id,name,items,total,method,status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
+    return J(r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })));
+  }
   if (p === "/api/orders" && m === "POST") return createOrder(req, env, user);
 
   // ---- coupons

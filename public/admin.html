@@ -45,6 +45,7 @@
     <div class="row"><label style="flex:1;min-width:110px">حد أدنى للطلب<input id="k_m" type="number" min="0" step="1" value="0"></label>
     <label style="flex:1;min-width:110px">أقصى استخدامات (0 = مفتوح)<input id="k_u" type="number" min="0" step="1" value="0"></label>
     <label style="flex:1;min-width:110px">ينتهي بعد (أيام، 0 = مفتوح)<input id="k_d" type="number" min="0" step="1" value="0"></label></div>
+    <div class="row"><label style="flex:1;min-width:140px">يبدأ من تاريخ (اختياري)<input id="k_start" type="date"></label><label style="flex:1;min-width:140px">أقصى قيمة للخصم (0 = بدون حد)<input id="k_cap" type="number" min="0" step="1" value="0"></label></div>
     <label class="row"><input id="k_f" type="checkbox"> لأول طلب بس (لازم تسجيل دخول)</label>
     <button class="btn" type="submit">إضافة الكوبون</button><div class="err" id="k_e" role="status"></div>
   </form>
@@ -319,7 +320,7 @@ async function loadCoupons(){
   try{const cs=await api("/admin/coupons");box.textContent="";
     if(!cs.length)box.textContent="لسه مفيش كوبونات.";
     cs.forEach(c=>box.append(h("div",{class:"card row"},h("b",{dir:"ltr"},c.code),
-      h("span",{class:"mu"},(c.kind==="percent"?c.value+"%":c.value+" ج.م")+" · استخدم "+c.used+(c.max_uses?"/"+c.max_uses:"")+(c.min_total?" · من "+c.min_total+" ج.م":"")+(c.first_order_only?" · أول طلب":"")+(c.expires_at?" · لحد "+date(c.expires_at):"")+(c.active?"":" (موقوف)")),
+      h("span",{class:"mu"},(c.kind==="percent"?c.value+"%":c.value+" ج.م")+" · استخدم "+c.used+(c.max_uses?"/"+c.max_uses:"")+(c.min_total?" · من "+c.min_total+" ج.م":"")+(c.first_order_only?" · أول طلب":"")+(c.starts_at?" · يبدأ "+date(c.starts_at):"")+(c.max_discount?" · أقصى خصم "+c.max_discount+" ج.م":"")+(c.expires_at?" · لحد "+date(c.expires_at):"")+(c.active?"":" (موقوف)")),
       h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/coupons/"+c.code,"PUT",{active:c.active?0:1});loadCoupons()}catch(e){alert(msg(e.message))}}},c.active?"إيقاف":"تفعيل"),
       h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("حذف الكوبون؟"))return;try{await api("/admin/coupons/"+c.code,"DELETE");loadCoupons()}catch(e){alert(msg(e.message))}}},"حذف"))));
   }catch(e){box.textContent=msg(e.message)}

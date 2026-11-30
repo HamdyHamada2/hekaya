@@ -100,6 +100,7 @@
 .cs-photo-empty{color:var(--mu);font-size:13px}
 @media(max-width:420px){.cs-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cs-res{margin-top:14px}
+.cs-preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 12px;padding:14px 16px;border:1px solid var(--ln);border-radius:18px;background:var(--bg2)}.cs-preview-head b{display:block;color:var(--gold);font-size:17px}.cs-preview-head p{margin:4px 0 0;color:var(--mu);font-size:13px}.cs-preview-edits{display:flex;gap:7px;flex-wrap:wrap}.cs-preview-edits .btn{padding:7px 12px;font-size:13px}.cs-preview-summary{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.cs-preview-tag{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid var(--ln);border-radius:999px;background:var(--bg2);color:var(--mu);font-size:12px}.cs-preview-tag b{color:var(--tx);font-weight:700}
 .cs-res a.l{display:block;word-break:break-all;direction:ltr;margin:6px 0}
 #pv4.gx{min-height:480px;border-radius:24px;border:1px solid var(--ln)}
 .cs-ov{position:fixed;inset:0;z-index:200;background:#0e0c09;overflow:auto}
@@ -148,6 +149,8 @@
 </section>
 
 <section id="p4" class="cs-pane" hidden>
+  <div class="cs-preview-head"><div><b id="previewTitle"></b><p id="previewHint"></p></div><div class="cs-preview-edits"><button class="btn o" id="editDesign" type="button"></button><button class="btn o" id="editContent" type="button"></button><button class="btn o" id="editPrivacy" type="button"></button></div></div>
+  <div id="previewSummary" class="cs-preview-summary" aria-live="polite"></div>
   <div id="pv4" class="gx"></div>
   <div class="row" style="margin-top:16px">
     <button class="btn" id="mklink" type="button" data-i18n="c_link">إنشاء رابط</button>
@@ -452,12 +455,33 @@ HK.add({
     var p = payload(); if (!p.msg) p.msg = (PH[st.glang][st.o] || PH[st.glang].other)[0]; if (!p.to) p.to = "…";
     var ab = AB[st.theme] || AB.gold; return { L: st.glang, a: ab[0], b: ab[1], P: p };
   }
+  function renderPreviewTools() {
+    var en = st.glang === "en", title = $("#previewTitle"), hint = $("#previewHint"), summary = $("#previewSummary");
+    title.textContent = en ? "Your gift preview" : "معاينة هديتك";
+    hint.textContent = en ? "This is how the recipient will see the gift. You can return and edit any detail." : "ده الشكل اللي هيشوفه مستلم الهدية. تقدر ترجع تعدّل أي تفصيلة قبل الإنشاء.";
+    $("#editDesign").textContent = en ? "Edit design" : "تعديل التصميم";
+    $("#editContent").textContent = en ? "Edit content" : "تعديل المحتوى";
+    $("#editPrivacy").textContent = en ? "Edit protection" : "تعديل الحماية";
+    var tags = [
+      [en ? "Recipient" : "المستلم", st.to || (en ? "Not set" : "غير محدد")],
+      [en ? "Opening" : "طريقة الفتح", ({box:en?"Gift box":"صندوق هدية",envelope:en?"Letter":"ظرف رسالة",scratch:en?"Scratch card":"بطاقة خدش"})[st.style] || st.style],
+      [en ? "Photos" : "الصور", String(st.photos.length) + (en ? " / 4" : " / 4")],
+      [en ? "Audio" : "الصوت", [st.music && (en?"Music":"موسيقى"),st.voice && (en?"Voice":"تسجيل صوتي")].filter(Boolean).join(" + ") || (en?"None":"بدون")],
+      [en ? "Protection" : "الحماية", st.pw ? (en?"Password protected":"بكلمة سر") : (en?"No password":"بدون كلمة سر")],
+      [en ? "Timed opening" : "موعد الفتح", st.unlock ? new Date(st.unlock).toLocaleString(en?"en-US":"ar-EG") : (en?"Any time":"في أي وقت")]
+    ];
+    summary.textContent = "";
+    tags.forEach(function (item) { var tag=document.createElement("span"); tag.className="cs-preview-tag"; var label=document.createElement("b"); label.textContent=item[0]+":"; tag.append(label,document.createTextNode(" "+item[1])); summary.appendChild(tag); });
+  }
+  $("#editDesign").onclick = function () { read(); show(1); };
+  $("#editContent").onclick = function () { read(); show(2); };
+  $("#editPrivacy").onclick = function () { read(); show(3); };
   function show(n) {
     st.step = n;
     ["p1", "p2", "p3", "p4"].forEach(function (id, i) { $("#" + id).hidden = i + 1 !== n; });
     [].forEach.call($("#prog").children, function (li, i) { li.className = i + 1 === n ? "on" : i + 1 < n ? "done" : ""; });
     $("#back").style.visibility = n === 1 ? "hidden" : "visible"; $("#next").hidden = n === 4; $("#pvb").hidden = n === 4; $("#err").textContent = "";
-    if (n === 4) gift($("#pv4"), previewD(), { preview: true });
+    if (n === 4) { read(); renderPreviewTools(); gift($("#pv4"), previewD(), { preview: true }); }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   $("#next").onclick = function () {

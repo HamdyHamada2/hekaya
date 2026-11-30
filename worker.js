@@ -756,10 +756,21 @@ async function route(req, env, ctx) {
     if (p === "/api/admin/customers" && m === "GET") { const r = await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE role != 'admin' ORDER BY id DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/finance/reports" && m === "GET") {
-      const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total),0) AS amount,COUNT(*) AS count FROM orders WHERE payment_status='paid' AND status!='cancelled'").first();
-      const cogs=await env.DB.prepare("SELECT COALESCE(SUM((-m.quantity)*m.unit_cost),0) AS amount,COALESCE(SUM(CASE WHEN m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE m.movement_type='sale' AND o.payment_status='paid' AND o.status!='cancelled'").first();
-      const expenses=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS amount,COUNT(*) AS count FROM expenses").first();
-      return J({revenue:revenue.amount,paid_orders:revenue.count,cost_of_goods:cogs.amount,uncosted_sale_units:cogs.uncosted_units,expenses:expenses.amount,expense_count:expenses.count,gross_profit_known:revenue.amount-cogs.amount,net_profit_known:revenue.amount-cogs.amount-expenses.amount});
+      const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"";
+      const validDate=s=>!s||(/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00.000Z"))&&new Date(Date.parse(s+"T00:00:00.000Z")).toISOString().slice(0,10)===s);
+      if(!validDate(from)||!validDate(to)||(from&&to&&from>to))return E("bad_input");
+      const start=from?Date.parse(from+"T00:00:00.000Z"):null;
+      const end=to?Date.parse(to+"T23:59:59.999Z"):null;
+      const orderWhere=["payment_status='paid'","status!='cancelled'"],orderValues=[];
+      const saleWhere=["m.movement_type='sale'","o.payment_status='paid'","o.status!='cancelled'"],saleValues=[];
+      const expenseWhere=[],expenseValues=[];
+      if(start!==null){orderWhere.push("COALESCE(paid_at,created_at)>=?");orderValues.push(start);saleWhere.push("m.created_at>=?");saleValues.push(start);expenseWhere.push("expense_date>=?");expenseValues.push(start);}
+      if(end!==null){orderWhere.push("COALESCE(paid_at,created_at)<=?");orderValues.push(end);saleWhere.push("m.created_at<=?");saleValues.push(end);expenseWhere.push("expense_date<=?");expenseValues.push(end);}
+      const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total),0) AS amount,COUNT(*) AS count FROM orders WHERE "+orderWhere.join(" AND ")).bind(...orderValues).first();
+      const cogs=await env.DB.prepare("SELECT COALESCE(SUM((-m.quantity)*m.unit_cost),0) AS amount,COALESCE(SUM(CASE WHEN m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE "+saleWhere.join(" AND ")).bind(...saleValues).first();
+      const expenseSql="SELECT COALESCE(SUM(amount),0) AS amount,COUNT(*) AS count FROM expenses"+(expenseWhere.length?" WHERE "+expenseWhere.join(" AND "):"");
+      const expenses=await env.DB.prepare(expenseSql).bind(...expenseValues).first();
+      return J({from:from||null,to:to||null,revenue:revenue.amount,paid_orders:revenue.count,cost_of_goods:cogs.amount,uncosted_sale_units:cogs.uncosted_units,expenses:expenses.amount,expense_count:expenses.count,gross_profit_known:revenue.amount-cogs.amount,net_profit_known:revenue.amount-cogs.amount-expenses.amount});
     }
     if (p === "/api/admin/expenses" && m === "GET") {
       const rows=await env.DB.prepare("SELECT e.id,e.category,e.description,e.amount,e.expense_date,e.created_at,u.name AS employee_name FROM expenses e LEFT JOIN users u ON u.id=e.employee_id ORDER BY e.expense_date DESC,e.id DESC LIMIT 500").all();

@@ -443,9 +443,13 @@ HK.add({
   $("#mkfile").onclick = async function () {
     var b = this; b.disabled = true; $("#err4").textContent = "";
     try {
-      var D = await makeD(false), a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([fileHTML(D)], { type: "text/html" })); a.download = "gift.html"; document.body.appendChild(a); a.click(); a.remove();
-      $("#err4").className = "ok"; $("#err4").textContent = t("c_ok_file");
+      var D = await makeD(false), url = URL.createObjectURL(new Blob([fileHTML(D)], { type: "text/html;charset=utf-8" }));
+      var box = $("#err4"), link = document.createElement("a");
+      box.className = "ok"; box.textContent = t("c_ok_file") + " ";
+      link.href = url; link.download = "gift.html"; link.className = "btn o";
+      link.textContent = HK.lang === "en" ? "Download file" : "تنزيل الملف";
+      box.appendChild(link); link.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
     } catch (e) { $("#err4").className = "err"; $("#err4").textContent = t("c_e_file"); }
     b.disabled = false;
   };

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#211b18">
+  <!--PRODUCT_SEO_META-->
+  <title><!--PRODUCT_TITLE--></title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    .product-page{max-width:980px;margin:auto}
+    .product-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+    .product-gallery img{width:100%;max-height:430px;object-fit:contain;background:#fff;border-radius:16px}
+    .product-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:20px;align-items:start}
+    .product-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .product-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+    .product-related a{color:inherit;text-decoration:none}
+    .product-related img{width:100%;height:145px;object-fit:cover;border-radius:12px}
+    @media(max-width:650px){.product-intro{grid-template-columns:1fr}.product-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<div id="hdr"></div>
+<main class="w product-page">
+  <p><a href="/store">← العودة للمتجر</a></p>
+  <div id="productDetail" class="card">جاري تحميل المنتج…</div>
+  <section class="card" style="margin-top:20px">
+    <h2>تقييمات وآراء العملاء</h2>
+    <div id="productReviews" class="mu">جاري تحميل التقييمات…</div>
+  </section>
+  <section class="card" style="margin-top:20px">
+    <h2>منتجات قد تعجبك</h2>
+    <div id="relatedProducts" class="product-related"></div>
+  </section>
+</main>
+<script src="/shell.js"></script>
+<script src="/app.js"></script>
+<!--PRODUCT_BOOTSTRAP-->
+<script>
+(async()=>{
+  const box=$("#productDetail"),reviews=$("#productReviews"),related=$("#relatedProducts");
+  const productId=Number(window.HK_PRODUCT_ID);
+  const money=v=>Number(v||0).toLocaleString("ar-EG")+" ج.م";
+  try{
+    const p=await api("/products/"+productId);
+    let images=Array.isArray(p.images)?p.images:[];
+    const gallery=[];
+    if(p.image)gallery.push({image:p.image,alt:p.name});
+    images.forEach(item=>{if(item.image)gallery.push(item)});
+    box.textContent="";
+    const intro=h("div",{class:"product-intro"});
+    const galleryBox=h("div",{class:"product-gallery"});
+    if(gallery.length)gallery.forEach(item=>galleryBox.append(h("img",{src:item.image,alt:item.alt||p.name,loading:"lazy"})));
+    else galleryBox.append(h("div",{class:"mu"},"لا توجد صور إضافية للمنتج."));
+    const info=h("div",{});
+    info.append(h("h1",{},p.name),p.category_name?h("div",{class:"mu"},p.category_name):null,
+      h("p",{},p.description||"لا يوجد وصف إضافي للمنتج."),
+      h("div",{class:"pr"},p.variants.length?"يبدأ من "+money(Math.min(...p.variants.map(v=>v.price==null?p.price:v.price))):money(p.price)),
+      p.compare_at_price?h("div",{class:"mu"},"السعر قبل الخصم: "+money(p.compare_at_price)):null,
+      p.sku?h("div",{class:"mu",dir:"ltr"},"SKU: "+p.sku):null);
+    const variants=h("div",{class:"mu"});
+    if(p.variants.length){
+      variants.append(h("b",{},"الخيارات المتاحة"));
+      p.variants.forEach(v=>{
+        let options={};try{options=typeof v.options==="string"?JSON.parse(v.options):v.options||{}}catch(e){}
+        const color=options.color&&(typeof options.color==="object"?options.color.name:options.color);
+        const size=options.size&&(typeof options.size==="object"?options.size.name:options.size);
+        const name=[color,size].filter(Boolean).join(" · ")||v.name;
+        const stock=v.stock_tracked?(v.stock_quantity>0?"متاح: "+v.stock_quantity:"نفد المخزون"):"متاح للطلب";
+        variants.append(h("div",{class:"mu"},name+" · "+money(v.price==null?p.price:v.price)+" · "+stock));
+      });
+    }else variants.append(h("div",{class:p.stock_tracked?(p.stock_quantity>0?"ok":"err"):"mu"},p.stock_tracked?(p.stock_quantity>0?"متاح: "+p.stock_quantity+" قطعة":"نفد المخزون"):"متاح للطلب"));
+    info.append(variants);
+    const go=h("a",{class:"btn",href:"/store?product="+p.id},"اختيار الخيارات وإضافة للسلة");
+    const share=h("button",{class:"btn o",type:"button",onclick:async()=>{
+      const url=location.href;
+      try{if(navigator.share)await navigator.share({title:p.name,url});else{await navigator.clipboard.writeText(url);share.textContent="تم نسخ الرابط ✓"}}catch(e){}
+    }},"مشاركة المنتج");
+    info.append(h("div",{class:"product-actions"},go,share));
+    intro.append(galleryBox,info);box.append(intro);
+    try{
+      const r=await api("/products/"+p.id+"/reviews");
+      reviews.textContent="";
+      reviews.append(h("div",{class:"row"},h("b",{},r.count?r.average.toFixed(1)+" / 5":"لا توجد تقييمات بعد"),h("span",{class:"mu"},"★".repeat(Math.round(r.average||0))+" · "+r.count+" تقييم")));
+      if(!r.reviews.length)reviews.append(h("p",{class:"mu"},"كن أول من يشاركنا رأيه بعد استلام المنتج."));
+      r.reviews.forEach(item=>reviews.append(h("div",{class:"card"},h("div",{class:"row"},h("b",{},item.reviewer_name),h("span",{class:"mu"},"★".repeat(item.rating)+"☆".repeat(5-item.rating))),item.review?h("p",{},item.review):null,h("div",{class:"mu"},date(item.created_at)))));
+    }catch(e){reviews.textContent=msg(e.message)}
+    try{
+      const all=await api("/products");
+      const relatedRows=all.filter(item=>item.id!==p.id&&(!p.category_id||item.category_id===p.category_id)).slice(0,4);
+      related.textContent="";
+      if(!relatedRows.length)related.textContent="لا توجد منتجات مقترحة حاليًا.";
+      relatedRows.forEach(item=>related.append(h("a",{href:"/product/"+item.id,class:"card"},item.image?h("img",{src:item.image,alt:item.name,loading:"lazy"}):null,h("b",{},item.name),h("div",{class:"pr"},money(item.price)))));
+    }catch(e){related.textContent="تعذر تحميل المنتجات المقترحة."}
+  }catch(e){box.textContent=msg(e.message)}
+})();
+</script>
+</body>
+</html>

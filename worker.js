@@ -839,6 +839,7 @@ async function route(req, env, ctx) {
       const v = productInput(await readBody(req, 300_000));
       if (!v) return E("bad_input");
       try {
+        if (v.category_id && !(await env.DB.prepare("SELECT 1 FROM product_categories WHERE id=? AND active=1").bind(v.category_id).first())) return E("bad_input");
         const now=Date.now();
         const r = await env.DB.prepare("INSERT INTO products(name,description,price,image,active,created_at,sku,category_id,cost_price,compare_at_price,stock_tracked,stock_quantity,low_stock_threshold,featured,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
           .bind(v.name,v.description,v.price,v.image,v.active,now,v.sku,v.category_id,v.cost_price,v.compare_at_price,v.stock_tracked,v.stock_quantity,v.low_stock_threshold,v.featured,now).run();

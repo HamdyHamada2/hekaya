@@ -850,6 +850,8 @@ async function route(req, env, ctx) {
           .bind(b.status, orderId, current.status).run();
         if (!changed.meta.changes) return E("order_status_conflict", 409);
       }
+      if (b.status === "cancelled") await releaseInventory(env, orderId);
+      if (b.status === "done") await fulfillInventory(env, orderId);
       if (b.status === "done") {
         const referral = await env.DB.prepare("SELECT referrer_user_id,rewarded_at FROM referrals WHERE referred_user_id=?").bind(
           (await env.DB.prepare("SELECT user_id FROM orders WHERE id=?").bind(orderId).first())?.user_id
@@ -887,7 +889,7 @@ async function createOrder(req, env, user) {
   if (!name || !/^\+?\d{8,15}$/.test(phone) || address === null) return E("bad_input");
   if (method === "online" && !paymobReady(env)) return E("online_unavailable");
   if (method === "wallet") return E("wallet_unavailable");
-  const { lines, total: subtotal } = await priceItems(env, b.items);
+  const { lines, inventoryLines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal);
   const total = subtotal - cp.discount;
   const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now()];
@@ -912,6 +914,11 @@ async function createOrder(req, env, user) {
       .bind(...orderValues).run();
   }
   const id = r.meta.last_row_id;
+  if (!(await reserveInventory(env, id, inventoryLines))) {
+    await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
+    if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
+    return E("out_of_stock", 409);
+  }
   const base = { order_id: id, subtotal, discount: cp.discount, total };
   if (method === "wallet") {
     const token = randToken();
@@ -925,6 +932,7 @@ async function createOrder(req, env, user) {
       return J({ ...base, pay_url: pay.pay_url }, 201);
     } catch {
       await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=?").bind(id).run();
+      await releaseInventory(env, id);
       if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
       return E("payment_failed", 502);
     }

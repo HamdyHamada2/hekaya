@@ -6,9 +6,10 @@ compatibility_date = "2025-01-01"
 directory = "./public"
 binding = "ASSETS"
 
-# موارد اختبار فقط. Wrangler 4.45+ يدعم الإنشاء التلقائي بدون IDs.
+# موارد اختبار فقط
 [[kv_namespaces]]
 binding = "GIFTS"
+id = "7f43d5968d5849b3bf0e1237256fc48c"
 
 [[d1_databases]]
 binding = "DB"
@@ -19,10 +20,7 @@ database_id = "64129d2e-54a8-4527-bda1-52add8c7198d"
 WA_PHONE = "201040682654"
 PAYMOB_INTEGRATION_ID = ""
 PAYMOB_IFRAME_ID = ""
-# الإيميل (Resend): ضع عنوان المرسل بعد توثيق الدومين
 MAIL_FROM = ""
-# رابط موقع الاختبار بدون / في الآخر
 SITE_URL = ""
-# اترك بيانات المحفظة فارغة لتعطيل الدفع اليدوي في الاختبار
 WALLET_NUMBER = ""
 WALLET_NAME = ""

@@ -314,6 +314,36 @@ async function loadOrders(){
         finally{historyButton.disabled=false;historyButton.textContent="إخفاء سجل الحالة"}
       }},"سجل تغييرات الحالة");
       card.append(historyButton,historyBox);
+      if(o.payment_status==="paid"){
+        const refundBox=h("div",{class:"card",style:"margin-top:10px"});refundBox.hidden=true;
+        const refundButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
+          if(!refundBox.hidden){refundBox.hidden=true;refundButton.textContent="رد مبلغ للعميل";return}
+          refundBox.hidden=false;refundBox.textContent="جاري تحميل سجل رد المبالغ…";refundButton.disabled=true;
+          try{
+            const data=await api("/admin/orders/"+o.id+"/refunds");refundBox.textContent="";
+            refundBox.append(h("b",{},"إجمالي المبلغ المرتجع: "+moneyEGP(data.refunded_total)),
+              h("div",{class:"mu"},"المتبقي القابل للرد: "+moneyEGP(data.remaining)));
+            data.refunds.forEach(item=>refundBox.append(h("div",{class:"mu"},"رد "+moneyEGP(item.amount)+" · "+date(item.created_at)+" · "+(item.employee_name||"النظام")+(item.reason?" · "+item.reason:"")+(item.external_reference?" · مرجع: "+item.external_reference:""))));
+            if(data.remaining>0){
+              const amount=h("input",{type:"number",min:"1",max:String(data.remaining),step:"1",required:true,placeholder:"قيمة المبلغ بالجنيه"});
+              const reason=h("input",{maxlength:"240",placeholder:"سبب رد المبلغ"});
+              const reference=h("input",{maxlength:"80",placeholder:"مرجع عملية الاسترداد (اختياري)"});
+              const status=h("div",{class:"mu",role:"status"});
+              const form=h("form",{onsubmit:async e=>{
+                e.preventDefault();const submit=form.querySelector('button[type="submit"]');submit.disabled=true;status.textContent="جاري تسجيل الاسترداد…";
+                try{
+                  const result=await api("/admin/orders/"+o.id+"/refunds","POST",{amount:Number(amount.value),reason:reason.value,external_reference:reference.value});
+                  status.className="ok";status.textContent=result.fully_refunded?"تم تسجيل رد المبلغ بالكامل.":"تم تسجيل الرد الجزئي بنجاح.";
+                  await loadOrders();loadFinanceReports();loadStats();
+                }catch(er){status.className="err";status.textContent=msg(er.message);submit.disabled=false}
+              }},amount,reason,reference,h("button",{class:"btn",type:"submit"},"تسجيل رد المبلغ"),status);
+              refundBox.append(h("h4",{},"تسجيل رد جديد"),form);
+            }else refundBox.append(h("div",{class:"ok"},"تم رد كامل مبلغ الطلب."));
+          }catch(e){refundBox.textContent=msg(e.message)}
+          finally{refundButton.disabled=false;refundButton.textContent="إخفاء رد المبالغ"}
+        }},"رد مبلغ للعميل");
+        card.append(refundButton,refundBox);
+      }
       if(o.status==="done"){
         const returnsBox=h("div",{class:"card",style:"margin-top:12px"});
         const returnsList=h("div",{});
@@ -558,7 +588,7 @@ const ACTIVITY_LABELS={
   "order.created":"إنشاء طلب جديد","order.status_changed":"تغيير حالة طلب","order.payment_changed":"تغيير حالة الدفع",
   "employee.created":"إنشاء حساب موظف","employee.updated":"تعديل موظف","coupon.created":"إنشاء كوبون",
   "coupon.updated":"تعديل كوبون","coupon.deleted":"حذف كوبون","inventory.adjusted":"تعديل المخزون",
-  "return.created":"تسجيل مرتجع","order.payment_confirmed":"تأكيد دفع إلكتروني","profile.updated":"تعديل بيانات العميل"
+  "return.created":"تسجيل مرتجع","order.payment_confirmed":"تأكيد دفع إلكتروني","order.late_payment_confirmed":"دفع إلكتروني متأخر","order.refund_recorded":"تسجيل رد مبلغ","order.payment_expired":"انتهاء مهلة الدفع","order.cancelled_by_customer":"إلغاء العميل للطلب","order.receipt_uploaded":"رفع إيصال الدفع","inventory.adjusted":"تعديل المخزون","expense.created":"تسجيل مصروف","expense.deleted":"حذف مصروف","product.created":"إضافة منتج","profile.updated":"تعديل بيانات العميل"
 };
 let activityCache=[];
 function activityDetails(row){

@@ -698,7 +698,7 @@ async function route(req, env, ctx) {
     if (employeePath) needAdmin(user);
     else {
       const permissionByPath = p === "/api/admin/stats" ? "analytics"
-        : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/categories")) ? "products"
+        : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/categories") || p.startsWith("/api/admin/variants")) ? "products"
         : p.startsWith("/api/admin/coupons") ? "coupons"
         : p.startsWith("/api/admin/orders") ? "orders"
         : p === "/api/admin/gifts" ? "gifts"

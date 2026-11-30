@@ -902,7 +902,7 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
-    const r = await env.DB.prepare("SELECT id,items,total,method,status,payment_status,created_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
+    const r = await env.DB.prepare("SELECT id,items,total,method,status,payment_status,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,created_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
     return J({ orders: r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })) });
   }
 
@@ -1004,7 +1004,7 @@ async function route(req, env, ctx) {
       const customer=await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,cp.phone AS profile_phone FROM users u LEFT JOIN customer_profiles cp ON cp.user_id=u.id WHERE u.id=? AND u.role='user'").bind(customerId).first();
       if(!customer)return E("not_found",404);
       const addresses=await env.DB.prepare("SELECT * FROM customer_addresses WHERE user_id=? ORDER BY is_default DESC,updated_at DESC LIMIT 50").bind(customerId).all();
-      const orders=await env.DB.prepare("SELECT id,phone,address,items,total,method,status,payment_status,coupon,discount,created_at,paid_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(customerId).all();
+      const orders=await env.DB.prepare("SELECT id,phone,address,items,total,method,status,payment_status,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,coupon,discount,created_at,paid_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(customerId).all();
       const gifts=await env.DB.prepare("SELECT id,views,created_at FROM gifts WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(customerId).all();
       const referral=await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(customerId).first();
       const referrals=await env.DB.prepare("SELECT COUNT(*) AS invited,SUM(CASE WHEN rewarded_at IS NOT NULL THEN 1 ELSE 0 END) AS rewarded FROM referrals WHERE referrer_user_id=?").bind(customerId).first();
@@ -1461,6 +1461,22 @@ async function route(req, env, ctx) {
         return J({ok:true,refunded_total:sum.refunded,remaining:Math.max(0,order.total-sum.refunded),fully_refunded:sum.refunded>=order.total},201);
       }
     }
+    if ((x=p.match(/^\/api\/admin\/orders\/(\d+)\/shipping$/)) && m === "PUT") {
+      const orderId=Number(x[1]),order=await env.DB.prepare("SELECT id,status FROM orders WHERE id=?").bind(orderId).first();
+      if(!order)return E("not_found",404);
+      if(!["preparing","shipped","done"].includes(order.status))return E("order_not_ready_for_shipping",409);
+      const b=await readBody(req);
+      const provider=typeof b.provider==="string"?b.provider.trim().slice(0,60):"";
+      const tracking=typeof b.tracking_number==="string"?b.tracking_number.trim().slice(0,80):"";
+      const trackingUrl=typeof b.tracking_url==="string"?b.tracking_url.trim().slice(0,300):"";
+      if(trackingUrl){
+        try{const parsed=new URL(trackingUrl);if(parsed.protocol!=="https:")return E("bad_tracking_url")}catch{return E("bad_tracking_url")}
+      }
+      await env.DB.prepare("UPDATE orders SET shipping_provider=?,tracking_number=?,tracking_url=? WHERE id=?")
+        .bind(provider,tracking,trackingUrl,orderId).run();
+      await auditActivity(env,user,"order.shipping_updated","order",orderId,{provider,tracking_number:tracking,tracking_url:trackingUrl});
+      return J({ok:true,shipping_provider:provider,tracking_number:tracking,tracking_url:trackingUrl});
+    }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/payment$/)) && m === "PUT") {
       const b=await readBody(req),status=b.payment_status,id=Number(x[1]);
       if(!["pending","paid","failed","refunded"].includes(status))return E("bad_payment_status");
@@ -1495,8 +1511,8 @@ async function route(req, env, ctx) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
         const nextPaymentStatus=b.status==="cancelled"&&current.method==="online"&&current.payment_status!=="paid"?"failed":current.payment_status;
         const changed = await env.DB.batch([
-          env.DB.prepare("UPDATE orders SET status=?,payment_status=? WHERE id=? AND status=?")
-            .bind(b.status,nextPaymentStatus,orderId,current.status),
+          env.DB.prepare("UPDATE orders SET status=?,payment_status=?,shipped_at=CASE WHEN ?='shipped' THEN COALESCE(shipped_at,?) ELSE shipped_at END,delivered_at=CASE WHEN ?='done' THEN COALESCE(delivered_at,?) ELSE delivered_at END WHERE id=? AND status=?")
+            .bind(b.status,nextPaymentStatus,b.status,Date.now(),b.status,Date.now(),orderId,current.status),
           env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,?,?,?,'تغيير حالة الطلب من لوحة الإدارة',? WHERE changes()=1")
             .bind(orderId,current.status,b.status,user.id,Date.now())
         ]);

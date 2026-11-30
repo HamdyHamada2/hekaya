@@ -798,6 +798,7 @@ async function route(req, env, ctx) {
   }
   if ((x=p.match(/^\/api\/my\/products\/(\d+)\/reviews$/)) && m === "POST") {
     needUser(user);
+    await limit(env,"review:"+user.id,20,3600);
     const productId=Number(x[1]),b=await readBody(req),rating=b.rating,review=typeof b.review==="string"?b.review.trim():null;
     if(!Number.isSafeInteger(productId)||productId<1||!Number.isInteger(rating)||rating<1||rating>5||review===null||review.length>600)return E("bad_input");
     const purchased=await env.DB.prepare("SELECT o.id FROM orders o WHERE o.user_id=? AND o.status='done' AND EXISTS (SELECT 1 FROM json_each(o.items) item WHERE CAST(json_extract(item.value,'$.id') AS INTEGER)=?) ORDER BY o.id DESC LIMIT 1").bind(user.id,productId).first();
@@ -818,7 +819,7 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
-    const r = await env.DB.prepare("SELECT id,name,items,total,method,status,payment_status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
+    const r = await env.DB.prepare("SELECT id,name,phone,address,items,total,method,status,payment_status,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,coupon,discount,created_at,paid_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
     return J({ orders: r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })) });
   }
   if (p === "/api/orders" && m === "POST") return createOrder(req, env, user, ctx);
@@ -1117,6 +1118,7 @@ async function route(req, env, ctx) {
         const now=Date.now();
         const r=await env.DB.prepare("INSERT INTO product_categories(name,slug,description,image,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)")
           .bind(name,slug,typeof b.description==="string"?b.description.slice(0,300):"",typeof b.image==="string"?b.image:"",b.active===false?0:1,Number.isInteger(b.sort_order)?b.sort_order:0,now,now).run();
+        await auditActivity(env,user,"category.created","category",r.meta.last_row_id,{name,slug});
         return J({id:r.meta.last_row_id},201);
       } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("category_slug_taken",409); throw e; }
     }
@@ -1127,12 +1129,16 @@ async function route(req, env, ctx) {
         try {
           const r=await env.DB.prepare("UPDATE product_categories SET name=?,slug=?,description=?,active=?,sort_order=?,updated_at=? WHERE id=?")
             .bind(name,slug,typeof b.description==="string"?b.description.slice(0,300):"",b.active===false?0:1,Number.isInteger(b.sort_order)?b.sort_order:0,Date.now(),Number(x[1])).run();
-          return r.meta.changes?J({ok:true}):E("not_found",404);
+          if(!r.meta.changes)return E("not_found",404);
+          await auditActivity(env,user,"category.updated","category",x[1],{name,slug,active:b.active!==false});
+          return J({ok:true});
         } catch(e) { if (/UNIQUE/i.test(String(e.message||e))) return E("category_slug_taken",409); throw e; }
       }
       if (m === "DELETE") {
         const r=await env.DB.prepare("UPDATE product_categories SET active=0,updated_at=? WHERE id=?").bind(Date.now(),Number(x[1])).run();
-        return r.meta.changes?J({ok:true}):E("not_found",404);
+        if(!r.meta.changes)return E("not_found",404);
+        await auditActivity(env,user,"category.archived","category",x[1]);
+        return J({ok:true});
       }
     }
     if (p === "/api/admin/movements" && m === "GET") {
@@ -1347,12 +1353,16 @@ async function route(req, env, ctx) {
             await env.DB.prepare("INSERT INTO inventory_movements(product_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'opening',?,0,?,'رصيد افتتاحي عند تفعيل التتبع',?)")
               .bind(id,user.id,stockQuantity,stockQuantity,now).run();
           }
-          return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+          if(!r.meta.changes)return E("not_found",404);
+          await auditActivity(env,user,"product.updated","product",id,{name:v.name,price:v.price,sku:v.sku,slug:v.slug,active:!!v.active});
+          return J({ ok: true });
         } catch(e) { const message=String(e.message||e); if(/slug/i.test(message))return E("product_slug_taken",409); if(/UNIQUE/i.test(message))return E("sku_taken",409); throw e; }
       }
       if (m === "DELETE") {
         const r=await env.DB.prepare("UPDATE products SET active=0,updated_at=? WHERE id=?").bind(Date.now(),Number(x[1])).run();
-        return r.meta.changes?J({ok:true,archived:true}):E("not_found",404);
+        if(!r.meta.changes)return E("not_found",404);
+        await auditActivity(env,user,"product.archived","product",x[1]);
+        return J({ok:true,archived:true});
       }
     }
     if (p === "/api/admin/coupons" && m === "GET") {

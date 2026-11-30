@@ -400,6 +400,7 @@ async function route(req, env, ctx) {
   const m = req.method;
 
   if (!p.startsWith("/api/")) {
+    if(p==="/stories"&&m==="GET") return env.ASSETS.fetch(new Request(new URL("/stories.html"+url.search,url),req));
     if(p==="/robots.txt"&&m==="GET"){
       const body="User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api/\nDisallow: /g/\nDisallow: /q/\nSitemap: "+url.origin+"/sitemap.xml\n";
       return new Response(body,{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
@@ -935,6 +936,38 @@ async function route(req, env, ctx) {
     return J({ ok: true });
   }
 
+
+  // Hekaya shared moments stored in the test KV namespace
+  if (p === "/api/moments" && m === "POST") {
+    await limit(env, "moments:" + ip(req), 8, 86400);
+    const b = await readBody(req, 30000);
+    const allowed = ["story","future","album","vouchers","countdown","daily"];
+    const kind = allowed.includes(b.kind) ? b.kind : "";
+    const title = str(b.title, 2, 90), owner = str(b.owner, 1, 40), d = b.data;
+    if (!kind || !title || !owner || !d || typeof d !== "object" || JSON.stringify(d).length > 18000) return E("bad_input");
+    if (kind === "story" && (!Array.isArray(d.events) || !d.events.length || d.events.length > 30 || d.events.some(v => !str(v.date,1,30) || !str(v.text,2,300)))) return E("bad_input");
+    if (kind === "future" && (!str(d.unlockAt,10,30) || !str(d.message,2,5000) || !Number.isFinite(Date.parse(d.unlockAt)))) return E("bad_input");
+    if (kind === "album" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 12 || d.items.some(v => !str(v.caption,1,120) || (v.url && (!/^https:\/\//i.test(v.url) || v.url.length > 1000))))) return E("bad_input");
+    if (kind === "vouchers" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 20 || d.items.some(v => !str(v,2,160)))) return E("bad_input");
+    if (kind === "countdown" && (!str(d.target,10,30) || !Number.isFinite(Date.parse(d.target)))) return E("bad_input");
+    if (kind === "daily" && (!Array.isArray(d.items) || d.items.length < 2 || d.items.length > 31 || d.items.some(v => !str(v,2,500)))) return E("bad_input");
+    const id = newId(), createdAt = Date.now();
+    await env.GIFTS.put("moment:" + id, JSON.stringify({id,kind,title,owner,data:d,createdAt}), {expirationTtl:365*86400});
+    return J({id,url:"/stories?id="+id},201);
+  }
+  if ((x = p.match(/^\/api\/moments\/([A-Za-z0-9_-]{16})$/)) && m === "GET") {
+    const raw = await env.GIFTS.get("moment:" + x[1]);
+    if (!raw) return E("not_found",404);
+    const item = JSON.parse(raw), now = Date.now();
+    if (item.kind === "future" && Date.parse(item.data.unlockAt) > now) return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,locked:true,unlockAt:item.data.unlockAt});
+    if (item.kind === "daily") {
+      const start = new Date(item.createdAt); start.setUTCHours(0,0,0,0);
+      const day = Math.floor((now-start.getTime())/86400000);
+      if (day >= item.data.items.length) return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,finished:true,total:item.data.items.length});
+      return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,day:day+1,total:item.data.items.length,reveal:item.data.items[Math.max(0,day)]});
+    }
+    return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data});
+  }
   // ---- quiz "how well do you know me" (KV only)
   if (p === "/api/quiz" && m === "POST") {
     await limit(env, "quiz:" + ip(req), 10, 86400);

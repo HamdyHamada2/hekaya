@@ -64,6 +64,8 @@
       <label style="flex:1;min-width:130px">التصنيف<select id="p_cat"><option value="">بدون تصنيف</option></select></label>
     </div>
     <label>الصورة الرئيسية<input id="p_i" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>صور إضافية (حتى 8 صور جديدة)<input id="p_gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div id="productImages" class="row"></div>
     <label class="row"><input id="p_track" type="checkbox"> تفعيل تتبع المخزون لهذا المنتج</label>
     <div class="row">
       <label style="flex:1;min-width:130px">الكمية الافتتاحية / الحالية<input id="p_stock" type="number" min="0" max="1000000" step="1" value="0"></label>
@@ -101,7 +103,7 @@ const applyOrderFilters=()=>{
   });
 };
 $("#orderSearch").oninput=applyOrderFilters;$("#orderStatus").onchange=applyOrderFilters;
-function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_stock").disabled=false;$("#p_track").disabled=false;$("#p_stock_hint").textContent="عند تفعيل التتبع، لن يمكن شراء كمية أكبر من المتاح." ;$("#p_c").hidden=true;$("#p_e").textContent=""}
+function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_stock").disabled=false;$("#p_track").disabled=false;$("#p_stock_hint").textContent="عند تفعيل التتبع، لن يمكن شراء كمية أكبر من المتاح." ;$("#productImages").textContent="";$("#p_c").hidden=true;$("#p_e").textContent=""}
 $("#p_c").onclick=resetForm;
 $("#p_i").onchange=function(){const f=this.files[0];if(!f)return;compressImage(f,500,d=>{img=d;$("#p_e").textContent="تم تجهيز الصورة ✓"},()=>{$("#p_e").textContent="الصورة غير مدعومة"})};
 $("#pf").onsubmit=async e=>{
@@ -110,7 +112,17 @@ $("#pf").onsubmit=async e=>{
     sku:$("#p_sku").value.trim()||null,category_id:$("#p_cat").value?Number($("#p_cat").value):null,
     cost_price:$("#p_cost").value===""?null:Number($("#p_cost").value),compare_at_price:$("#p_compare").value===""?null:Number($("#p_compare").value),
     stock_tracked:$("#p_track").checked,stock_quantity:Number($("#p_stock").value||0),low_stock_threshold:Number($("#p_low").value||0),featured:$("#p_featured").checked};
-  try{if(editing)await api("/admin/products/"+editing,"PUT",body);else await api("/admin/products","POST",body);resetForm();loadProds();loadInventory()}
+  try{
+    let productId=editing;
+    if(editing)await api("/admin/products/"+editing,"PUT",body);
+    else productId=(await api("/admin/products","POST",body)).id;
+    const files=[...$("#p_gallery").files].slice(0,8);
+    if(files.length){
+      const images=await Promise.all(files.map(async file=>({image:await new Promise((resolve,reject)=>compressImage(file,900,resolve,reject)),alt:body.name})));
+      await api("/admin/products/"+productId+"/images","POST",{images});
+    }
+    resetForm();loadProds();loadInventory();
+  }
   catch(er){$("#p_e").textContent=er.message==="bad_input"?"راجع الاسم والسعر (رقم صحيح) وحجم الصورة":msg(er.message)}
 };
 $("#cf").onsubmit=async e=>{
@@ -242,12 +254,21 @@ async function loadInventory(){
 }
 async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
+async function loadProductImages(id){
+  const box=$("#productImages");box.textContent="جاري تحميل الصور…";
+  try{
+    const images=await api("/admin/products/"+id+"/images");box.textContent="";
+    images.forEach(item=>box.append(h("div",{style:"position:relative"},h("img",{src:item.image,alt:item.alt||"",style:"width:64px;height:64px;object-fit:cover;border-radius:10px"}),
+      h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("حذف الصورة؟"))return;try{await api("/admin/products/"+id+"/images/"+item.id,"DELETE");loadProductImages(id);loadProds()}catch(e){alert(msg(e.message))}}},"حذف"))));
+    if(!images.length)box.textContent="لا توجد صور إضافية.";
+  }catch(e){box.textContent=msg(e.message)}
+}
 async function loadProds(){
   const box=$("#prods");
   try{const ps=await api("/admin/products");box.textContent="";
     ps.forEach(p=>box.append(h("div",{class:"card row"},p.image?h("img",{src:p.image,alt:"",style:"width:56px;height:56px;border-radius:10px;object-fit:cover"}):null,
       h("div",{style:"flex:1;min-width:120px"},h("b",{},p.name),h("div",{class:"mu"},(p.sku||"بدون SKU")+" · "+(p.category_name||"بدون تصنيف")),h("div",{class:"mu"},p.price+" ج.م"+(p.compare_at_price?" · قبل الخصم "+p.compare_at_price+" ج.م":"")+(p.stock_tracked?" · المتاح "+p.stock_quantity:" · مخزون غير متتبع")+(p.active?"":" · مؤرشف"))),
-      h("button",{class:"btn o",type:"button",onclick:()=>{editing=p.id;img=p.image;$("#p_n").value=p.name;$("#p_d").value=p.description;$("#p_p").value=p.price;$("#p_compare").value=p.compare_at_price||"";$("#p_cost").value=p.cost_price??"";$("#p_sku").value=p.sku||"";$("#p_cat").value=p.category_id||"";$("#p_track").checked=!!p.stock_tracked;$("#p_stock").value=p.stock_quantity||0;$("#p_low").value=p.low_stock_threshold??5;$("#p_featured").checked=!!p.featured;$("#p_a").checked=!!p.active;$("#p_stock").disabled=!!p.stock_tracked;$("#p_track").disabled=!!p.stock_tracked;$("#p_stock_hint").textContent=p.stock_tracked?"تعديل الكمية يتم من قسم المخزون لتسجيل حركة صحيحة.":"يمكن تفعيل التتبع وتحديد الرصيد الافتتاحي.";$("#p_c").hidden=false;window.scrollTo({top:$("#pf").offsetTop-80,behavior:"smooth"})}},"تعديل"),
+      h("button",{class:"btn o",type:"button",onclick:()=>{editing=p.id;img=p.image;$("#p_n").value=p.name;$("#p_d").value=p.description;$("#p_p").value=p.price;$("#p_compare").value=p.compare_at_price||"";$("#p_cost").value=p.cost_price??"";$("#p_sku").value=p.sku||"";$("#p_cat").value=p.category_id||"";$("#p_track").checked=!!p.stock_tracked;$("#p_stock").value=p.stock_quantity||0;$("#p_low").value=p.low_stock_threshold??5;$("#p_featured").checked=!!p.featured;$("#p_a").checked=!!p.active;loadProductImages(p.id);$("#p_stock").disabled=!!p.stock_tracked;$("#p_track").disabled=!!p.stock_tracked;$("#p_stock_hint").textContent=p.stock_tracked?"تعديل الكمية يتم من قسم المخزون لتسجيل حركة صحيحة.":"يمكن تفعيل التتبع وتحديد الرصيد الافتتاحي.";$("#p_c").hidden=false;window.scrollTo({top:$("#pf").offsetTop-80,behavior:"smooth"})}},"تعديل"),
       h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المنتج وإخفاؤه من المتجر؟"))return;try{await api("/admin/products/"+p.id,"DELETE");loadProds()}catch(e){alert(msg(e.message))}}},"أرشفة"))));
   }catch(e){box.textContent=msg(e.message)}
 }

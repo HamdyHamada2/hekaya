@@ -389,7 +389,7 @@ async function route(req, env, ctx) {
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
-    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds", "coupon_targets"]) {
+    for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins", "referral_codes", "referrals", "order_status_history", "activity_logs", "customer_profiles", "customer_addresses", "order_refunds", "coupon_targets", "product_reviews"]) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }

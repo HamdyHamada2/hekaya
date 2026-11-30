@@ -88,6 +88,7 @@
         <div class="row">
           <label style="flex:1;min-width:120px">SKU اختياري<input id="v_sku" maxlength="40" dir="ltr"></label>
           <label style="flex:1;min-width:120px">سعر خاص (اختياري)<input id="v_price" type="number" min="1" step="1"></label>
+          <label style="flex:1;min-width:120px">تكلفة التركيبة (اختياري)<input id="v_cost" type="number" min="0" step="1"></label>
         </div>
         <label class="row"><input id="v_track" type="checkbox"> تتبع مخزون مستقل للتركيبة دي</label>
         <div class="row">
@@ -533,7 +534,7 @@ function startVariantEdit(v){
   selectedColor=c?(colorById(typeof c==="object"?c.id:c)|| (typeof c==="object"?c:null)):null;
   const group=o.size_group||"none";$("#v_size_group").value=VARIANT_CATALOG.sizeGroups[group]?group:"none";
   const z=o.size;selectedSize=z?(sizeById($("#v_size_group").value,typeof z==="object"?z.id:String(z))||(typeof z==="object"?z:{id:String(z),name:String(z)})):null;
-  editingVariant=v.id;$("#v_sku").value=v.sku||"";$("#v_price").value=v.price??"";
+  editingVariant=v.id;$("#v_sku").value=v.sku||"";$("#v_price").value=v.price??"";$("#v_cost").value=v.cost_price??"";
   $("#v_track").checked=!!v.stock_tracked;$("#v_stock").value=v.stock_quantity||0;
   $("#v_stock").disabled=!!v.stock_tracked;$("#v_low").value=v.low_stock_threshold??5;
   $("#v_submit").textContent="حفظ التعديلات";$("#v_cancel").hidden=false;$("#v_error").textContent="";
@@ -552,13 +553,13 @@ async function loadVariants(productId){
       const summary=[color,size].filter(Boolean).join(" · ")||v.name;
       const dot=o.color&&typeof o.color==="object"&&o.color.hex?h("span",{class:"v-dot",style:"background:"+o.color.hex}):null;
       const card=h("div",{class:"card row"});
-      card.append(h("div",{style:"flex:1;min-width:140px"},h("div",{class:"row"},dot,h("b",{},summary)),h("div",{class:"variant-meta"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(v.active?"":" · مؤرشف"))));
+      card.append(h("div",{style:"flex:1;min-width:140px"},h("div",{class:"row"},dot,h("b",{},summary)),h("div",{class:"variant-meta"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · تكلفة: "+(v.cost_price==null?"تكلفة المنتج":v.cost_price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(v.active?"":" · مؤرشف"))));
       card.append(h("button",{class:"btn o",type:"button",onclick:async()=>{
         if(o.color||o.size){startVariantEdit(v);return}
         const name=prompt("اسم المتغير",v.name);if(name===null)return;
         const sku=prompt("SKU",v.sku||"");if(sku===null)return;
         const price=prompt("السعر الخاص (اتركه فارغًا لسعر المنتج)",v.price??"");if(price===null)return;
-        try{await api("/admin/variants/"+v.id,"PUT",{name,sku:sku||null,price:price===""?null:Number(price),options:o,stock_tracked:!!v.stock_tracked,stock_quantity:v.stock_quantity,low_stock_threshold:v.low_stock_threshold,active:!!v.active});loadVariants(productId)}catch(e){alert(msg(e.message))}
+        try{await api("/admin/variants/"+v.id,"PUT",{name,sku:sku||null,price:price===""?null:Number(price),cost_price:v.cost_price??null,options:o,stock_tracked:!!v.stock_tracked,stock_quantity:v.stock_quantity,low_stock_threshold:v.low_stock_threshold,active:!!v.active});loadVariants(productId)}catch(e){alert(msg(e.message))}
       }},"تعديل"));
       card.append(h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المتغير؟"))return;try{await api("/admin/variants/"+v.id,"DELETE");loadVariants(productId);loadInventory()}catch(e){alert(msg(e.message))}}},"أرشفة"));
       box.append(card);
@@ -581,7 +582,7 @@ $("#v_submit").onclick=async()=>{
   });
   if(duplicate){$("#v_error").textContent="اللون والمقاس دول مضافين بالفعل.";return}
   if($("#p_track").checked&&$("#v_track").checked){$("#v_error").textContent="أوقف تتبع مخزون المنتج لتفعيل مخزون مستقل لكل تركيبة.";return}
-  const body={name,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),options,stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
+  const body={name,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),cost_price:$("#v_cost").value===""?null:Number($("#v_cost").value),options,stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
   try{
     if(editingVariant){await api("/admin/variants/"+editingVariant,"PUT",{...body,active:true});}
     else{await api("/admin/products/"+editing+"/variants","POST",body);}

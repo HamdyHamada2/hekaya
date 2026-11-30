@@ -78,7 +78,7 @@
   const isOn = (href) => (href === "/account" ? path === "/account" || path === "/admin" : href === "/" ? path === "/" || path === "/index.html" : path === href);
   const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="hkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8d49a"/><stop offset="1" stop-color="#9c7d3e"/></linearGradient></defs><path d="M16 28S4 20.5 4 12.2A6.2 6.2 0 0 1 16 9.6a6.2 6.2 0 0 1 12 2.6C28 20.5 16 28 16 28z" fill="url(#hkg)"/><path d="M9.6 11.6c.7-2.1 2.5-3.1 4.3-2.6" stroke="#fff" stroke-opacity=".4" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
-  let top, tabs, foot, admin = false, inited = false;
+  let top, tabs, foot, note, progress, progressFill, topButton, admin = false, inited = false;
 
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
@@ -105,7 +105,15 @@
     tabs.setAttribute("aria-label", "Main");
     const ph = document.getElementById("hdr");
     if (ph) ph.replaceWith(top); else document.body.prepend(top);
-    document.body.append(tabs, foot);
+    note = el("div", "hk-note"); note.setAttribute("aria-live", "polite"); note.setAttribute("aria-atomic", "true");
+    note.innerHTML = '<span></span>';
+    top.after(note);
+    progress = el("div", "hk-progress"); progress.setAttribute("aria-hidden", "true");
+    progressFill = el("i"); progress.appendChild(progressFill);
+    topButton = el("button", "hk-topbtn", "↑"); topButton.type = "button";
+    topButton.setAttribute("aria-label", lang === "ar" ? "العودة إلى أعلى الصفحة" : "Back to top");
+    topButton.addEventListener("click", () => window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
+    document.body.append(progress, tabs, foot, topButton);
   }
 
   function render() {
@@ -125,6 +133,20 @@
       "<div>" + t("foot_priv") + "</div><div class=\"hk-flinks\"><a href=\"/privacy\">" + (lang === "ar" ? "الخصوصية" : "Privacy") + "</a><a href=\"/terms\">" + (lang === "ar" ? "الشروط" : "Terms") + "</a></div><div dir=\"ltr\">© 2026 " + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + " — " + t("foot_rights") + " · Eng: Hamdy Hamada</div></div>";
     const langButton = document.getElementById("hk-lang");
     if (langButton) langButton.onclick = () => HK.setLang(lang === "ar" ? "en" : "ar");
+    if (topButton) topButton.setAttribute("aria-label", lang === "ar" ? "العودة إلى أعلى الصفحة" : "Back to top");
+    rotateNote();
+  }
+
+  const NOTES = {
+    ar: ["كل هدية حكاية… وكل حكاية تستاهل تتعاش. ✨","في تفاصيل صغيرة، بتستخبى أكبر المشاعر. 🤎","مش لازم تقول كتير… المهم توصل بصدق. 💌","خلّي الذكرى تعيش أطول من اللحظة. 🌙","بعض المفاجآت بتفضل في القلب، مش في الصور. 🎁"],
+    en: ["Every gift tells a story worth remembering. ✨","The smallest details often hold the biggest feelings. 🤎","You don't need many words when they come from the heart. 💌","Let the memory outlive the moment. 🌙","Some surprises stay in the heart, not just in photos. 🎁"]
+  };
+  let noteIndex = 0;
+  function rotateNote() {
+    if (!note) return;
+    const span = note.querySelector("span"); if (!span) return;
+    span.textContent = NOTES[lang][noteIndex % NOTES[lang].length];
+    noteIndex++;
   }
 
   function apply() {
@@ -160,6 +182,20 @@
   function init() {
     if (!document.body.hasAttribute("data-i18n-page")) lang = "ar";
     build(); render(); apply(); inited = true; syncUserNav();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) window.setInterval(rotateNote, 6500);
+    const updateScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (progressFill) progressFill.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+      if (topButton) topButton.classList.toggle("visible", window.scrollY > 420);
+    };
+    window.addEventListener("scroll", updateScroll, {passive:true}); window.addEventListener("resize", updateScroll); updateScroll();
+    const reveal = document.querySelectorAll(".card,.sec,.feat,.idea,.step,.offer,.final,.store-tools");
+    if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const io = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add("hk-visible"); io.unobserve(entry.target); }
+      }), {threshold:.08,rootMargin:"0px 0px -28px 0px"});
+      reveal.forEach(node => { node.classList.add("hk-reveal"); io.observe(node); });
+    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

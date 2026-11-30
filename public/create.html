@@ -374,7 +374,14 @@ HK.add({
   $("#back").onclick = function () { read(); show(Math.max(1, st.step - 1)); };
   $("#pvb").onclick = function () { read(); $("#ov").hidden = false; gift($("#ovp"), previewD(), { preview: true }); };
   $("#ovx").onclick = function () { $("#ov").hidden = true; if ($("#ovp")._gxStop) $("#ovp")._gxStop(); $("#ovp").textContent = ""; };
-  $("#sug").onclick = function () { var l = PH[HK.lang][st.o] || PH[HK.lang].other; sc[st.o] = ((sc[st.o] === undefined ? -1 : sc[st.o]) + 1) % l.length; $("#f_msg").value = l[sc[st.o]]; };
+  $("#sug").onclick = function () {
+    var l = PH[HK.lang][st.o] || PH[HK.lang].other;
+    sc[st.o] = ((sc[st.o] === undefined ? -1 : sc[st.o]) + 1) % l.length;
+    var recipient = $("#f_to").value.trim();
+    var phrase = l[sc[st.o]];
+    $("#f_msg").value = recipient ? (HK.lang === "en" ? "To " + recipient + ", " : "إلى " + recipient + "، ") + phrase : phrase;
+    $("#f_msg").focus();
+  };
 
   function compress(f, cb, bad) {
     var fail = typeof bad === "function" ? bad : function () {};

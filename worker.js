@@ -822,6 +822,20 @@ async function route(req, env, ctx) {
     const rows=await env.DB.prepare("SELECT old_status,new_status,note,created_at FROM order_status_history WHERE order_id=? ORDER BY id ASC LIMIT 100").bind(orderId).all();
     return J(rows.results);
   }
+  if (p === "/api/guest/orders/lookup" && m === "POST") {
+    await limit(env, "guest-track:" + ip(req), 10, 3600);
+    const b=await readBody(req);
+    const orderId=Number(b.order_id);
+    const phone=typeof b.phone==="string"?b.phone.replace(/[\\s-]/g,""):"";
+    if(!Number.isSafeInteger(orderId)||orderId<1||!/^\\+?\\d{8,15}$/.test(phone))return E("guest_order_not_found",404);
+    const order=await env.DB.prepare("SELECT id,phone,items,total,status,payment_status,method,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,created_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE id=? AND user_id IS NULL AND phone=?").bind(orderId,phone).first();
+    if(!order)return E("guest_order_not_found",404);
+    let items=[];try{items=JSON.parse(order.items||"[]")}catch{return E("guest_order_not_found",404)}
+    return J({order:{id:order.id,total:order.total,status:order.status,payment_status:order.payment_status,method:order.method,
+      shipping_provider:order.shipping_provider,tracking_number:order.tracking_number,tracking_url:order.tracking_url,
+      shipped_at:order.shipped_at,delivered_at:order.delivered_at,created_at:order.created_at,refunded_total:order.refunded_total,
+      items:items.map(item=>({name:String(item.name||"منتج"),qty:Number(item.qty||0)}))}});
+  }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
     const r = await env.DB.prepare("SELECT id,name,phone,address,items,total,method,status,payment_status,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,coupon,discount,created_at,paid_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();

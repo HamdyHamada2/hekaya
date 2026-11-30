@@ -988,14 +988,15 @@ async function route(req, env, ctx) {
       const b = await readBody(req);
       if (!STATUSES.includes(b.status)) return E("bad_status");
       const orderId = Number(x[1]);
-      const current = await env.DB.prepare("SELECT status,user_id,coupon,payment_status FROM orders WHERE id=?").bind(orderId).first();
+      const current = await env.DB.prepare("SELECT status,user_id,coupon,payment_status,method FROM orders WHERE id=?").bind(orderId).first();
       if (!current) return E("not_found", 404);
       // Allow a repeated status request so a failed referral-reward attempt
       // can be retried, but reject backwards/terminal-state transitions.
       if (b.status !== current.status) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
-        const changed = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?")
-          .bind(b.status, orderId, current.status).run();
+        const nextPaymentStatus=b.status==="cancelled"&&current.method==="online"&&current.payment_status!=="paid"?"failed":current.payment_status;
+        const changed = await env.DB.prepare("UPDATE orders SET status=?,payment_status=? WHERE id=? AND status=?")
+          .bind(b.status,nextPaymentStatus,orderId,current.status).run();
         if (!changed.meta.changes) return E("order_status_conflict", 409);
       }
       if (b.status === "cancelled") {
@@ -1068,7 +1069,7 @@ async function createOrder(req, env, user) {
       .bind(...orderValues).run();
   }
   const id = r.meta.last_row_id;
-  const reservationExpiry = method === "online" ? Date.now() + 30 * 60_000 : null;
+  const reservationExpiry = method === "online" ? Date.now() + 70 * 60_000 : null;
   if (reservationExpiry) await env.DB.prepare("UPDATE orders SET payment_expires_at=? WHERE id=? AND status='new'").bind(reservationExpiry,id).run();
   let inventoryReserved=false;
   try {
@@ -1119,12 +1120,27 @@ async function webhook(req, env, url) {
       Number(obj.integration_id) === Number(env.PAYMOB_INTEGRATION_ID) &&
       Number.isSafeInteger(oid) && oid > 0 && String(oid) === merchantOrderId &&
       /^\d+$/.test(paymentOrderId) && Number.isSafeInteger(Number(obj.amount_cents))) {
-    const o = await env.DB.prepare("SELECT total,status,pay_ref FROM orders WHERE id=?").bind(oid).first();
-    if (o && o.status === "new" && o.pay_ref === paymentOrderId &&
-        Number(obj.amount_cents) === o.total * 100) {
-      // Conditional status update makes duplicate webhook deliveries idempotent.
-      await env.DB.prepare("UPDATE orders SET status='paid',payment_status='paid',paid_at=? WHERE id=? AND status='new' AND pay_ref=?")
-        .bind(Date.now(),oid,paymentOrderId).run();
+    const o = await env.DB.prepare("SELECT total,status,pay_ref,payment_status,items,coupon,method FROM orders WHERE id=?").bind(oid).first();
+    if (o && o.pay_ref === paymentOrderId && Number(obj.amount_cents) === o.total * 100) {
+      const now=Date.now();
+      if(o.status==="new"){
+        // Conditional status update makes duplicate webhook deliveries idempotent.
+        await env.DB.prepare("UPDATE orders SET status='paid',payment_status='paid',paid_at=? WHERE id=? AND status='new' AND pay_ref=?")
+          .bind(now,oid,paymentOrderId).run();
+      } else if(o.status==="cancelled" && o.payment_status==="failed" && o.method==="online"){
+        // A delayed successful webhook can arrive after an expiry/cancel sweep.
+        // Re-reserve stock if still available; otherwise keep the order cancelled
+        // but record the successful charge so the admin can resolve/refund it.
+        let reserved=false;
+        try{
+          const oldItems=JSON.parse(o.items||"[]");
+          const priced=await priceItems(env,oldItems.map(i=>({id:i.id,qty:i.qty,variant_id:i.variant_id})));
+          reserved=await reserveInventory(env,oid,priced.inventoryLines,null);
+        }catch(e){console.error("late payment inventory re-reservation failed",e)}
+        const changed=await env.DB.prepare("UPDATE orders SET status=?,payment_status='paid',paid_at=? WHERE id=? AND status='cancelled' AND payment_status='failed' AND pay_ref=?")
+          .bind(reserved?"paid":"cancelled",now,oid,paymentOrderId).run();
+        if(changed.meta.changes && o.coupon) await env.DB.prepare("UPDATE coupons SET used=used+1 WHERE code=?").bind(o.coupon).run();
+      }
     }
   }
   return J({ ok: true });

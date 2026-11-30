@@ -803,7 +803,7 @@ async function route(req, env, ctx) {
       const type=url.searchParams.get("type")||"";
       const q=(url.searchParams.get("q")||"").trim().slice(0,100);
       const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"";
-      const validDate=s=>!s||/^\\d{4}-\\d{2}-\\d{2}$/.test(s);
+      const validDate=s=>!s||/^\d{4}-\d{2}-\d{2}$/.test(s);
       if(type&&!["opening","purchase","sale","return","adjustment","reservation","release","writeoff"].includes(type))return E("bad_input");
       if(!validDate(from)||!validDate(to))return E("bad_input");
       if(from){const t=Date.parse(from+"T00:00:00.000Z");if(!Number.isFinite(t))return E("bad_input");where.push("m.created_at>=?");values.push(t);}

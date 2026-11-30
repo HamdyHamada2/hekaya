@@ -107,6 +107,16 @@ async function loadOrders(){
     r.orders.forEach(o=>{
       const paymentLabel=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
       const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)),h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")));
+      if(o.status==="new"&&o.payment_status!=="paid"){
+        const cancelStatus=h("div",{class:"mu",role:"status"});
+        const cancel=h("button",{class:"btn o",type:"button",onclick:async()=>{
+          if(!confirm("متأكد إنك عايز تلغي الطلب رقم #"+o.id+"؟"))return;
+          cancel.disabled=true;cancelStatus.textContent="جاري إلغاء الطلب…";
+          try{await api("/my/orders/"+o.id+"/cancel","POST",{});cancelStatus.className="ok";cancelStatus.textContent="تم إلغاء الطلب وإرجاع الكمية المحجوزة للمخزون.";await loadOrders()}
+          catch(e){cancel.disabled=false;cancelStatus.className="err";cancelStatus.textContent=msg(e.message)}
+        }},"إلغاء الطلب");
+        card.append(cancel,cancelStatus);
+      }
       if(o.method==="wallet"&&o.status==="new"){
         const w=h("select",{},[["vodafone","فودافون كاش"],["orange","أورانج كاش"],["etisalat","اتصالات كاش"],["we","WE Pay"],["instapay","انستاباي"],["other","محفظة أخرى"]].map(([v,t])=>h("option",{value:v},t)));
         const f=h("input",{type:"file",accept:"image/*"}),st=h("div",{class:"err",role:"status"});

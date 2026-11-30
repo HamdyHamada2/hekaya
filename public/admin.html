@@ -391,6 +391,7 @@ $("#v_submit").onclick=async()=>{
   if(!editing){$("#v_error").textContent="احفظ المنتج أولًا.";return}
   const group=$("#v_size_group").value;
   if(!selectedColor&&!selectedSize){$("#v_error").textContent="اختار لون أو مقاس واحد على الأقل.";return}
+  if(group!=="none"&&!selectedSize){$("#v_error").textContent="اختار المقاس من القائمة.";return}
   const options={size_group:group,color:selectedColor?{id:selectedColor.id,name:selectedColor.name,hex:selectedColor.hex}:null,size:selectedSize?{id:selectedSize.id,name:selectedSize.name}:null};
   const name=[selectedColor?.name,selectedSize?.name].filter(Boolean).join(" · ");
   const duplicate=variantRows.some(v=>{

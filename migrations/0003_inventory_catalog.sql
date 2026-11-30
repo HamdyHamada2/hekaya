@@ -29,7 +29,6 @@ ALTER TABLE products ADD COLUMN compare_at_price INTEGER;
 ALTER TABLE products ADD COLUMN stock_tracked INTEGER NOT NULL DEFAULT 0 CHECK (stock_tracked IN (0,1));
 ALTER TABLE products ADD COLUMN stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0);
 ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 5 CHECK (low_stock_threshold >= 0);
-ALTER TABLE products ADD COLUMN allow_backorder INTEGER NOT NULL DEFAULT 0 CHECK (allow_backorder IN (0,1));
 ALTER TABLE products ADD COLUMN featured INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0,1));
 ALTER TABLE products ADD COLUMN seo_title TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN seo_description TEXT NOT NULL DEFAULT '';

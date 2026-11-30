@@ -1181,7 +1181,7 @@ async function route(req, env, ctx) {
     if (p === "/api/admin/inventory/reports" && m === "GET") {
       const valuation=await env.DB.prepare("SELECT COALESCE(SUM(stock_quantity*COALESCE(cost_price,0)),0) AS cost_value,COALESCE(SUM(stock_quantity*price),0) AS retail_value,COALESCE(SUM(CASE WHEN stock_quantity>0 AND stock_quantity<=low_stock_threshold THEN 1 ELSE 0 END),0) AS low_count,COALESCE(SUM(CASE WHEN stock_quantity=0 THEN 1 ELSE 0 END),0) AS out_count,COALESCE(SUM(stock_quantity),0) AS units FROM products WHERE active=1 AND stock_tracked=1").first();
       const variantValue=await env.DB.prepare("SELECT COALESCE(SUM(v.stock_quantity*COALESCE(v.cost_price,p.cost_price,0)),0) AS cost_value,COALESCE(SUM(v.stock_quantity*COALESCE(v.price,p.price)),0) AS retail_value,COALESCE(SUM(CASE WHEN v.stock_quantity>0 AND v.stock_quantity<=v.low_stock_threshold THEN 1 ELSE 0 END),0) AS low_count,COALESCE(SUM(CASE WHEN v.stock_quantity=0 THEN 1 ELSE 0 END),0) AS out_count,COALESCE(SUM(v.stock_quantity),0) AS units FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1").first();
-      const best=await env.DB.prepare("SELECT m.product_id,m.variant_id,p.name AS product_name,v.name AS variant_name,(SUM(-m.quantity)-COALESCE((SELECT SUM(r.quantity) FROM order_returns r WHERE r.product_id=m.product_id AND COALESCE(r.variant_id,0)=COALESCE(m.variant_id,0)),0)) AS sold FROM inventory_movements m JOIN products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id WHERE m.movement_type='sale' GROUP BY m.product_id,m.variant_id,p.name,v.name HAVING sold>0 ORDER BY sold DESC LIMIT 10").all();
+      const best=await env.DB.prepare("SELECT m.product_id,m.variant_id,p.name AS product_name,v.name AS variant_name,(SUM(-m.quantity)-COALESCE((SELECT SUM(r.quantity) FROM order_returns r WHERE r.product_id=m.product_id AND (m.variant_id IS NULL OR COALESCE(r.variant_id,0)=COALESCE(m.variant_id,0))),0)) AS sold FROM inventory_movements m JOIN products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id WHERE m.movement_type='sale' GROUP BY m.product_id,m.variant_id,p.name,v.name HAVING sold>0 ORDER BY sold DESC LIMIT 10").all();
       const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=orders.id)),0) AS paid_revenue,COUNT(*) AS paid_orders FROM orders WHERE payment_status='paid' AND status!='cancelled'").first();
       const expenses=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total,count(*) AS count FROM expenses").first();
       const cogs=await env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN m.movement_type IN ('sale','return') THEN (-m.quantity)*m.unit_cost ELSE 0 END),0) AS amount,COALESCE(SUM(CASE WHEN m.movement_type='sale' AND m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE m.movement_type IN ('sale','return') AND o.payment_status IN ('paid','refunded') AND o.status!='cancelled'").first();
@@ -1471,18 +1471,21 @@ async function route(req, env, ctx) {
         if(!line)return E("return_item_not_in_order",400);
         const product=await env.DB.prepare("SELECT id,stock_tracked,stock_quantity,cost_price FROM products WHERE id=?").bind(productId).first();
         if(!product)return E("return_product_missing",409);
-        let tracked=!!product.stock_tracked,stockId=productId,stockTable="products",unitCost=null;
+        let tracked=!!product.stock_tracked,stockId=productId,stockTable="products",stockMovementVariantId=null,unitCost=null;
         if(variantId!==null){
           const variant=await env.DB.prepare("SELECT id,product_id,stock_tracked,stock_quantity FROM product_variants WHERE id=? AND product_id=?").bind(variantId,productId).first();
           if(!variant)return E("return_variant_missing",409);
-          tracked=!!variant.stock_tracked;stockId=variant.id;stockTable="product_variants";
+          // If the variant has its own stock, use it; otherwise inherit product-level tracking.
+          if(variant.stock_tracked){tracked=true;stockId=variant.id;stockTable="product_variants";stockMovementVariantId=variantId;}
         }
         let soldQty=line.qty;
         if(tracked){
-          const fulfilled=await env.DB.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM inventory_reservations WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND status='fulfilled'").bind(orderId,productId,variantId).first();
-          soldQty=fulfilled.quantity;
-          if(soldQty<1)return E("return_sale_not_fulfilled",409);
-          const sale=await env.DB.prepare("SELECT unit_cost FROM inventory_movements WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND movement_type='sale' ORDER BY id DESC LIMIT 1").bind(orderId,productId,variantId).first();
+          const expectedReservationQty=stockMovementVariantId===null
+            ? items.filter(item=>Number(item.id)===productId).reduce((sum,item)=>sum+Number(item.qty||0),0)
+            : line.qty;
+          const fulfilled=await env.DB.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM inventory_reservations WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND status='fulfilled'").bind(orderId,productId,stockMovementVariantId).first();
+          if(fulfilled.quantity<expectedReservationQty)return E("return_sale_not_fulfilled",409);
+          const sale=await env.DB.prepare("SELECT unit_cost FROM inventory_movements WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND movement_type='sale' ORDER BY id DESC LIMIT 1").bind(orderId,productId,stockMovementVariantId).first();
           // A return reverses the exact recorded sale cost; never substitute today's product cost.
           if(sale)unitCost=sale.unit_cost;
         }
@@ -1501,7 +1504,7 @@ async function route(req, env, ctx) {
             env.DB.prepare("INSERT INTO order_returns(order_id,product_id,variant_id,quantity,reason,stock_restored,employee_id,created_at) SELECT ?,?,?,?,?,1,?,? WHERE changes()=1")
               .bind(orderId,productId,variantId,qty,reason,user.id,now),
             env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,employee_id,movement_type,quantity,unit_cost,before_quantity,after_quantity,note,created_at) SELECT ?,?,?,?,'return',?,?,?,?,?,? WHERE changes()=1")
-              .bind(productId,variantId,orderId,user.id,qty,unitCost,before,before+qty,reason||"مرتجع طلب #"+orderId,now)
+              .bind(productId,stockMovementVariantId,orderId,user.id,qty,unitCost,before,before+qty,reason||"مرتجع طلب #"+orderId,now)
           ];
           const result=await env.DB.batch(statements);
           if(!result[0]?.meta?.changes)return E("return_conflict_or_quantity_exceeded",409);

@@ -15,7 +15,11 @@ CREATE TABLE IF NOT EXISTS product_categories (
 -- Additive migration: preserves all existing products, orders, and order snapshots.
 
 ALTER TABLE orders ADD COLUMN payment_expires_at INTEGER;
+ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'pending';
+ALTER TABLE orders ADD COLUMN paid_at INTEGER;
+UPDATE orders SET payment_status='paid' WHERE method='online' AND status IN ('paid','preparing','shipped','done');
 CREATE INDEX IF NOT EXISTS idx_orders_payment_expiry ON orders(status,method,payment_expires_at);
+CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON orders(payment_status,created_at);
 
 ALTER TABLE products ADD COLUMN sku TEXT;
 ALTER TABLE products ADD COLUMN slug TEXT;

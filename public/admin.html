@@ -140,16 +140,32 @@ async function loadEmployees(){
       const card=h("div",{class:"card"});
       card.append(h("b",{},emp.name+" — "+emp.email),h("div",{class:"mu"},emp.active?"نشط":"موقوف"));
       const checks=h("div",{});
-      EMP_PERMS.forEach(([key,label])=>{const input=h("input",{type:"checkbox"});input.checked=emp.permissions?.[key]===true;checks.append(h("label",{class:"row"},input,label));});
-      checks.querySelectorAll("input").forEach((c,i)=>c.dataset.permission=EMP_PERMS[i][0]);
-      const save=h("button",{class:"btn o",type:"button",onclick:async()=>{
-        const permissions={};checks.querySelectorAll("input").forEach(c=>permissions[c.dataset.permission]=c.checked);
-        try{await api("/admin/employees/"+emp.id,"PUT",{permissions});alert("تم حفظ الصلاحيات");}catch(e){alert(msg(e.message))}
-      }},"حفظ الصلاحيات");
+      const saveStatus=h("div",{class:"mu",role:"status"},"تُحفظ الصلاحيات تلقائيًا عند تغييرها.");
+      EMP_PERMS.forEach(([key,label])=>{
+        const input=h("input",{type:"checkbox"});
+        input.checked=emp.permissions?.[key]===true;
+        input.dataset.permission=key;
+        input.addEventListener("change",async()=>{
+          const inputs=[...checks.querySelectorAll("input")];
+          const previous=input.checked;
+          inputs.forEach(c=>c.disabled=true);
+          saveStatus.textContent="جارٍ حفظ الصلاحيات…";
+          const permissions={};
+          inputs.forEach(c=>permissions[c.dataset.permission]=c.checked);
+          try{
+            await api("/admin/employees/"+emp.id,"PUT",{permissions});
+            saveStatus.textContent="تم حفظ الصلاحيات بنجاح."; 
+          }catch(e){
+            input.checked=!previous;
+            saveStatus.textContent="تعذر الحفظ: "+msg(e.message);
+          }finally{inputs.forEach(c=>c.disabled=false)}
+        });
+        checks.append(h("label",{class:"row"},input,label));
+      });
       const toggle=h("button",{class:"btn o",type:"button",onclick:async()=>{
         try{await api("/admin/employees/"+emp.id,"PUT",{active:!emp.active});loadEmployees()}catch(e){alert(msg(e.message))}
       }},emp.active?"إيقاف الحساب":"تفعيل الحساب");
-      card.append(checks,h("div",{class:"row"},save,toggle));box.append(card);
+      card.append(checks,saveStatus,h("div",{class:"row"},toggle));box.append(card);
     });
   }catch(e){box.textContent=msg(e.message)}
 }

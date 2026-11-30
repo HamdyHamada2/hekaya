@@ -927,6 +927,7 @@ async function route(req, env, ctx) {
           if (!current) return E("not_found",404);
           if (current.stock_tracked && !v.stock_tracked) return E("stock_tracking_locked",409);
           if (current.stock_tracked && v.stock_quantity!==current.stock_quantity) return E("stock_movement_required",409);
+          if (v.stock_tracked && (await env.DB.prepare("SELECT COUNT(*) n FROM product_variants WHERE product_id=? AND active=1 AND stock_tracked=1").bind(id).first()).n>0) return E("variant_stock_enabled",409);
           if (v.category_id && !(await env.DB.prepare("SELECT 1 FROM product_categories WHERE id=? AND active=1").bind(v.category_id).first())) return E("bad_input");
           const stockQuantity=current.stock_tracked?v.stock_quantity:v.stock_quantity;
           const now=Date.now();

@@ -26,14 +26,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out test branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Deploy only the Hekaya test Worker
+      - name: Check deployment credentials
+        shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -46,4 +42,10 @@ jobs:
             echo "::error::Add the CLOUDFLARE_ACCOUNT_ID repository secret before deploying."
             exit 1
           fi
-          npx --yes wrangler@4.45.0 deploy --config wrangler.toml
+
+      - name: Deploy only the Hekaya test Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.45.0"

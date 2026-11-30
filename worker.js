@@ -408,7 +408,7 @@ async function route(req, env, ctx) {
     if(p==="/sitemap.xml"&&m==="GET"){
       if(!env.DB)return new Response("Database unavailable",{status:503});
       const products=await env.DB.prepare("SELECT id,slug,COALESCE(updated_at,created_at) AS modified_at FROM products WHERE active=1 ORDER BY id DESC LIMIT 5000").all();
-      const staticPaths=["/","/store","/wheel","/create"];
+      const staticPaths=["/","/store","/wheel","/create","/stories"];
       const staticUrls=staticPaths.map(path=>'<url><loc>'+url.origin+path+'</loc></url>');
       const productUrls=products.results.map(product=>{
         const loc=url.origin+"/product/"+(product.slug||product.id);

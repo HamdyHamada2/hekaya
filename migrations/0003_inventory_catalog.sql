@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS inventory_reservations (
   variant_id INTEGER REFERENCES product_variants(id) ON DELETE RESTRICT,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   status TEXT NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved','released','fulfilled')),
+  expires_at INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   UNIQUE(order_id, product_id, variant_id)

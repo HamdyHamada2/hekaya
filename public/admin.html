@@ -24,6 +24,10 @@
     <div id="employees" class="mu">جاري تحميل الموظفين…</div>
   </section>
 
+  <h2 style="margin-top:24px" data-permission="customers">العملاء</h2>
+  <div id="customers" data-permission="customers" class="mu">جاري التحميل…</div>
+  <h2 style="margin-top:24px" data-permission="gifts">الهدايا</h2>
+  <div id="gifts" data-permission="gifts" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px" data-permission="orders">الطلبات</h2>
   <div class="row order-filters" data-permission="orders">
     <input id="orderSearch" type="search" placeholder="بحث برقم الطلب أو الاسم أو الهاتف" aria-label="بحث في الطلبات" style="flex:1;min-width:180px">
@@ -157,6 +161,8 @@ $("#employeeForm").onsubmit=async e=>{
     $("#employeeForm").reset();$("#e_error").textContent="تم إنشاء حساب الموظف بنجاح.";loadEmployees();
   }catch(er){$("#e_error").textContent=er.message==="bad_input"?"راجع البيانات، وكلمة المرور يجب ألا تقل عن 10 أحرف.":msg(er.message)}
 };
+async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
+async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadProds(){
   const box=$("#prods");
   try{const ps=await api("/admin/products");box.textContent="";
@@ -174,6 +180,8 @@ async function loadProds(){
   else document.querySelectorAll("[data-permission]").forEach(el=>{if(u.permissions?.[el.dataset.permission]!==true)el.hidden=true});
   if(u.role==="admin"||u.permissions?.analytics)loadStats();
   if(u.role==="admin"||u.permissions?.orders)loadOrders();
+  if(u.role==="admin"||u.permissions?.customers)loadCustomers();
+  if(u.role==="admin"||u.permissions?.gifts)loadGifts();
   if(u.role==="admin"||u.permissions?.coupons)loadCoupons();
   if(u.role==="admin"||u.permissions?.products)loadProds();
 })();

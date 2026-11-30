@@ -176,11 +176,11 @@ function productInput(b) {
   const cost_price = b.cost_price == null || b.cost_price === "" ? null : (Number.isInteger(b.cost_price) && b.cost_price >= 0 && b.cost_price <= 1_000_000 ? b.cost_price : false);
   const compare_at_price = b.compare_at_price == null || b.compare_at_price === "" ? null : (Number.isInteger(b.compare_at_price) && b.compare_at_price >= price && b.compare_at_price <= 2_000_000 ? b.compare_at_price : false);
   const stock_tracked = b.stock_tracked === true || b.stock_tracked === 1 ? 1 : 0;
-  const stock_quantity = Number.isInteger(b.stock_quantity) && b.stock_quantity >= 0 && b.stock_quantity <= 1_000_000 ? b.stock_quantity : 0;
-  const low_stock_threshold = Number.isInteger(b.low_stock_threshold) && b.low_stock_threshold >= 0 && b.low_stock_threshold <= 100_000 ? b.low_stock_threshold : 5;
+  const stock_quantity = b.stock_quantity === undefined ? 0 : (Number.isInteger(b.stock_quantity) && b.stock_quantity >= 0 && b.stock_quantity <= 1_000_000 ? b.stock_quantity : false);
+  const low_stock_threshold = b.low_stock_threshold === undefined ? 5 : (Number.isInteger(b.low_stock_threshold) && b.low_stock_threshold >= 0 && b.low_stock_threshold <= 100_000 ? b.low_stock_threshold : false);
   const featured = b.featured === true || b.featured === 1 ? 1 : 0;
   const active = b.active === 0 || b.active === false ? 0 : 1;
-  if (!name || description === null || price === null || image === null || sku === false || category_id === false || cost_price === false || compare_at_price === false) return null;
+  if (!name || description === null || price === null || image === null || sku === false || category_id === false || cost_price === false || compare_at_price === false || stock_quantity === false || low_stock_threshold === false) return null;
   return { name, description, price, image, active, sku, category_id, cost_price, compare_at_price, stock_tracked, stock_quantity, low_stock_threshold, featured };
 }
 

@@ -123,6 +123,32 @@
   <div id="categories" data-permission="products"></div>
   <h2 style="margin-top:24px" data-permission="products">المخزون والتنبيهات</h2>
   <div id="inventory" data-permission="products" class="mu">جاري تحميل المخزون…</div>
+  <h2 style="margin-top:24px" data-permission="products">سجل حركات المخزون</h2>
+  <div class="card" data-permission="products">
+    <div class="row" style="flex-wrap:wrap">
+      <input id="movementSearch" placeholder="ابحث باسم المنتج أو SKU أو الموظف أو رقم الطلب" style="flex:1;min-width:190px">
+      <select id="movementType">
+        <option value="">كل أنواع الحركات</option>
+        <option value="opening">رصيد افتتاحي</option>
+        <option value="purchase">إضافة مخزون</option>
+        <option value="return">مرتجع</option>
+        <option value="adjustment">تسوية</option>
+        <option value="writeoff">سحب / هالك</option>
+        <option value="reservation">حجز طلب</option>
+        <option value="release">تحرير حجز</option>
+        <option value="sale">بيع مؤكد</option>
+      </select>
+    </div>
+    <div class="row" style="flex-wrap:wrap">
+      <label>من تاريخ<input id="movementFrom" type="date"></label>
+      <label>إلى تاريخ<input id="movementTo" type="date"></label>
+      <button class="btn" id="movementApply" type="button">تطبيق الفلاتر</button>
+      <button class="btn o" id="movementExport" type="button">تصدير CSV</button>
+    </div>
+    <div id="movementCount" class="mu">آخر 500 حركة كحد أقصى</div>
+    <div id="movementRows" aria-live="polite" class="mu">اضغط تطبيق الفلاتر لعرض السجل.</div>
+  </div>
+
 </div>
 </main>
 <script src="/shell.js"></script>
@@ -317,6 +343,43 @@ async function loadInventory(){
     });
   }catch(e){box.textContent=msg(e.message)}
 }
+const MOVEMENT_LABELS={opening:"رصيد افتتاحي",purchase:"إضافة مخزون",sale:"بيع مؤكد",return:"مرتجع",adjustment:"تسوية",reservation:"حجز طلب",release:"تحرير حجز",writeoff:"سحب / هالك"};
+let movementRowsCache=[];
+async function loadMovementLedger(){
+  const box=$("#movementRows"),count=$("#movementCount");
+  box.textContent="جاري تحميل سجل الحركات…";
+  const params=new URLSearchParams();
+  const q=$("#movementSearch").value.trim(),type=$("#movementType").value,from=$("#movementFrom").value,to=$("#movementTo").value;
+  if(q)params.set("q",q);if(type)params.set("type",type);if(from)params.set("from",from);if(to)params.set("to",to);
+  try{
+    const rows=await api("/admin/movements?"+params.toString());movementRowsCache=rows;box.textContent="";
+    count.textContent="عدد الحركات المعروضة: "+rows.length+" · الحد الأقصى 500 حركة";
+    if(!rows.length){box.textContent="لا توجد حركات مطابقة للفلاتر.";return}
+    rows.forEach(m=>{
+      const label=MOVEMENT_LABELS[m.movement_type]||m.movement_type;
+      const product=(m.product_name||"منتج محذوف")+(m.variant_name?" · "+m.variant_name:"");
+      const qty=(m.quantity>0?"+":"")+m.quantity;
+      const balance=m.before_quantity==null?"—":m.before_quantity+" ← "+m.after_quantity;
+      box.append(h("div",{class:"card"},
+        h("div",{class:"row"},h("b",{},product),h("span",{class:m.quantity<0?"warn":"ok"},label+" · "+qty+" قطعة")),
+        h("div",{class:"mu"},"التاريخ: "+date(m.created_at)+" · الرصيد: "+balance),
+        h("div",{class:"mu"},"SKU: "+(m.variant_sku||m.product_sku||"—")+" · الموظف: "+(m.employee_name||"النظام")+(m.order_id?" · الطلب #"+m.order_id:"")),
+        m.note?h("div",{class:"mu"},"ملاحظة: "+m.note):null
+      ));
+    });
+  }catch(e){box.textContent=msg(e.message);count.textContent="تعذر تحميل السجل"}
+}
+$("#movementApply").onclick=loadMovementLedger;
+$("#movementSearch").onkeydown=e=>{if(e.key==="Enter")loadMovementLedger()};
+$("#movementType").onchange=loadMovementLedger;
+$("#movementExport").onclick=()=>{
+  if(!movementRowsCache.length){alert("حمّل الحركات أولًا قبل التصدير.");return}
+  const cols=["id","created_at","movement_type","product_name","variant_name","product_sku","variant_sku","quantity","before_quantity","after_quantity","employee_name","order_id","note"];
+  const csv=[cols.join(","),...movementRowsCache.map(row=>cols.map(key=>{const value=row[key]??"";return '"'+String(value).replace(/"/g,'""')+'"'}).join(","))].join("\r\n");
+  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="hekaya-inventory-movements.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
 async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 function getVariantOptions(v){

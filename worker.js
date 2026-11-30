@@ -201,43 +201,50 @@ const randInt = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 
 async function priceItems(env, items) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) throw E("bad_items");
-  const lines = [], inventoryLines = []; let total = 0;
-  for (const it of items) {
-    const id = it && it.id, qty = it && it.qty;
-    if (!Number.isInteger(id) || !Number.isInteger(qty) || qty < 1 || qty > 20) throw E("bad_items");
-    const pr = await env.DB.prepare("SELECT id,name,price,sku,stock_tracked FROM products WHERE id=? AND active=1").bind(id).first();
-    if (!pr) throw E("bad_items");
-    lines.push({ id: pr.id, name: pr.name, price: pr.price, qty, ...(pr.sku ? { sku: pr.sku } : {}) });
-    if (pr.stock_tracked) inventoryLines.push({ id: pr.id, qty });
-    total += pr.price * qty;
+  const lines=[],inventoryLines=[];let total=0;
+  for(const it of items){
+    const id=it&&it.id,qty=it&&it.qty,variantId=it&&it.variant_id;
+    if(!Number.isInteger(id)||!Number.isInteger(qty)||qty<1||qty>20||(variantId!=null&&(!Number.isInteger(variantId)||variantId<1))) throw E("bad_items");
+    const pr=await env.DB.prepare("SELECT id,name,price,sku,stock_tracked FROM products WHERE id=? AND active=1").bind(id).first();
+    if(!pr) throw E("bad_items");
+    const variantCount=await env.DB.prepare("SELECT COUNT(*) n FROM product_variants WHERE product_id=? AND active=1").bind(id).first();
+    let variant=null;
+    if(variantId!=null){
+      variant=await env.DB.prepare("SELECT id,name,sku,price,stock_tracked FROM product_variants WHERE id=? AND product_id=? AND active=1").bind(variantId,id).first();
+      if(!variant) throw E("bad_items");
+    }else if(variantCount.n>0) throw E("bad_items");
+    const price=variant&&variant.price!=null?variant.price:pr.price;
+    const name=variant?pr.name+" - "+variant.name:pr.name;
+    lines.push({id:pr.id,name,price,qty,...(pr.sku?{sku:pr.sku}:{}),...(variant?{variant_id:variant.id,variant_name:variant.name,...(variant.sku?{variant_sku:variant.sku}:{})}:{})});
+    if(variant&&variant.stock_tracked) inventoryLines.push({id:pr.id,variant_id:variant.id,qty});
+    else if(pr.stock_tracked) inventoryLines.push({id:pr.id,qty});
+    total+=price*qty;
   }
-  return { lines, inventoryLines, total };
+  return {lines,inventoryLines,total};
 }
 
 async function reserveInventory(env, orderId, lines, expiresAt = null) {
   for (const line of lines) {
-    const current = await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=? AND active=1 AND stock_tracked=1").bind(line.id).first();
-    if (!current || current.stock_quantity < line.qty) {
-      await releaseInventory(env, orderId);
-      return false;
-    }
-    const now = Date.now(), after = current.stock_quantity - line.qty;
-    const updated = await env.DB.prepare(
-      "UPDATE products SET stock_quantity=?,updated_at=? WHERE id=? AND active=1 AND stock_tracked=1 AND stock_quantity=?"
-    ).bind(after, now, line.id, current.stock_quantity).run();
+    const table=line.variant_id?"product_variants":"products";
+    const stockId=line.variant_id||line.id;
+    const current=await env.DB.prepare("SELECT stock_quantity FROM "+table+" WHERE id=? AND active=1 AND stock_tracked=1").bind(stockId).first();
+    if(!current||current.stock_quantity<line.qty){await releaseInventory(env,orderId);return false;}
+    const now=Date.now(),after=current.stock_quantity-line.qty;
+    const updated=await env.DB.prepare("UPDATE "+table+" SET stock_quantity=?,updated_at=? WHERE id=? AND active=1 AND stock_tracked=1 AND stock_quantity=?")
+      .bind(after,now,stockId,current.stock_quantity).run();
     if (!updated.meta.changes) {
       await releaseInventory(env, orderId);
       return false;
     }
     try {
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,expires_at,created_at,updated_at) VALUES(?,?,?,'reserved',?,?,?)")
-          .bind(orderId, line.id, line.qty, expiresAt, now, now),
-        env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,'reservation',?,?,?,'حجز مخزون لطلب',?)")
-          .bind(line.id, orderId, -line.qty, current.stock_quantity, after, now)
+        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,variant_id,quantity,status,expires_at,created_at,updated_at) VALUES(?,?,?,?,'reserved',?,?,?)")
+          .bind(orderId,line.id,line.variant_id||null,line.qty,expiresAt,now,now),
+        env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?, 'reservation',?,?,?,'حجز مخزون لطلب',?)")
+          .bind(line.id,line.variant_id||null,orderId,-line.qty,current.stock_quantity,after,now)
       ]);
     } catch(e) {
-      await env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=?").bind(line.qty,Date.now(),line.id).run();
+      await env.DB.prepare("UPDATE "+(line.variant_id?"product_variants":"products")+" SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=?").bind(line.qty,Date.now(),line.variant_id||line.id).run();
       throw e;
     }
   }
@@ -245,16 +252,17 @@ async function reserveInventory(env, orderId, lines, expiresAt = null) {
 }
 
 async function releaseInventory(env, orderId) {
-  const rows = await env.DB.prepare("SELECT id,product_id,quantity FROM inventory_reservations WHERE order_id=? AND status='reserved'").bind(orderId).all();
+  const rows = await env.DB.prepare("SELECT id,product_id,variant_id,quantity FROM inventory_reservations WHERE order_id=? AND status='reserved'").bind(orderId).all();
   for (const row of rows.results) {
     const now = Date.now();
-    const p = await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=?").bind(row.product_id).first();
-    const before = p ? p.stock_quantity : null, after = p ? p.stock_quantity + row.quantity : null;
+    const table=row.variant_id?"product_variants":"products",stockId=row.variant_id||row.product_id;
+    const p=await env.DB.prepare("SELECT stock_quantity FROM "+table+" WHERE id=?").bind(stockId).first();
+    const before=p?p.stock_quantity:null,after=p?p.stock_quantity+row.quantity:null;
     await env.DB.batch([
       env.DB.prepare("UPDATE inventory_reservations SET status='released',updated_at=? WHERE id=? AND status='reserved'").bind(now, row.id),
-      env.DB.prepare("UPDATE products SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=? AND changes()=1").bind(row.quantity, now, row.product_id),
-      env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,'release',?,?,?,'إرجاع مخزون بعد إلغاء الطلب',? WHERE changes()=1")
-        .bind(row.product_id, orderId, row.quantity, before, after, now)
+      env.DB.prepare("UPDATE "+table+" SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=? AND changes()=1").bind(row.quantity,now,stockId),
+      env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,?, 'release',?,?,?,'إرجاع مخزون بعد إلغاء الطلب',? WHERE changes()=1")
+        .bind(row.product_id,row.variant_id||null,orderId,row.quantity,before,after,now)
     ]);
   }
 }
@@ -277,8 +285,8 @@ async function fulfillInventory(env, orderId) {
     const now = Date.now();
     await env.DB.batch([
       env.DB.prepare("UPDATE inventory_reservations SET status='fulfilled',updated_at=? WHERE id=? AND status='reserved'").bind(now, row.id),
-      env.DB.prepare("INSERT INTO inventory_movements(product_id,order_id,movement_type,quantity,note,created_at) SELECT ?,?,'sale',?,'تأكيد البيع بعد التسليم',? WHERE changes()=1")
-        .bind(row.product_id, orderId, -row.quantity, now)
+      env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,note,created_at) SELECT ?,?,?, 'sale',?,'تأكيد البيع بعد التسليم',? WHERE changes()=1")
+        .bind(row.product_id,row.variant_id||null,orderId,-row.quantity,now)
     ]);
   }
 }

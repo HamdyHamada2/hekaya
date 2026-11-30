@@ -1074,7 +1074,7 @@ async function createOrder(req, env, user) {
   const reservationExpiry = method === "online" ? Date.now() + 30 * 60_000 : null;
   if (reservationExpiry) await env.DB.prepare("UPDATE orders SET payment_expires_at=? WHERE id=? AND status='new'").bind(reservationExpiry,id).run();
   if (!(await reserveInventory(env, id, inventoryLines, reservationExpiry))) {
-    await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=? AND status='new'").bind(id).run();
+    await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
     if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();
     return E("out_of_stock", 409);
   }

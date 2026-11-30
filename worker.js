@@ -710,6 +710,14 @@ async function route(req, env, ctx) {
     await auditActivity(env,user,"product.review_submitted","product",productId,{rating,review_length:review.length});
     return J({ok:true,status:"pending",id:result.meta.last_row_id||null},201);
   }
+  if ((x=p.match(/^\/api\/my\/orders\/(\d+)\/history$/)) && m === "GET") {
+    needUser(user);
+    const orderId=Number(x[1]);
+    const order=await env.DB.prepare("SELECT id FROM orders WHERE id=? AND user_id=?").bind(orderId,user.id).first();
+    if(!order)return E("not_found",404);
+    const rows=await env.DB.prepare("SELECT old_status,new_status,note,created_at FROM order_status_history WHERE order_id=? ORDER BY id ASC LIMIT 100").bind(orderId).all();
+    return J(rows.results);
+  }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
     const r = await env.DB.prepare("SELECT id,name,items,total,method,status,payment_status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();

@@ -771,7 +771,7 @@ async function route(req, env, ctx) {
       const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
       return J(r.results);
     }
-    if ((x=p.match(/^\\/api\\/admin\\/customers\\/(\\d+)$/)) && m === "GET") {
+    if ((x=p.match(/^\/api\/admin\/customers\/(\d+)$/)) && m === "GET") {
       const customerId=Number(x[1]);
       const customer=await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE id=? AND role='user'").bind(customerId).first();
       if(!customer)return E("not_found",404);

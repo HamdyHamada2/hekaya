@@ -826,8 +826,8 @@ async function route(req, env, ctx) {
     await limit(env, "guest-track:" + ip(req), 10, 3600);
     const b=await readBody(req);
     const orderId=Number(b.order_id);
-    const phone=typeof b.phone==="string"?b.phone.replace(/[\\s-]/g,""):"";
-    if(!Number.isSafeInteger(orderId)||orderId<1||!/^\\+?\\d{8,15}$/.test(phone))return E("guest_order_not_found",404);
+    const phone=typeof b.phone==="string"?b.phone.replace(/[\s-]/g,""):"";
+    if(!Number.isSafeInteger(orderId)||orderId<1||!/^\+?\d{8,15}$/.test(phone))return E("guest_order_not_found",404);
     const order=await env.DB.prepare("SELECT id,phone,items,total,status,payment_status,method,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,created_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE id=? AND user_id IS NULL AND phone=?").bind(orderId,phone).first();
     if(!order)return E("guest_order_not_found",404);
     let items=[];try{items=JSON.parse(order.items||"[]")}catch{return E("guest_order_not_found",404)}

@@ -252,7 +252,12 @@ async function route(req, env, ctx) {
 
   if (!env.DB || !env.GIFTS) return E("not_configured", 500);
   if (p === "/api/pay/webhook" && m === "POST") return webhook(req, env, url);
-  if (m !== "GET" && m !== "HEAD" && !(req.headers.get("Content-Type") || "").includes("application/json")) return E("bad_content_type", 415);
+  // Reject cross-origin browser mutations. SameSite=Lax cookies remain a second layer.
+  if (m !== "GET" && m !== "HEAD") {
+    const origin = req.headers.get("Origin");
+    if (origin && origin !== url.origin) return E("bad_origin", 403);
+    if (!(req.headers.get("Content-Type") || "").includes("application/json")) return E("bad_content_type", 415);
+  }
 
   const user = await currentUser(req, env);
   let x;
@@ -381,12 +386,20 @@ async function route(req, env, ctx) {
     if (typeof b.token !== "string" || !/^[A-Za-z0-9_-]{20,80}$/.test(b.token)) return E("bad_token");
     if (pw.length < 8 || pw.length > 128) return E("weak_password");
     const th = await sha256hex(b.token);
-    const t = await env.DB.prepare("SELECT user_id,expires_at FROM email_tokens WHERE token_hash=? AND kind='reset'").bind(th).first();
-    if (!t || t.expires_at < Date.now()) return E("bad_token");
+    const now = Date.now();
     const salt = crypto.getRandomValues(new Uint8Array(16));
-    await env.DB.prepare("UPDATE users SET pw_hash=?,pw_salt=? WHERE id=?").bind(await hashPw(pw, salt), b64(salt), t.user_id).run();
-    await env.DB.prepare("DELETE FROM email_tokens WHERE token_hash=?").bind(th).run();
-    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(t.user_id).run();
+    const newHash = await hashPw(pw, salt);
+    // Consume the reset token, change the password, and revoke sessions atomically.
+    // The token is checked again inside the transaction, preventing concurrent reuse.
+    const results = await env.DB.batch([
+      env.DB.prepare("UPDATE users SET pw_hash=?,pw_salt=? WHERE id=(SELECT user_id FROM email_tokens WHERE token_hash=? AND kind='reset' AND expires_at>=?)")
+        .bind(newHash, b64(salt), th, now),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id=(SELECT user_id FROM email_tokens WHERE token_hash=? AND kind='reset' AND expires_at>=?)")
+        .bind(th, now),
+      env.DB.prepare("DELETE FROM email_tokens WHERE token_hash=? AND kind='reset' AND expires_at>=?")
+        .bind(th, now)
+    ]);
+    if (!results[0]?.meta?.changes) return E("bad_token");
     return J({ ok: true }, 200, { "Set-Cookie": cookie("", 0) });
   }
 

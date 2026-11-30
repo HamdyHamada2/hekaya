@@ -50,17 +50,41 @@
   </form>
   <div id="coupons" data-permission="coupons"></div>
 
-  <h2 style="margin-top:24px" data-permission="products">المنتجات</h2>
+  <h2 style="margin-top:24px" data-permission="products">كتالوج المنتجات</h2>
   <form id="pf" class="card" data-permission="products">
     <label>اسم المنتج<input id="p_n" maxlength="80" required></label>
     <label>الوصف<textarea id="p_d" rows="2" maxlength="500"></textarea></label>
-    <label>السعر بالجنيه (رقم صحيح)<input id="p_p" type="number" min="1" step="1" required></label>
-    <label>الصورة<input id="p_i" type="file" accept="image/*"></label>
+    <div class="row">
+      <label style="flex:1;min-width:130px">السعر بالجنيه<input id="p_p" type="number" min="1" max="1000000" step="1" required></label>
+      <label style="flex:1;min-width:130px">سعر قبل الخصم (اختياري)<input id="p_compare" type="number" min="1" step="1"></label>
+      <label style="flex:1;min-width:130px">التكلفة (اختياري)<input id="p_cost" type="number" min="0" step="1"></label>
+    </div>
+    <div class="row">
+      <label style="flex:1;min-width:130px">كود المنتج SKU<input id="p_sku" maxlength="40" dir="ltr" placeholder="HK-GIFT-001"></label>
+      <label style="flex:1;min-width:130px">التصنيف<select id="p_cat"><option value="">بدون تصنيف</option></select></label>
+    </div>
+    <label>الصورة الرئيسية<input id="p_i" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label class="row"><input id="p_track" type="checkbox"> تفعيل تتبع المخزون لهذا المنتج</label>
+    <div class="row">
+      <label style="flex:1;min-width:130px">الكمية الافتتاحية / الحالية<input id="p_stock" type="number" min="0" max="1000000" step="1" value="0"></label>
+      <label style="flex:1;min-width:130px">حد تنبيه انخفاض المخزون<input id="p_low" type="number" min="0" max="100000" step="1" value="5"></label>
+    </div>
+    <div class="mu" id="p_stock_hint">عند تفعيل التتبع، لن يمكن شراء كمية أكبر من المتاح.</div>
+    <label class="row"><input id="p_featured" type="checkbox"> منتج مميز</label>
     <label class="row"><input id="p_a" type="checkbox" checked> ظاهر في المتجر</label>
     <div class="row"><button class="btn" id="p_s" type="submit">حفظ المنتج</button><button class="btn o" id="p_c" type="button" hidden>إلغاء التعديل</button></div>
     <div class="err" id="p_e" role="status"></div>
   </form>
   <div id="prods" data-permission="products"></div>
+  <h2 style="margin-top:24px" data-permission="products">التصنيفات</h2>
+  <form id="categoryForm" class="card" data-permission="products">
+    <label>اسم التصنيف<input id="cat_name" maxlength="60" required></label>
+    <label>الرابط المختصر بالإنجليزية<input id="cat_slug" maxlength="60" dir="ltr" placeholder="birthday-gifts" required></label>
+    <button class="btn" type="submit">إضافة تصنيف</button><div class="err" id="cat_error" role="status"></div>
+  </form>
+  <div id="categories" data-permission="products"></div>
+  <h2 style="margin-top:24px" data-permission="products">المخزون والتنبيهات</h2>
+  <div id="inventory" data-permission="products" class="mu">جاري تحميل المخزون…</div>
 </div>
 </main>
 <script src="/shell.js"></script>
@@ -77,13 +101,16 @@ const applyOrderFilters=()=>{
   });
 };
 $("#orderSearch").oninput=applyOrderFilters;$("#orderStatus").onchange=applyOrderFilters;
-function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_c").hidden=true;$("#p_e").textContent=""}
+function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_stock").disabled=false;$("#p_track").disabled=false;$("#p_stock_hint").textContent="عند تفعيل التتبع، لن يمكن شراء كمية أكبر من المتاح." ;$("#p_c").hidden=true;$("#p_e").textContent=""}
 $("#p_c").onclick=resetForm;
 $("#p_i").onchange=function(){const f=this.files[0];if(!f)return;compressImage(f,500,d=>{img=d;$("#p_e").textContent="تم تجهيز الصورة ✓"},()=>{$("#p_e").textContent="الصورة غير مدعومة"})};
 $("#pf").onsubmit=async e=>{
   e.preventDefault();$("#p_e").textContent="";
-  const body={name:$("#p_n").value,description:$("#p_d").value,price:parseInt($("#p_p").value,10),image:img,active:$("#p_a").checked?1:0};
-  try{if(editing)await api("/admin/products/"+editing,"PUT",body);else await api("/admin/products","POST",body);resetForm();loadProds()}
+  const body={name:$("#p_n").value,description:$("#p_d").value,price:parseInt($("#p_p").value,10),image:img,active:$("#p_a").checked?1:0,
+    sku:$("#p_sku").value.trim()||null,category_id:$("#p_cat").value?Number($("#p_cat").value):null,
+    cost_price:$("#p_cost").value===""?null:Number($("#p_cost").value),compare_at_price:$("#p_compare").value===""?null:Number($("#p_compare").value),
+    stock_tracked:$("#p_track").checked,stock_quantity:Number($("#p_stock").value||0),low_stock_threshold:Number($("#p_low").value||0),featured:$("#p_featured").checked};
+  try{if(editing)await api("/admin/products/"+editing,"PUT",body);else await api("/admin/products","POST",body);resetForm();loadProds();loadInventory()}
   catch(er){$("#p_e").textContent=er.message==="bad_input"?"راجع الاسم والسعر (رقم صحيح) وحجم الصورة":msg(er.message)}
 };
 $("#cf").onsubmit=async e=>{
@@ -177,15 +204,51 @@ $("#employeeForm").onsubmit=async e=>{
     $("#employeeForm").reset();$("#e_error").textContent="تم إنشاء حساب الموظف بنجاح.";loadEmployees();
   }catch(er){$("#e_error").textContent=er.message==="bad_input"?"راجع البيانات، وكلمة المرور يجب ألا تقل عن 10 أحرف.":msg(er.message)}
 };
+async function loadCategories(){
+  try{
+    const rows=await api("/admin/categories"),sel=$("#p_cat"),box=$("#categories"),current=sel.value;
+    sel.textContent="";sel.append(h("option",{value:""},"بدون تصنيف"));
+    box.textContent="";
+    rows.forEach(c=>{
+      if(c.active)sel.append(h("option",{value:c.id},c.name));
+      box.append(h("div",{class:"card row"},h("div",{style:"flex:1"},h("b",{},c.name),h("div",{class:"mu",dir:"ltr"},c.slug+" · "+c.product_count+" منتج")),
+        h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("إخفاء التصنيف؟ المنتجات ستظل محفوظة بدون حذف."))return;try{await api("/admin/categories/"+c.id,"DELETE");loadCategories();loadProds()}catch(e){alert(msg(e.message))}}},"إخفاء")));
+    });
+    if(current)sel.value=current;
+  }catch(e){$("#categories").textContent=msg(e.message)}
+}
+$("#categoryForm").onsubmit=async e=>{
+  e.preventDefault();$("#cat_error").textContent="";
+  try{await api("/admin/categories","POST",{name:$("#cat_name").value,slug:$("#cat_slug").value});$("#categoryForm").reset();loadCategories()}
+  catch(er){$("#cat_error").textContent=msg(er.message)}
+};
+async function loadInventory(){
+  const box=$("#inventory");
+  try{
+    const r=await api("/admin/inventory"),s=r.summary||{};
+    box.textContent="";
+    box.append(h("div",{class:"stats"},h("div",{},h("b",{},String(s.tracked||0)),"منتج يتتبع مخزونه"),h("div",{},h("b",{},String(s.low_stock||0)),"مخزون منخفض"),h("div",{},h("b",{},String(s.out_of_stock||0)),"نافد")));
+    if(!r.products.length){box.append(h("p",{},"لم يتم تفعيل تتبع المخزون لأي منتج بعد."));return}
+    r.products.forEach(p=>{
+      const amount=h("input",{type:"number",min:"1",step:"1",value:"1",style:"max-width:90px"});
+      const note=h("input",{placeholder:"ملاحظة الحركة (اختياري)",maxlength:"240",style:"flex:1;min-width:130px"});
+      const add=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"purchase",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"إضافة");
+      const remove=h("button",{class:"btn o",type:"button",onclick:async()=>{try{await api("/admin/products/"+p.id+"/stock","POST",{type:"writeoff",quantity:Number(amount.value),note:note.value});loadInventory()}catch(e){alert(msg(e.message))}}},"سحب");
+      box.append(h("div",{class:"card"},h("div",{class:"row"},h("b",{},p.name),h("span",{class:p.stock_status==="out"?"err":p.stock_status==="low"?"warn":"ok"},p.stock_quantity+" قطعة · "+(p.stock_status==="out"?"نافد":p.stock_status==="low"?"منخفض":"متاح"))),
+        h("div",{class:"mu"},"SKU: "+(p.sku||"—")+" · حد التنبيه: "+p.low_stock_threshold),
+        h("div",{class:"row"},amount,note,add,remove)));
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
 async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadProds(){
   const box=$("#prods");
   try{const ps=await api("/admin/products");box.textContent="";
     ps.forEach(p=>box.append(h("div",{class:"card row"},p.image?h("img",{src:p.image,alt:"",style:"width:56px;height:56px;border-radius:10px;object-fit:cover"}):null,
-      h("b",{},p.name),h("span",{class:"mu"},p.price+" ج.م"+(p.active?"":" (مخفي)")),
-      h("button",{class:"btn o",type:"button",onclick:()=>{editing=p.id;img=p.image;$("#p_n").value=p.name;$("#p_d").value=p.description;$("#p_p").value=p.price;$("#p_a").checked=!!p.active;$("#p_c").hidden=false;window.scrollTo({top:$("#pf").offsetTop-80,behavior:"smooth"})}},"تعديل"),
-      h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("حذف المنتج؟"))return;try{await api("/admin/products/"+p.id,"DELETE");loadProds()}catch(e){alert(msg(e.message))}}},"حذف"))));
+      h("div",{style:"flex:1;min-width:120px"},h("b",{},p.name),h("div",{class:"mu"},(p.sku||"بدون SKU")+" · "+(p.category_name||"بدون تصنيف")),h("div",{class:"mu"},p.price+" ج.م"+(p.compare_at_price?" · قبل الخصم "+p.compare_at_price+" ج.م":"")+(p.stock_tracked?" · المتاح "+p.stock_quantity:" · مخزون غير متتبع")+(p.active?"":" · مؤرشف"))),
+      h("button",{class:"btn o",type:"button",onclick:()=>{editing=p.id;img=p.image;$("#p_n").value=p.name;$("#p_d").value=p.description;$("#p_p").value=p.price;$("#p_compare").value=p.compare_at_price||"";$("#p_cost").value=p.cost_price??"";$("#p_sku").value=p.sku||"";$("#p_cat").value=p.category_id||"";$("#p_track").checked=!!p.stock_tracked;$("#p_stock").value=p.stock_quantity||0;$("#p_low").value=p.low_stock_threshold??5;$("#p_featured").checked=!!p.featured;$("#p_a").checked=!!p.active;$("#p_stock").disabled=!!p.stock_tracked;$("#p_track").disabled=!!p.stock_tracked;$("#p_stock_hint").textContent=p.stock_tracked?"تعديل الكمية يتم من قسم المخزون لتسجيل حركة صحيحة.":"يمكن تفعيل التتبع وتحديد الرصيد الافتتاحي.";$("#p_c").hidden=false;window.scrollTo({top:$("#pf").offsetTop-80,behavior:"smooth"})}},"تعديل"),
+      h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المنتج وإخفاؤه من المتجر؟"))return;try{await api("/admin/products/"+p.id,"DELETE");loadProds()}catch(e){alert(msg(e.message))}}},"أرشفة"))));
   }catch(e){box.textContent=msg(e.message)}
 }
 (async()=>{
@@ -199,7 +262,7 @@ async function loadProds(){
   if(u.role==="admin"||u.permissions?.customers)loadCustomers();
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();
   if(u.role==="admin"||u.permissions?.coupons)loadCoupons();
-  if(u.role==="admin"||u.permissions?.products)loadProds();
+  if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();}
 })();
 </script>
 <style>

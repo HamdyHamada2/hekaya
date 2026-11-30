@@ -284,7 +284,7 @@ async function sweepExpiredInventory(env) {
 }
 
 async function fulfillInventory(env, orderId) {
-  const rows = await env.DB.prepare("SELECT r.id,r.product_id,r.variant_id,r.quantity,p.cost_price AS unit_cost FROM inventory_reservations r JOIN products p ON p.id=r.product_id WHERE r.order_id=? AND r.status='reserved'").bind(orderId).all();
+  const rows = await env.DB.prepare("SELECT r.id,r.product_id,r.variant_id,r.quantity,COALESCE(v.cost_price,p.cost_price) AS unit_cost FROM inventory_reservations r JOIN products p ON p.id=r.product_id LEFT JOIN product_variants v ON v.id=r.variant_id WHERE r.order_id=? AND r.status='reserved'").bind(orderId).all();
   for (const row of rows.results) {
     const now = Date.now();
     await env.DB.batch([
@@ -891,13 +891,14 @@ async function route(req, env, ctx) {
       if(m==="POST"){
         const b=await readBody(req),name=str(b.name,1,80),sku=b.sku==null||b.sku===""?null:(typeof b.sku==="string"&&/^[A-Za-z0-9_-]{2,40}$/.test(b.sku.trim())?b.sku.trim().toUpperCase():false);
         const price=b.price==null||b.price===""?null:(Number.isInteger(b.price)&&b.price>=1&&b.price<=1000000?b.price:false);
+        const costPrice=b.cost_price==null||b.cost_price===""?null:(Number.isInteger(b.cost_price)&&b.cost_price>=0&&b.cost_price<=1000000?b.cost_price:false);
         const tracked=b.stock_tracked===true||b.stock_tracked===1?1:0,quantity=Number.isInteger(b.stock_quantity)&&b.stock_quantity>=0&&b.stock_quantity<=1000000?b.stock_quantity:0;
         const low=Number.isInteger(b.low_stock_threshold)&&b.low_stock_threshold>=0?b.low_stock_threshold:5;
         const optionData=b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?b.options:{};
         const options=JSON.stringify(optionData);
         const colorKey=optionData.color?(typeof optionData.color==="object"?optionData.color.id:optionData.color):null;
         const sizeKey=optionData.size?(typeof optionData.size==="object"?optionData.size.id:optionData.size):null;
-        if(!name||sku===false||price===false||(tracked&&parent.stock_tracked)) return E(parent.stock_tracked?"variant_parent_stock_enabled":"bad_input",409);
+        if(!name||sku===false||price===false||costPrice===false||(tracked&&parent.stock_tracked)) return E(parent.stock_tracked?"variant_parent_stock_enabled":"bad_input",409);
         if(colorKey||sizeKey){
           const existing=await env.DB.prepare("SELECT options FROM product_variants WHERE product_id=? AND active=1").bind(productId).all();
           const duplicate=existing.results.some(row=>{
@@ -909,8 +910,8 @@ async function route(req, env, ctx) {
           if(duplicate)return E("variant_exists",409);
         }
         try{
-          const now=Date.now(),r=await env.DB.prepare("INSERT INTO product_variants(product_id,sku,name,options,price,stock_tracked,stock_quantity,low_stock_threshold,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?, ?,1,?,?,?)")
-            .bind(productId,sku,name,options,price,tracked,quantity,low,Number.isInteger(b.sort_order)?b.sort_order:0,now,now).run();
+          const now=Date.now(),r=await env.DB.prepare("INSERT INTO product_variants(product_id,sku,name,options,price,cost_price,stock_tracked,stock_quantity,low_stock_threshold,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,1,?,?,?)")
+            .bind(productId,sku,name,options,price,costPrice,tracked,quantity,low,Number.isInteger(b.sort_order)?b.sort_order:0,now,now).run();
           if(tracked&&quantity>0) await env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?,'opening',?,0,?,'رصيد افتتاحي للمتغير',?)")
             .bind(productId,r.meta.last_row_id,user.id,quantity,quantity,now).run();
           return J({id:r.meta.last_row_id},201);
@@ -922,10 +923,11 @@ async function route(req, env, ctx) {
       if(m==="PUT"){
         const b=await readBody(req),name=str(b.name,1,80),sku=b.sku==null||b.sku===""?null:(typeof b.sku==="string"&&/^[A-Za-z0-9_-]{2,40}$/.test(b.sku.trim())?b.sku.trim().toUpperCase():false);
         const price=b.price==null||b.price===""?null:(Number.isInteger(b.price)&&b.price>=1&&b.price<=1000000?b.price:false);
+        const costPrice=b.cost_price==null||b.cost_price===""?null:(Number.isInteger(b.cost_price)&&b.cost_price>=0&&b.cost_price<=1000000?b.cost_price:false);
         const current=await env.DB.prepare("SELECT v.stock_tracked,v.stock_quantity,v.product_id,v.options,p.stock_tracked AS product_stock_tracked FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.id=?").bind(variantId).first();
         if(!current)return E("not_found",404);
         const tracked=b.stock_tracked===true||b.stock_tracked===1?1:0,quantity=Number.isInteger(b.stock_quantity)&&b.stock_quantity>=0?b.stock_quantity:0;
-        if(!name||sku===false||price===false||(current.stock_tracked&&!tracked)||(tracked&&current.product_stock_tracked))return E("bad_input",409);
+        if(!name||sku===false||price===false||costPrice===false||(current.stock_tracked&&!tracked)||(tracked&&current.product_stock_tracked))return E("bad_input",409);
         if(current.stock_tracked&&quantity!==current.stock_quantity)return E("stock_movement_required",409);
         const optionData=b.options===undefined?(()=>{try{return JSON.parse(current.options||"{}")}catch(e){return {}}})():(b.options&&typeof b.options==="object"&&!Array.isArray(b.options)?b.options:null);
         if(optionData===null)return E("bad_input");
@@ -943,8 +945,8 @@ async function route(req, env, ctx) {
           if(duplicate)return E("variant_exists",409);
         }
         try{
-          const now=Date.now(),r=await env.DB.prepare("UPDATE product_variants SET name=?,sku=?,options=?,price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,active=?,updated_at=? WHERE id=?")
-            .bind(name,sku,options,price,tracked,current.stock_tracked?current.stock_quantity:quantity,Number.isInteger(b.low_stock_threshold)?b.low_stock_threshold:5,b.active===false?0:1,now,variantId).run();
+          const now=Date.now(),r=await env.DB.prepare("UPDATE product_variants SET name=?,sku=?,options=?,price=?,cost_price=?,stock_tracked=?,stock_quantity=?,low_stock_threshold=?,active=?,updated_at=? WHERE id=?")
+            .bind(name,sku,options,price,costPrice,tracked,current.stock_tracked?current.stock_quantity:quantity,Number.isInteger(b.low_stock_threshold)?b.low_stock_threshold:5,b.active===false?0:1,now,variantId).run();
           if(r.meta.changes&&!current.stock_tracked&&tracked&&quantity>0)await env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,employee_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?,'opening',?,0,?,'رصيد افتتاحي للمتغير',?)")
             .bind(current.product_id,variantId,user.id,quantity,quantity,now).run();
           return r.meta.changes?J({ok:true}):E("not_found",404);

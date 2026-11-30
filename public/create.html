@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="صمّم هدية رقمية شخصية في خطوات بسيطة: اكتب رسالتك وأضف الصور والصوت واحمِ هديتك بكلمة مرور.">
+<meta name="theme-color" content="#100f12">
 <title data-i18n="c_title">اصنع هديتك | حكاية حب</title>
 <link rel="stylesheet" href="/site.css">
 <style id="hk-core-css">
@@ -53,6 +54,10 @@
 .gx-ph{display:block;max-width:100%;max-height:340px;margin:10px auto;border-radius:18px}
 .gx-au{width:100%;margin:10px 0}
 .gx-msg{white-space:pre-wrap;font-size:20px;line-height:1.9;margin:8px 0}
+.gx-msg[hidden]{display:none!important}
+.gx-msg.gx-msg-visible{animation:gxin .8s cubic-bezier(.2,.8,.2,1) both}
+.gx-reveal-cta{margin:14px auto 8px;min-width:180px;box-shadow:0 8px 28px rgba(201,164,92,.22)}
+.gx-actions{margin-top:22px}
 .gx-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 4px}.gx-actions .gx-btn{margin:0}.gx-mu{display:grid;place-items:center}.gx-ph{cursor:zoom-in}.gx-ph:focus-visible{outline:3px solid #e9d6a0;outline-offset:4px}
 .gx-viewer{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.92)}.gx-viewer img{max-width:min(100%,900px);max-height:82vh;object-fit:contain;border-radius:14px}.gx-viewer button{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));inset-inline-end:14px}
 .gx-gallery{width:100%;margin:10px auto}.gx-gallery .gx-ph{max-height:340px;object-fit:contain}.gx-photo-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px auto}.gx-photo-count{min-width:54px;color:var(--ac,#c9a45c);font:700 14px Inter,Tajawal,sans-serif;direction:ltr}.gx-viewer .gx-view-nav{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:2}.gx-photo-nav button:disabled{opacity:.4;cursor:not-allowed}
@@ -157,8 +162,8 @@
 <script>
 function hkMakeGift() {
   var STR = {
-    ar: { open: "اضغط لفتح الهدية", env: "اضغط لفتح الرسالة", scr: "امسح بإصبعك لتكشف الهدية", skip: "أظهر مباشرة", pwT: "هدية خاصة", pwH: "اكتب كلمة السر اللي وصلتلك", pwB: "افتح", pwBad: "كلمة السر غير صحيحة", lock: "الهدية لسه مقفولة", opens: "بتتفتح يوم", to: "إلى ", fr: "من ", replay: "إعادة التشغيل", d: "يوم", h: "ساعة", m: "دقيقة", s: "ثانية", mus: "موسيقى", share: "مشاركة الهدية", copy: "نسخ رابط الهدية", copied: "تم نسخ الرابط ✓", musicOn: "تشغيل الموسيقى", musicOff: "إيقاف الموسيقى", shareTitle: "هدية من حكاية حب", copyMessage: "نسخ الرسالة" },
-    en: { open: "Tap to open your gift", env: "Tap to open the letter", scr: "Scratch with your finger to reveal", skip: "Reveal now", pwT: "A private gift", pwH: "Enter the password you were sent", pwB: "Open", pwBad: "Wrong password", lock: "This gift is still locked", opens: "It opens on", to: "For ", fr: "From ", replay: "Replay", d: "d", h: "h", m: "m", s: "s", mus: "Music", share: "Share gift", copy: "Copy gift link", copied: "Link copied ✓", musicOn: "Play music", musicOff: "Pause music", shareTitle: "A gift from Hekaya", copyMessage: "Copy message" }
+    ar: { open: "اضغط لفتح الهدية", env: "اضغط لفتح الرسالة", scr: "امسح بإصبعك لتكشف الهدية", skip: "أظهر مباشرة", pwT: "هدية خاصة", pwH: "اكتب كلمة السر اللي وصلتلك", pwB: "افتح", pwBad: "كلمة السر غير صحيحة", lock: "الهدية لسه مقفولة", opens: "بتتفتح يوم", to: "إلى ", fr: "من ", replay: "إعادة التشغيل", d: "يوم", h: "ساعة", m: "دقيقة", s: "ثانية", mus: "موسيقى", share: "مشاركة الهدية", copy: "نسخ رابط الهدية", copied: "تم نسخ الرابط ✓", musicOn: "تشغيل الموسيقى", musicOff: "إيقاف الموسيقى", shareTitle: "هدية من حكاية حب", copyMessage: "نسخ الرسالة", revealMessage: "افتح الرسالة" },
+    en: { open: "Tap to open your gift", env: "Tap to open the letter", scr: "Scratch with your finger to reveal", skip: "Reveal now", pwT: "A private gift", pwH: "Enter the password you were sent", pwB: "Open", pwBad: "Wrong password", lock: "This gift is still locked", opens: "It opens on", to: "For ", fr: "From ", replay: "Replay", d: "d", h: "h", m: "m", s: "s", mus: "Music", share: "Share gift", copy: "Copy gift link", copied: "Link copied ✓", musicOn: "Play music", musicOff: "Pause music", shareTitle: "A gift from Hekaya", copyMessage: "Copy message", revealMessage: "Reveal the message" }
   };
   var TH = {
     gold: { a: "#2a2113", b: "#0e0c09", c: "#c9a45c" },
@@ -251,6 +256,16 @@ function hkMakeGift() {
         nav.append(prev, count, next); gallery.append(im, nav); card.appendChild(gallery); paintPhoto();
       }
       if (d.voice && AUD.test(d.voice)) { var a = el("audio", "gx-au"); a.controls = true; a.src = d.voice; card.appendChild(a); }
+      var messageText = String(d.msg || ""), openMessage = null;
+      if (messageText) {
+        m.hidden = true; m.setAttribute("aria-live", "polite");
+        openMessage = tx("button", "gx-btn gx-sm gx-reveal-cta", S.revealMessage); openMessage.type = "button";
+        openMessage.addEventListener("click", function () {
+          m.hidden = false; m.classList.add("gx-msg-visible"); openMessage.remove();
+          type(m, messageText);
+        });
+        card.appendChild(openMessage);
+      }
       card.appendChild(m);
       if (d.from) card.appendChild(tx("div", "gx-from", S.fr + d.from));
       if (!o.preview) {
@@ -281,10 +296,14 @@ function hkMakeGift() {
             field.remove();
           }
         });
-        actions.append(cp, sh, cm); card.appendChild(actions);
+        var rp = tx("button", "gx-btn gx-sm", S.replay); rp.type = "button";
+        rp.addEventListener("click", function () { gift(root, D, o); });
+        actions.append(cp, sh, cm, rp); card.appendChild(actions);
+      } else {
+        var rp = tx("button", "gx-btn gx-sm", S.replay); rp.type = "button";
+        rp.addEventListener("click", function () { gift(root, D, o); }); card.appendChild(rp);
       }
-      if (o.preview) { var rp = tx("button", "gx-btn gx-sm", S.replay); rp.type = "button"; rp.addEventListener("click", function () { gift(root, D, o); }); card.appendChild(rp); }
-      screen(card); type(m, String(d.msg || "")); hearts();
+      screen(card); hearts();
     }
     function introBox(d) {
       var w = el("button", "gx-box", BOX); w.type = "button"; w.setAttribute("aria-label", S.open);

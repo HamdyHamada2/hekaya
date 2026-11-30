@@ -28,6 +28,7 @@ const ERR = {
   coupon_invalid: "الكوبون غير صحيح", coupon_expired: "الكوبون منتهي", coupon_not_started: "الكوبون لسه ميعاد تفعيله مجاش.", coupon_used: "الكوبون اتستخدم كله",
   coupon_owner: "الكوبون ده مش على حسابك", coupon_min: "الطلب أقل من الحد الأدنى للكوبون",
   coupon_login: "سجّل دخول الأول عشان تستخدم الكوبون ده", coupon_first: "الكوبون ده لأول طلب بس", coupon_not_applicable: "الكوبون ده مش شامل المنتجات الموجودة في السلة.", bad_coupon_target: "اختار منتج أو تصنيف موجود ونشط.", review_requires_delivered_purchase: "التقييم متاح بعد استلام المنتج في طلب مكتمل فقط.",
+  order_not_ready_for_shipping: "بيانات الشحن تتسجل بعد بدء تجهيز الطلب.", bad_tracking_url: "رابط التتبع لازم يبدأ بـ https:// ويكون صحيحًا.",
   wallet_unavailable: "الدفع بالمحفظة مش متاح دلوقتي", already_spun: "لفّيت العجلة النهاردة، جرّب بكرة 🎡",
   code_taken: "الكود ده موجود قبل كده", bad_image: "الصورة غير مدعومة أو كبيرة، جرّب صورة أصغر",
   out_of_stock: "الكمية المطلوبة غير متاحة حاليًا. حدّث السلة وحاول مرة أخرى.",

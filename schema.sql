@@ -178,6 +178,7 @@ CREATE TABLE IF NOT EXISTS inventory_movements (
   employee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   movement_type TEXT NOT NULL CHECK (movement_type IN ('opening','purchase','sale','return','adjustment','reservation','release','writeoff')),
   quantity INTEGER NOT NULL,
+  unit_cost INTEGER,
   before_quantity INTEGER,
   after_quantity INTEGER,
   note TEXT NOT NULL DEFAULT '',

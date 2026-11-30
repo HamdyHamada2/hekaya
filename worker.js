@@ -257,7 +257,7 @@ async function route(req, env, ctx) {
   const user = await currentUser(req, env);
   let x;
 
-  if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env), wallet: env.WALLET_NUMBER ? { number: env.WALLET_NUMBER, name: env.WALLET_NAME || "" } : null });
+  if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
     for (const t of ["users", "sessions", "gifts", "products", "orders", "email_tokens", "coupons", "receipts", "wheel_spins"]) {
@@ -326,6 +326,23 @@ async function route(req, env, ctx) {
         ctx.waitUntil(sendMail(env, { to: email, subject: "استرجاع كلمة السر - حكاية حب", html }).catch((e) => console.error(e)));
       }
     }
+    return J({ ok: true });
+  }
+  if (p === "/api/auth/change-password" && m === "POST") {
+    needUser(user);
+    await limit(env, "pwchange:" + user.id + ":" + ip(req), 5, 3600);
+    const b = await readBody(req);
+    const currentPassword = typeof b.currentPassword === "string" ? b.currentPassword : "";
+    const newPassword = typeof b.newPassword === "string" ? b.newPassword : "";
+    if (newPassword.length < 8 || newPassword.length > 128) return E("weak_password");
+    const account = await env.DB.prepare("SELECT pw_hash,pw_salt FROM users WHERE id=?").bind(user.id).first();
+    if (!account || !(await verifyPw(currentPassword, account.pw_salt, account.pw_hash))) return E("bad_current_password", 401);
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await hashPw(newPassword, salt);
+    const token = getCookie(req, COOKIE);
+    const tokenHash = token ? await sha256hex(token) : "";
+    await env.DB.prepare("UPDATE users SET pw_hash=?,pw_salt=? WHERE id=?").bind(hash, b64(salt), user.id).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND token_hash!=?").bind(user.id, tokenHash).run();
     return J({ ok: true });
   }
   if (p === "/api/auth/reset" && m === "POST") {
@@ -474,7 +491,7 @@ async function route(req, env, ctx) {
     let res = []; try { res = JSON.parse((await env.GIFTS.get("quizr:" + x[1])) || "[]"); } catch {}
     res.push({ n: player, s: score, t: Date.now() });
     await env.GIFTS.put("quizr:" + x[1], JSON.stringify(res.slice(-100)), { expirationTtl: 365 * 86400 });
-    return J({ score, total: correct.length, correct });
+    return J({ score, total: correct.length });
   }
   if ((x = p.match(/^\/api\/quiz\/([A-Za-z0-9_-]{16})\/results$/)) && m === "GET") {
     const v = await env.GIFTS.get("quiz:" + x[1]);
@@ -579,7 +596,7 @@ async function createOrder(req, env, user) {
   const method = b.method === "online" ? "online" : b.method === "wallet" ? "wallet" : "cod";
   if (!name || !/^\+?\d{8,15}$/.test(phone) || address === null) return E("bad_input");
   if (method === "online" && !paymobReady(env)) return E("online_unavailable");
-  if (method === "wallet" && !env.WALLET_NUMBER) return E("wallet_unavailable");
+  if (method === "wallet") return E("wallet_unavailable");
   const { lines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal);
   if (cp.code) {

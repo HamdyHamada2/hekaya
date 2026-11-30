@@ -162,8 +162,8 @@
     const sizeCatalog=HK_VARIANT_CATALOG.sizeGroups[group]?.sizes||[];
     const dynamicSizes=sizeCatalog.length?sizeCatalog:[...new Map(structured.filter(v=>optionSizeId(v)).map(v=>{const raw=variantOptions(v).size;return [optionSizeId(v),{id:optionSizeId(v),name:String(typeof raw==="object"?(raw.name||raw.id):raw)}]})).values()];
     const colorBox=h("div",{class:"variant-palette"}),sizeBox=h("div",{class:"variant-palette"});
-    const colorSection=hasColors?h("section",{},h("div",{class:"variant-options-title"},"اختار اللون"),colorBox):null;
-    const sizeSection=hasSizes?h("section",{},h("div",{class:"variant-options-title"},"اختار المقاس"),sizeBox):null;
+    const colorSection=hasColors?h("section",{},h("div",{class:"variant-options-title"},"اختار اللون"),h("p",{class:"mu"},"الألوان الباهتة غير متاحة لهذا المنتج."),colorBox):null;
+    const sizeSection=hasSizes?h("section",{},h("div",{class:"variant-options-title"},"اختار المقاس"),h("p",{class:"mu"},"المقاسات الباهتة غير متاحة مع اللون المختار."),sizeBox):null;
     let selectedColorId=null,selectedSizeId=null,notice="";
     const findCombo=(colorId,sizeId)=>structured.find(v=>(!hasColors||optionColorId(v)===colorId)&&(!hasSizes||optionSizeId(v)===sizeId))||null;
     const firstAvailableColor=HK_VARIANT_CATALOG.colors.find(c=>structured.some(v=>optionColorId(v)===c.id&&maxFor(p,v)>0));

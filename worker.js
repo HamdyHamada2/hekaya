@@ -142,10 +142,11 @@ async function currentUser(req, env) {
   const t = getCookie(req, COOKIE);
   if (!t) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.email,u.name,u.role,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?"
+    "SELECT u.id,u.email,u.name,u.role,u.permissions,u.active,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?"
   ).bind(await sha256hex(t)).first();
-  if (!row || row.expires_at < Date.now()) return null;
-  return { id: row.id, email: row.email, name: row.name, role: row.role };
+  if (!row || row.expires_at < Date.now() || row.active === 0) return null;
+  let permissions = {}; try { permissions = JSON.parse(row.permissions || '{}'); } catch {}
+  return { id: row.id, email: row.email, name: row.name, role: row.role, permissions };
 }
 
 async function startSession(env, userId) {
@@ -161,7 +162,7 @@ function newId() {
   return b64(b).replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-const pub = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+const pub = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, ...(u.role === 'employee' ? { permissions: u.permissions || {} } : {}) });
 const needAdmin = (user) => { if (!user) throw E("unauthorized", 401); if (user.role !== "admin") throw E("forbidden", 403); };
 const needUser = (user) => { if (!user) throw E("unauthorized", 401); };
 
@@ -358,7 +359,7 @@ async function route(req, env, ctx) {
     const pw = typeof b.password === "string" ? b.password : "";
     const u = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(email).first();
     const ok = u ? await verifyPw(pw, u.pw_salt, u.pw_hash) : (await hashPw(pw, new Uint8Array(16)), false);
-    if (!u || !ok) return E("bad_credentials", 401);
+    if (!u || !ok || u.active === 0) return E("bad_credentials", 401);
     return J({ user: pub(u) }, 200, { "Set-Cookie": await startSession(env, u.id) });
   }
   if (p === "/api/auth/logout" && m === "POST") {
@@ -603,7 +604,59 @@ async function route(req, env, ctx) {
 
   // ---- admin
   if (p.startsWith("/api/admin/")) {
-    needAdmin(user);
+    const employeePath = p === "/api/admin/employees" || /^\/api\/admin\/employees\/\d+$/.test(p);
+    if (employeePath) needAdmin(user);
+    else {
+      const permissionByPath = p === "/api/admin/stats" ? "analytics"
+        : p.startsWith("/api/admin/products") ? "products"
+        : p.startsWith("/api/admin/coupons") ? "coupons"
+        : p.startsWith("/api/admin/orders") ? "orders" : null;
+      if (user?.role === "admin") { /* full access */ }
+      else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
+    }
+    if (p === "/api/admin/employees" && m === "GET") {
+      const r = await env.DB.prepare("SELECT id,email,name,permissions,active,created_at FROM users WHERE role='employee' ORDER BY id DESC LIMIT 200").all();
+      return J(r.results.map(e => { let permissions = {}; try { permissions = JSON.parse(e.permissions || '{}'); } catch {} return { ...e, permissions }; }));
+    }
+    if (p === "/api/admin/employees" && m === "POST") {
+      const b = await readBody(req);
+      const name = str(b.name, 2, 60), email = str(b.email, 5, 254)?.toLowerCase();
+      const pw = typeof b.password === "string" ? b.password : "";
+      const allowed = ["orders","products","coupons","gifts","customers","analytics"];
+      if (!name || !email || !EMAIL.test(email) || pw.length < 10 || pw.length > 128) return E("bad_input");
+      if (!b.permissions || typeof b.permissions !== "object" || Array.isArray(b.permissions)) return E("bad_permissions");
+      const permissions = {};
+      for (const key of allowed) permissions[key] = b.permissions[key] === true;
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const hash = await hashPw(pw, salt);
+      try {
+        const r = await env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,permissions,active,created_at) VALUES(?,?,?,?,?,?,1,?)")
+          .bind(email, name, hash, b64(salt), "employee", JSON.stringify(permissions), Date.now()).run();
+        return J({ id: r.meta.last_row_id, email, name, role: "employee", permissions }, 201);
+      } catch (e) {
+        if (/UNIQUE/i.test(String((e && e.message) || e))) return E("email_taken", 409);
+        throw e;
+      }
+    }
+    if ((x = p.match(/^\/api\/admin\/employees\/(\d+)$/)) && m === "PUT") {
+      const b = await readBody(req);
+      const allowed = ["orders","products","coupons","gifts","customers","analytics"];
+      const sets = [], values = [];
+      if (b.permissions !== undefined) {
+        if (!b.permissions || typeof b.permissions !== "object" || Array.isArray(b.permissions)) return E("bad_permissions");
+        const permissions = {};
+        for (const key of allowed) permissions[key] = b.permissions[key] === true;
+        sets.push("permissions=?"); values.push(JSON.stringify(permissions));
+      }
+      if (b.active !== undefined) {
+        if (typeof b.active !== "boolean") return E("bad_input");
+        sets.push("active=?"); values.push(b.active ? 1 : 0);
+      }
+      if (!sets.length) return E("bad_input");
+      values.push(Number(x[1]));
+      const r = await env.DB.prepare("UPDATE users SET " + sets.join(",") + " WHERE id=? AND role='employee'").bind(...values).run();
+      return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+    }
     if (p === "/api/admin/stats" && m === "GET") {
       const c = async (q) => (await env.DB.prepare(q).first()).n;
       return J({

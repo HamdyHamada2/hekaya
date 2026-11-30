@@ -478,6 +478,7 @@ async function route(req, env, ctx) {
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
     try { await env.DB.prepare("SELECT shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at FROM orders LIMIT 1").first(); tables.orders_shipping = true; } catch { tables.orders_shipping = false; }
+    try { await env.DB.prepare("SELECT customer_email FROM orders LIMIT 1").first(); tables.orders_customer_email = true; } catch { tables.orders_customer_email = false; }
     return J({ kv: !!env.GIFTS, tables, mail: mailReady(env), payments: paymobReady(env) });
   }
   if (p === "/api/me" && m === "GET") return J({ user: user ? pub(user) : null });
@@ -1410,7 +1411,7 @@ async function route(req, env, ctx) {
       return r && r.image ? J(r) : E("not_found", 404);
     }
     if (p === "/api/admin/orders" && m === "GET") {
-      const r = await env.DB.prepare("SELECT o.*, (SELECT CASE WHEN r.image IS NOT NULL AND r.image!='' THEN 1 ELSE 0 END FROM receipts r WHERE r.order_id=o.id) AS has_receipt, (SELECT r.wallet FROM receipts r WHERE r.order_id=o.id) AS wallet FROM orders o ORDER BY o.id DESC LIMIT 200").all();
+      const r = await env.DB.prepare("SELECT o.*,(SELECT u.email FROM users u WHERE u.id=o.user_id) AS account_email,COALESCE(NULLIF(o.customer_email,''),(SELECT u.email FROM users u WHERE u.id=o.user_id)) AS notification_email, (SELECT CASE WHEN r.image IS NOT NULL AND r.image!='' THEN 1 ELSE 0 END FROM receipts r WHERE r.order_id=o.id) AS has_receipt, (SELECT r.wallet FROM receipts r WHERE r.order_id=o.id) AS wallet FROM orders o ORDER BY o.id DESC LIMIT 200").all();
       return J(r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })));
     }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/returns$/))) {

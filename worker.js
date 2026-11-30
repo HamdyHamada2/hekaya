@@ -387,7 +387,7 @@ async function route(req, env, ctx) {
   if (p === "/api/me" && m === "GET") return J({ user: user ? pub(user) : null });
   if (p === "/api/my/profile" && m === "GET") {
     needUser(user);
-    const profile=await env.DB.prepare("SELECT phone FROM customer_profiles WHERE user_id=?").bind(user.id).first();
+    const profile=await env.DB.prepare("SELECT COALESCE(NULLIF(cp.phone,''),(SELECT phone FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1),'') AS phone FROM users u LEFT JOIN customer_profiles cp ON cp.user_id=u.id WHERE u.id=?").bind(user.id).first();
     const addresses=await env.DB.prepare("SELECT * FROM customer_addresses WHERE user_id=? ORDER BY is_default DESC,updated_at DESC,id DESC").bind(user.id).all();
     return J({profile:{id:user.id,name:user.name,email:user.email,phone:profile?.phone||""},addresses:addresses.results});
   }
@@ -869,7 +869,7 @@ async function route(req, env, ctx) {
       return J({ok:true});
     }
     if (p === "/api/admin/customers" && m === "GET") {
-      const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at,(SELECT phone FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_phone,(SELECT address FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_address FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
+      const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at,COALESCE(NULLIF(cp.phone,''),(SELECT phone FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1)) AS last_phone,(SELECT address FROM orders WHERE user_id=u.id ORDER BY id DESC LIMIT 1) AS last_address FROM users u LEFT JOIN customer_profiles cp ON cp.user_id=u.id LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
       return J(r.results);
     }
     if ((x=p.match(/^\/api\/admin\/customers\/(\d+)$/)) && m === "GET") {

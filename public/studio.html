@@ -536,12 +536,20 @@ g("b_dl").onclick=async function(){
 // ===== v4: capsule + voice + wedding =====
 var VO="",mr=null,chunks=[];
 function saveFile(name,html,eid){
-  return (async function(){
-    var dl=null;try{dl=window.claude&&await claude.use("downloads")}catch(e){}
-    if(!dl){g(eid).textContent="التحميل غير متاح في هذا العرض. افتح الصفحة من Claude.";return false}
-    try{await dl.save({filename:name,data:html});g(eid).textContent="تم الحفظ. افتحه في المتصفح وابعته.";return true}
-    catch(e){g(eid).textContent=(e&&e.code==="declined")?"تم الإلغاء.":"تعذر حفظ الملف.";return false}
-  })();
+  try{
+    var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+    var url=URL.createObjectURL(blob);
+    var box=g(eid),link=document.createElement("a");
+    link.href=url;link.download=name;link.className="btn o";link.textContent="تنزيل الملف";
+    box.textContent="ملف HTML جاهز. نزّله وافتحه في المتصفح وابعته لمن تحب. ";
+    box.appendChild(link);
+    link.click();
+    setTimeout(function(){URL.revokeObjectURL(url)},120000);
+    return Promise.resolve(true);
+  }catch(e){
+    g(eid).textContent="تعذر تجهيز الملف للتنزيل. جرّب مرة أخرى.";
+    return Promise.resolve(false);
+  }
 }
 function compress(f,cb,onerr){
   var fail=typeof onerr==="function"?onerr:function(){};
@@ -756,7 +764,20 @@ g("q_b").onclick=function(){
     g("q_d").hidden=false;g("q_e").textContent="";
   }catch(e){g("q_e").textContent="الرابط طويل جدًا أو غير صالح."}
 };
-g("q_s").onclick=function(){g("q_c").toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="qr.png";document.body.appendChild(a);a.click();a.remove()})};
+g("q_s").onclick=function(){
+  var button=this;button.disabled=true;g("q_e").textContent="";
+  g("q_c").toBlob(function(blob){
+    button.disabled=false;
+    if(!blob){g("q_e").textContent="تعذر تجهيز صورة QR. جرّب مرة أخرى.";return}
+    try{
+      var url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="hekaya-qr.png";a.className="btn o";a.textContent="تنزيل كود QR";
+      var old=g("q_d").querySelector("#qrDownload");if(old)old.remove();
+      a.id="qrDownload";g("q_d").appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(url)},120000);
+    }catch(e){g("q_e").textContent="تعذر تنزيل صورة QR."}
+  },"image/png");
+};
 // phrases
 var PHR=[
 ["كل سنة وإنت أحلى حاجة حصلت في حياتي.","سنة جديدة وحلم جديد، وأنا جنبك في كل خطوة.","النهاردة يوم مميز لأنه يوم ميلاد أغلى إنسان.","ربنا يديك من الصحة والسعادة اللي تستحقها وأكتر.","وجودك بيخلي الأيام العادية أحلى، فكل سنة وإنت طيب."],

@@ -66,6 +66,24 @@
     <label>الصورة الرئيسية<input id="p_i" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label>صور إضافية (حتى 8 صور جديدة)<input id="p_gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
     <div id="productImages" class="row"></div>
+    <section id="variantsPanel" hidden>
+      <h3>المتغيرات (لون / مقاس / نوع)</h3>
+      <div class="mu">لو المنتج له أكثر من اختيار، أضف كل اختيار هنا. يمكن تحديد سعر ومخزون مستقل لكل متغير.</div>
+      <form id="variantForm" class="card">
+        <label>اسم المتغير<input id="v_name" maxlength="80" required placeholder="أحمر - مقاس كبير"></label>
+        <div class="row">
+          <label style="flex:1;min-width:120px">SKU<input id="v_sku" maxlength="40" dir="ltr"></label>
+          <label style="flex:1;min-width:120px">سعر خاص (اختياري)<input id="v_price" type="number" min="1" step="1"></label>
+        </div>
+        <label class="row"><input id="v_track" type="checkbox"> تتبع مخزون مستقل للمتغير</label>
+        <div class="row">
+          <label style="flex:1;min-width:120px">الكمية الافتتاحية<input id="v_stock" type="number" min="0" step="1" value="0"></label>
+          <label style="flex:1;min-width:120px">حد التنبيه<input id="v_low" type="number" min="0" step="1" value="5"></label>
+        </div>
+        <button class="btn" type="submit">إضافة المتغير</button><div id="v_error" class="err" role="status"></div>
+      </form>
+      <div id="variantsList"></div>
+    </section>
     <label class="row"><input id="p_track" type="checkbox"> تفعيل تتبع المخزون لهذا المنتج</label>
     <div class="row">
       <label style="flex:1;min-width:130px">الكمية الافتتاحية / الحالية<input id="p_stock" type="number" min="0" max="1000000" step="1" value="0"></label>
@@ -103,7 +121,7 @@ const applyOrderFilters=()=>{
   });
 };
 $("#orderSearch").oninput=applyOrderFilters;$("#orderStatus").onchange=applyOrderFilters;
-function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_stock").disabled=false;$("#p_track").disabled=false;$("#p_stock_hint").textContent="عند تفعيل التتبع، لن يمكن شراء كمية أكبر من المتاح." ;$("#productImages").textContent="";$("#p_c").hidden=true;$("#p_e").textContent=""}
+function resetForm(){editing=null;img="";$("#pf").reset();$("#p_a").checked=true;$("#p_stock").disabled=false;$("#p_track").disabled=false;$("#p_stock_hint").textContent="عند تفعيل التتبع، لن يمكن شراء كمية أكبر من المتاح." ;$("#productImages").textContent="";$("#variantsPanel").hidden=true;$("#variantsList").textContent="";$("#p_c").hidden=true;$("#p_e").textContent=""}
 $("#p_c").onclick=resetForm;
 $("#p_i").onchange=function(){const f=this.files[0];if(!f)return;compressImage(f,500,d=>{img=d;$("#p_e").textContent="تم تجهيز الصورة ✓"},()=>{$("#p_e").textContent="الصورة غير مدعومة"})};
 $("#pf").onsubmit=async e=>{
@@ -116,6 +134,7 @@ $("#pf").onsubmit=async e=>{
     let productId=editing;
     if(editing)await api("/admin/products/"+editing,"PUT",body);
     else productId=(await api("/admin/products","POST",body)).id;
+    editing=productId;$("#variantsPanel").hidden=false;loadVariants(productId);
     const files=[...$("#p_gallery").files].slice(0,8);
     if(files.length){
       const images=await Promise.all(files.map(async file=>({image:await new Promise((resolve,reject)=>compressImage(file,900,resolve,reject)),alt:body.name})));
@@ -264,6 +283,26 @@ async function loadInventory(){
 }
 async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
+async function loadVariants(productId){
+  const box=$("#variantsList");box.textContent="جاري تحميل المتغيرات…";
+  try{
+    const rows=await api("/admin/products/"+productId+"/variants");box.textContent="";
+    if(!rows.length){box.textContent="لا توجد متغيرات لهذا المنتج.";return}
+    rows.forEach(v=>{
+      const active=!!v.active;
+      box.append(h("div",{class:"card row"},h("div",{style:"flex:1"},h("b",{},v.name),h("div",{class:"mu"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(active?"":" · مؤرشف")),
+        h("button",{class:"btn o",type:"button",onclick:async()=>{const name=prompt("اسم المتغير",v.name);if(name===null)return;const sku=prompt("SKU",v.sku||"");if(sku===null)return;const price=prompt("السعر الخاص (اتركه فارغًا لسعر المنتج)",v.price??"");if(price===null)return;try{await api("/admin/variants/"+v.id,"PUT",{name,sku:sku||null,price:price===""?null:Number(price),stock_tracked:!!v.stock_tracked,stock_quantity:v.stock_quantity,low_stock_threshold:v.low_stock_threshold,active});loadVariants(productId)}catch(e){alert(msg(e.message))}}},"تعديل"),
+        h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المتغير؟"))return;try{await api("/admin/variants/"+v.id,"DELETE");loadVariants(productId);loadInventory()}catch(e){alert(msg(e.message))}}},"أرشفة")));
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
+$("#variantForm").onsubmit=async e=>{
+  e.preventDefault();$("#v_error").textContent="";
+  if(!editing){$("#v_error").textContent="احفظ المنتج أولًا.";return}
+  const body={name:$("#v_name").value,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
+  try{await api("/admin/products/"+editing+"/variants","POST",body);$("#variantForm").reset();$("#v_low").value=5;$("#v_stock").value=0;loadVariants(editing);loadInventory()}
+  catch(er){$("#v_error").textContent=msg(er.message)}
+};
 async function loadProductImages(id){
   const box=$("#productImages");box.textContent="جاري تحميل الصور…";
   try{

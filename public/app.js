@@ -66,7 +66,7 @@ function compressImage(file, max, cb, fail) {
     const error = new Error("bad_image"); error.code = "bad_image"; reject(error); return;
   }
   if (file.size > 15 * 1024 * 1024) {
-    const error = new Error("image_too_large"); error.code = "too_large"; reject(error); return;
+    const error = new Error("too_large"); error.code = "too_large"; reject(error); return;
   }
   let url;
   try { url = URL.createObjectURL(file); } catch (error) { reject(error); return; }

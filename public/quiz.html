@@ -21,9 +21,11 @@ const LS="hk_quizzes";
 const mine=()=>{try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return []}};
 let count=0;
 function addQ(){
-  if(count>=10)return;count++;const k=count;
+  if(count>=10)return;
+  count++;const k=count;
   const radios=[0,1,2,3].map(i=>h("label",{class:"row"},h("input",{type:"radio",name:"c"+k,value:String(i),...(i===0?{checked:""}:{})}),h("input",{class:"o"+k,placeholder:"الاختيار "+(i+1)+(i<2?"":" (اختياري)"),maxlength:"60",style:"flex:1"})));
   $("#qs").append(h("div",{class:"card",id:"qb"+k},h("label",{},"سؤال "+k,h("input",{class:"q"+k,maxlength:"120",placeholder:"مثال: إيه لوني المفضل؟"})),h("div",{class:"mu"},"علّم الإجابة الصح:"),radios));
+  if(count>=10){$("#add").disabled=true;$("#add").textContent="وصلت للحد الأقصى (10 أسئلة)";}
 }
 addQ();addQ();addQ();
 $("#add").onclick=addQ;

@@ -301,7 +301,7 @@ async function loadVariants(productId){
     if(!rows.length){box.textContent="لا توجد متغيرات لهذا المنتج.";return}
     rows.forEach(v=>{
       const active=!!v.active;
-      box.append(h("div",{class:"card row"},h("div",{style:"flex:1"},h("b",{},v.name),h("div",{class:"mu"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(active?"":" · مؤرشف")),
+      box.append(h("div",{class:"card row"},h("div",{style:"flex:1"},h("b",{},v.name),h("div",{class:"mu"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(active?"":" · مؤرشف"))),
         h("button",{class:"btn o",type:"button",onclick:async()=>{const name=prompt("اسم المتغير",v.name);if(name===null)return;const sku=prompt("SKU",v.sku||"");if(sku===null)return;const price=prompt("السعر الخاص (اتركه فارغًا لسعر المنتج)",v.price??"");if(price===null)return;try{await api("/admin/variants/"+v.id,"PUT",{name,sku:sku||null,price:price===""?null:Number(price),stock_tracked:!!v.stock_tracked,stock_quantity:v.stock_quantity,low_stock_threshold:v.low_stock_threshold,active});loadVariants(productId)}catch(e){alert(msg(e.message))}}},"تعديل"),
         h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المتغير؟"))return;try{await api("/admin/variants/"+v.id,"DELETE");loadVariants(productId);loadInventory()}catch(e){alert(msg(e.message))}}},"أرشفة")));
     });

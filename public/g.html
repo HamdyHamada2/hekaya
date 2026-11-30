@@ -97,7 +97,7 @@ function hkMakeGift() {
     var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(16, 28) }, k, u.slice(28));
     return JSON.parse(new TextDecoder().decode(pt));
   }
-  function gift(root, D, o) {
+  function begin(d) {
     if (root._gxStop) root._gxStop();
     o = o || {};
     var L = D.L === "en" ? "en" : "ar", S = STR[L], stops = [], mu = null;
@@ -210,11 +210,11 @@ function hkMakeGift() {
           }
         });
         var rp = tx("button", "gx-btn gx-sm", S.replay); rp.type = "button";
-        rp.addEventListener("click", function () { gift(root, D, o); });
+        rp.addEventListener("click", function () { begin(d); });
         actions.append(cp, sh, cm, rp); card.appendChild(actions);
       } else {
         var rp = tx("button", "gx-btn gx-sm", S.replay); rp.type = "button";
-        rp.addEventListener("click", function () { gift(root, D, o); }); card.appendChild(rp);
+        rp.addEventListener("click", function () { begin(d); }); card.appendChild(rp);
       }
       screen(card); hearts();
     }

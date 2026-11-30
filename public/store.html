@@ -365,7 +365,7 @@
           compressImage(file.files[0],800,async img=>{
             try{await api("/orders/"+r.order_id+"/receipt","POST",{token:r.token,image:img,wallet:w.value,ref:ref.value});st.className="ok";st.textContent="وصلنا الإيصال ✅ هنراجع الدفع ونأكد طلبك على واتساب."}
             catch(er){st.className="err";st.textContent=msg(er.message);go.disabled=false}
-          },()=>{st.textContent="الصورة غير مدعومة.";go.disabled=false});
+          },er=>{st.className="err";st.textContent=msg(er.message);go.disabled=false});
         }},"رفع الإيصال");
         d.append(h("div",{class:"card"},h("p",{},"حوّل ",h("b",{},r.total+" ج.م")," على رقم ",h("b",{dir:"ltr"},r.wallet.number),r.wallet.name?" ("+r.wallet.name+")":"","، وبعدين ارفع صورة الإيصال هنا:"),
           h("label",{},"المحفظة",w),h("label",{},"رقم العملية",ref),h("label",{},"صورة الإيصال",file),go,st));

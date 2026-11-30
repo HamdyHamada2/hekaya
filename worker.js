@@ -269,7 +269,7 @@ async function releaseInventory(env, orderId) {
 
 async function sweepExpiredInventory(env) {
   const now=Date.now();
-  const expired=await env.DB.prepare("SELECT DISTINCT o.id,o.coupon FROM orders o JOIN inventory_reservations r ON r.order_id=o.id WHERE o.status='new' AND o.method='online' AND r.status='reserved' AND r.expires_at IS NOT NULL AND r.expires_at<=? LIMIT 100").bind(now).all();
+  const expired=await env.DB.prepare("SELECT id,coupon FROM orders WHERE status='new' AND method='online' AND payment_expires_at IS NOT NULL AND payment_expires_at<=? ORDER BY id LIMIT 100").bind(now).all();
   for(const order of expired.results){
     const changed=await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new' AND method='online'").bind(order.id).run();
     if(changed.meta.changes){
@@ -1063,6 +1063,7 @@ async function createOrder(req, env, user) {
   }
   const id = r.meta.last_row_id;
   const reservationExpiry = method === "online" ? Date.now() + 30 * 60_000 : null;
+  if (reservationExpiry) await env.DB.prepare("UPDATE orders SET payment_expires_at=? WHERE id=? AND status='new'").bind(reservationExpiry,id).run();
   if (!(await reserveInventory(env, id, inventoryLines, reservationExpiry))) {
     await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='new'").bind(id).run();
     if (cp.code) await env.DB.prepare("UPDATE coupons SET used=used-1 WHERE code=? AND used>0").bind(cp.code).run();

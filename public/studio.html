@@ -38,7 +38,10 @@ h1{font-size:clamp(36px,8vw,60px)}
 .msg{display:none;font:700 24px/1.6 "Aref Ruqaa",serif;color:var(--rose)}
 .msg.on{display:block;animation:pop .6s ease}
 @keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.msg.on{animation:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 .err{color:var(--rose);min-height:1.6em;font-size:15px}
 .grid{display:grid;gap:16px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -449,11 +452,13 @@ function prev(){
 }
 ["b_n","b_m","b_t"].forEach(function(i){g(i).oninput=prev;g(i).onchange=prev});prev();
 g("b_f").onchange=function(){
-  var f=this.files[0];if(!f)return;
-  var im=new Image(),u=URL.createObjectURL(f);
-  im.onload=function(){var s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);PH=c.toDataURL("image/jpeg",0.8);URL.revokeObjectURL(u);prev()};
-  im.onerror=function(){g("b_e").textContent="الصورة غير مدعومة، جرّب JPG أو PNG."};
-  im.src=u;
+  var field=this,f=field.files[0];
+  if(!f){PH="";prev();return}
+  g("b_e").textContent="";
+  compress(f,function(d){PH=d;prev();g("b_e").textContent="تم تجهيز الصورة ✓"},function(e){
+    PH="";field.value="";prev();
+    g("b_e").textContent=e&&e.code==="too_large"?"الصورة أكبر من 15 ميجا، اختار صورة أصغر.":"الصورة غير مدعومة، جرّب JPG أو PNG.";
+  });
 };
 g("b_dl").onclick=async function(){
   var nm=V("b_n"),ms=g("b_m").value.trim(),x=T[bt.value],pw=V("b_p");
@@ -537,9 +542,25 @@ function saveFile(name,html,eid){
   })();
 }
 function compress(f,cb,onerr){
-  var im=new Image(),u=URL.createObjectURL(f);
-  im.onload=function(){var s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL("image/jpeg",0.8))};
-  im.onerror=onerr;im.src=u;
+  var fail=typeof onerr==="function"?onerr:function(){};
+  if(!f||(f.type&&!/^image\//i.test(f.type))){var te=new Error("bad_image");te.code="bad_image";fail(te);return}
+  if(f.size>15*1024*1024){var se=new Error("too_large");se.code="too_large";fail(se);return}
+  var im=new Image(),u;
+  try{u=URL.createObjectURL(f)}catch(e){fail(e);return}
+  var released=false;
+  function release(){if(!released){released=true;URL.revokeObjectURL(u)}}
+  im.onload=function(){
+    try{
+      if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth>10000||im.naturalHeight>10000)throw new Error("bad_dimensions");
+      var scale=Math.min(1,800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(im.naturalWidth*scale));c.height=Math.max(1,Math.round(im.naturalHeight*scale));
+      var ctx=c.getContext("2d");if(!ctx)throw new Error("canvas_unavailable");
+      ctx.drawImage(im,0,0,c.width,c.height);
+      var data=c.toDataURL("image/jpeg",0.8);release();cb(data);
+    }catch(e){release();fail(e)}
+  };
+  im.onerror=function(){release();var e=new Error("bad_image");e.code="bad_image";fail(e)};
+  im.src=u;
 }
 g("b_rec").onclick=async function(){
   if(mr&&mr.state==="recording"){mr.stop();return}
@@ -605,7 +626,7 @@ g("b_dl").onclick=async function(){
 };
 // wedding
 var WP="";
-g("w_f").onchange=function(){var f=this.files[0];if(!f)return;compress(f,function(d){WP=d;g("w_e").textContent="تم تجهيز الصورة ✓"},function(){g("w_e").textContent="الصورة غير مدعومة."})};
+g("w_f").onchange=function(){var field=this,f=field.files[0];if(!f){WP="";return}compress(f,function(d){WP=d;g("w_e").textContent="تم تجهيز الصورة ✓"},function(e){WP="";field.value="";g("w_e").textContent=e&&e.code==="too_large"?"الصورة أكبر من 15 ميجا.":"الصورة غير مدعومة."})};
 function invRuntime(){
   function $(i){return document.getElementById(i)}
   $("nm").textContent=I.gr+" ♥ "+I.br;
@@ -639,7 +660,7 @@ g("w_dl").onclick=async function(){
 function norm(s){return String(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\p{L}\p{N}]+/gu,"")}
 var TP="";
 (function(){var c=g("tq");for(var i=1;i<=3;i++){var f=document.createElement("fieldset");f.style.cssText="border:1.5px solid var(--ln);border-radius:16px;display:grid;gap:10px;margin:0";f.innerHTML='<legend>اللغز '+i+(i>1?" (اختياري)":"")+'</legend><label>السؤال<input id="tq'+i+'" maxlength="120" placeholder="مثل: إيه أول أكلة أكلناها مع بعض؟"></label><label>الإجابة<input id="ta'+i+'" maxlength="60"></label><label>جملة تظهر بعد الإجابة الصح<input id="tr'+i+'" maxlength="120"></label>';c.appendChild(f)}})();
-g("t_f").onchange=function(){var f=this.files[0];if(!f)return;compress(f,function(d){TP=d;g("t_e").textContent="تم تجهيز الصورة ✓"},function(){g("t_e").textContent="الصورة غير مدعومة."})};
+g("t_f").onchange=function(){var field=this,f=field.files[0];if(!f){TP="";return}compress(f,function(d){TP=d;g("t_e").textContent="تم تجهيز الصورة ✓"},function(e){TP="";field.value="";g("t_e").textContent=e&&e.code==="too_large"?"الصورة أكبر من 15 ميجا.":"الصورة غير مدعومة."})};
 function trRuntime(){
   function $(i){return document.getElementById(i)}
   function ub(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}

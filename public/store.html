@@ -93,7 +93,7 @@
       if(!available){add.disabled=true;add.textContent="نفد المخزون"}
       grid.append(h("div",{class:"card"},
         p.image?h("img",{src:p.image,alt:p.name,loading:"lazy"}):null,
-        h("h3",{},p.name),h("p",{class:"mu"},p.description),h("div",{class:"pr"},hasVariants?"يبدأ من "+Math.min(...p.variantList.map(v=>v.price==null?p.price:v.price))+" ج.م":p.price+" ج.م"),
+        h("a",{href:"/product/"+(p.slug||p.id),style:"color:inherit;text-decoration:none"},h("h3",{},p.name)),h("p",{class:"mu"},p.description),h("div",{class:"pr"},hasVariants?"يبدأ من "+Math.min(...p.variantList.map(v=>v.price==null?p.price:v.price))+" ج.م":p.price+" ج.م"),
         p.category_name?h("div",{class:"mu"},p.category_name):null,
         p.stock_tracked?h("div",{class:p.stock_quantity>0?"ok":"err"},p.stock_quantity>0?"متاح: "+p.stock_quantity+" قطعة":"غير متاح حاليًا"):null,
         p.featured?h("span",{class:"badge"},"منتج مميز"):null,

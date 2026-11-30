@@ -35,6 +35,7 @@
   </section>
 
   <h2 style="margin-top:24px" data-permission="customers">العملاء</h2>
+  <input id="customerSearch" type="search" data-permission="customers" placeholder="ابحث باسم العميل أو الإيميل أو رقم الهاتف أو رقم الحساب" aria-label="البحث في العملاء">
   <div id="customers" data-permission="customers" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px" data-permission="gifts">الهدايا</h2>
   <div id="gifts" data-permission="gifts" class="mu">جاري التحميل…</div>
@@ -701,6 +702,7 @@ async function loadReviewQueue(){
   }catch(e){box.textContent=msg(e.message)}
 }
 $("#reviewRefresh").onclick=loadReviewQueue;$("#reviewStatusFilter").onchange=loadReviewQueue;
+$("#customerSearch").oninput=()=>{const q=$("#customerSearch").value.trim().toLowerCase();$("#customers").querySelectorAll(":scope > .card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLowerCase().includes(q)})};
 async function loadCustomers(){
   const box=$("#customers");
   try{

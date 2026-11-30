@@ -140,12 +140,18 @@ body>footer{display:none}
 .back{margin:16px 0 0}
 .qrbox{display:grid;gap:14px;justify-items:center}
 .qrbox canvas{background:#fff;border-radius:12px;max-width:100%;height:auto}
+
+#ph_result{margin-top:18px}
+#ph_result .tx{white-space:pre-wrap;line-height:2}
+#ph_result .acts{display:flex;flex-wrap:wrap;gap:8px}
+#phrases .row{margin:12px 0}
+#phrases select,#phrases input{width:100%;min-width:0}
 </style>
 </head>
 <body>
 <script src="/shell.js"></script>
 <div class="hearts" id="hs" aria-hidden="true"></div>
-<header class="bar"><a class="logo" href="#top">حكاية حب</a><nav aria-label="التنقل"><a href="#ai">رسالة حب</a><a href="#demo">النماذج</a><a href="#build">اصنع هديتك</a><a href="#treasure">كنز الحب</a><a href="#wed">دعوة فرح</a><a href="#plans">الباقات</a><a href="#order">اطلب</a><a href="/store">المتجر</a><a href="/account">حسابي</a></nav></header>
+<header class="bar"><a class="logo" href="#top">حكاية حب</a><nav aria-label="التنقل"><a href="#ai">رسالة حب</a><a href="#phrases">مكتبة العبارات</a><a href="#demo">النماذج</a><a href="#build">اصنع هديتك</a><a href="#treasure">كنز الحب</a><a href="#wed">دعوة فرح</a><a href="#plans">الباقات</a><a href="#order">اطلب</a><a href="/store">المتجر</a><a href="/account">حسابي</a></nav></header>
 <div class="w">
 <nav><a class="logo" href="#top">حكاية حب</a><a class="btn o" href="#order">اطلب هديتك</a></nav>
 
@@ -191,6 +197,21 @@ body>footer{display:none}
 <div class="acts"><button class="btn o" id="a_cp" type="button">نسخ</button><a class="btn o" id="a_sh" target="_blank" rel="noopener">مشاركة واتساب</a><button class="btn o" id="a_re" type="button">صياغة جديدة</button><button class="btn" id="a_go" type="button">حوّلها لهدية رقمية 🎁</button></div>
 <div class="note" id="a_nt"></div>
 </div>
+</section>
+
+<section id="phrases" class="card">
+<h2>مكتبة الرسائل والعبارات 💌</h2>
+<p class="sub">اختار المناسبة والنبرة، واكتب الاسم وذكرى بينكم لو حابب. هنجهز لك رسالة تقدر تنسخها أو تستخدمها مباشرة في هديتك.</p>
+<div class="row">
+<label>المناسبة
+<select id="ph_kind"><option value="love">حب ورومانسية</option><option value="birthday">عيد ميلاد</option><option value="anniversary">ذكرى سنوية</option><option value="wedding">خطوبة وزواج</option><option value="sorry">اعتذار ومصالحة</option><option value="mother">الأم</option><option value="father">الأب</option><option value="grad">تخرج ونجاح</option><option value="friend">صداقة</option><option value="thanks">شكر وامتنان</option><option value="support">تشجيع ودعم</option><option value="eid">عيد ومناسبات</option><option value="baby">مولود جديد</option></select></label>
+<label>النبرة<select id="ph_tone"><option value="warm">دافئة وصادقة</option><option value="romantic">رومانسية</option><option value="funny">خفيفة ومرحة</option><option value="poetic">شاعرية</option><option value="formal">راقية ورسمية</option></select></label>
+<label>اسم الشخص<input id="ph_name" maxlength="40" placeholder="مثال: سارة"></label>
+<label>ذكرى أو تفصيلة (اختياري)<input id="ph_memory" maxlength="120" placeholder="أول مقابلة، موقف جميل..."></label>
+</div>
+<div class="row"><label>طول الرسالة<select id="ph_length"><option value="short">قصيرة</option><option value="medium" selected>متوسطة</option><option value="long">طويلة</option></select></label><label>توقيعك (اختياري)<input id="ph_sign" maxlength="40" placeholder="من قلب بيحبك"></label></div>
+<div class="cta"><button class="btn" id="ph_generate" type="button">اكتب رسالة جديدة ✨</button><button class="btn o" id="ph_another" type="button">عبارة مختلفة 🔄</button></div>
+<div class="paper" id="ph_result" aria-live="polite"><h3 id="ph_title">رسالتك هتظهر هنا</h3><div class="tx" id="ph_text">اختار المناسبة واضغط «اكتب رسالة جديدة».</div><div class="acts"><button class="btn o" id="ph_copy" type="button">نسخ الرسالة</button><button class="btn o" id="ph_whatsapp" type="button">مشاركة واتساب</button><button class="btn" id="ph_use" type="button">استخدمها في هديتي 🎁</button></div><div class="note" id="ph_status" role="status"></div></div>
 </section>
 
 <section id="demo">

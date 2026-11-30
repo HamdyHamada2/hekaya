@@ -366,11 +366,12 @@ async function loadOrders(){
       if(o.payment_status==="paid"||o.payment_status==="refunded"){
         const refundBox=h("div",{class:"card",style:"margin-top:10px"});refundBox.hidden=true;
         const refundButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
-          if(!refundBox.hidden){refundBox.hidden=true;refundButton.textContent="رد مبلغ للعميل";return}
+          if(!refundBox.hidden){refundBox.hidden=true;refundButton.textContent="تسجيل رد مبلغ منفّذ";return}
           refundBox.hidden=false;refundBox.textContent="جاري تحميل سجل رد المبالغ…";refundButton.disabled=true;
           try{
             const data=await api("/admin/orders/"+o.id+"/refunds");refundBox.textContent="";
             refundBox.append(h("b",{},"إجمالي المبلغ المرتجع: "+moneyEGP(data.refunded_total)),
+              h("div",{class:"mu"},"تنبيه: المتجر يسجل عملية الرد محاسبيًا فقط؛ نفّذ التحويل أو رد المبلغ فعليًا من وسيلة الدفع أولًا."),
               h("div",{class:"mu"},"المتبقي القابل للرد: "+moneyEGP(data.remaining)));
             data.refunds.forEach(item=>refundBox.append(h("div",{class:"mu"},"رد "+moneyEGP(item.amount)+" · "+date(item.created_at)+" · "+(item.employee_name||"النظام")+(item.reason?" · "+item.reason:"")+(item.external_reference?" · مرجع: "+item.external_reference:""))));
             if(data.remaining>0){

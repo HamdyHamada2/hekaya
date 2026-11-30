@@ -140,3 +140,27 @@ textarea{min-height:112px}
 @media(min-width:860px) and (max-width:1120px){.hk-in{padding-inline:12px}.hk-logo{font-size:20px}.hk-nav a{padding-inline:8px;font-size:13px}}
 @media(max-width:859px){.hk-tabs a{min-width:0}.hk-tabs a span{white-space:nowrap;font-size:10px}.hk-tabs a:active{background:rgba(240,217,160,.08)}}
 @media(prefers-reduced-motion:reduce){.hk-nav a,.hk-tabs a,.btn{transition:none}}
+
+/* Premium Hekaya experience system — gold identity preserved */
+:root{--surface:rgba(32,28,34,.88);--surface-soft:rgba(240,217,160,.045);--gold-line:rgba(240,217,160,.22)}
+.w{max-width:1160px}
+.card{box-shadow:0 12px 32px rgba(0,0,0,.12);transition:border-color .2s,transform .2s,box-shadow .2s}
+.card:hover{border-color:var(--gold-line)}
+.btn{min-height:46px}
+.btn.o{border-color:var(--gold-line)}
+input,select,textarea{min-height:46px;border-color:var(--gold-line);background:rgba(13,12,15,.72);transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,217,160,.09);outline:none}
+.hk-in{max-width:1200px}
+.hk-nav{gap:1px;overflow-x:auto;scrollbar-width:none}
+.hk-nav::-webkit-scrollbar{display:none}
+.hk-nav a{padding:7px 8px;font-size:12px}
+.hk-logo{flex-shrink:0}
+.hk-head-actions{flex-shrink:0}
+.hk-flinks{row-gap:10px}
+.hk-flinks a{padding:4px 0}
+@media(min-width:1120px){.hk-nav{display:flex}.hk-tabs{display:none}}
+@media(max-width:1119px){.hk-nav{display:none}.hk-tabs{display:grid}.hk-in{height:var(--hdr)}body{padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom,0px))}}
+@media(max-width:520px){.w{padding-inline:14px}.card{padding:15px;border-radius:17px}.btn{padding-inline:18px}.hk-tabs a{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.card,.btn,.hk-nav a,.hk-tabs a{transition:none}}
+html[data-hk-theme="light"] input,html[data-hk-theme="light"] select,html[data-hk-theme="light"] textarea{background:#fffdf8;border-color:rgba(126,94,56,.28);color:#2b241e}
+html[data-hk-theme="light"] .card{box-shadow:0 12px 28px rgba(88,65,35,.06)}

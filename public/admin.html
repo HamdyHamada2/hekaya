@@ -99,6 +99,7 @@
     </div>
     <div class="row">
       <label style="flex:1;min-width:130px">كود المنتج SKU<input id="p_sku" maxlength="40" dir="ltr" placeholder="HK-GIFT-001"></label>
+      <label style="flex:1;min-width:130px">رابط المنتج المختصر (اختياري)<input id="p_slug" maxlength="80" dir="ltr" placeholder="rose-gift-box"></label>
       <label style="flex:1;min-width:130px">التصنيف<select id="p_cat"><option value="">بدون تصنيف</option></select></label>
     </div>
     <label>الصورة الرئيسية<input id="p_i" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -255,7 +256,7 @@ $("#p_i").onchange=function(){const f=this.files[0];if(!f)return;compressImage(f
 $("#pf").onsubmit=async e=>{
   e.preventDefault();$("#p_e").textContent="";
   const body={name:$("#p_n").value,description:$("#p_d").value,seo_title:$("#p_seo_title").value,seo_description:$("#p_seo_description").value,price:parseInt($("#p_p").value,10),image:img,active:$("#p_a").checked?1:0,
-    sku:$("#p_sku").value.trim()||null,category_id:$("#p_cat").value?Number($("#p_cat").value):null,
+    sku:$("#p_sku").value.trim()||null,slug:$("#p_slug").value.trim().toLowerCase()||null,category_id:$("#p_cat").value?Number($("#p_cat").value):null,
     cost_price:$("#p_cost").value===""?null:Number($("#p_cost").value),compare_at_price:$("#p_compare").value===""?null:Number($("#p_compare").value),
     stock_tracked:$("#p_track").checked,stock_quantity:Number($("#p_stock").value||0),low_stock_threshold:Number($("#p_low").value||0),featured:$("#p_featured").checked};
   try{
@@ -827,7 +828,7 @@ async function loadProds(){
   try{const ps=await api("/admin/products");box.textContent="";
     ps.forEach(p=>box.append(h("div",{class:"card row"},p.image?h("img",{src:p.image,alt:"",style:"width:56px;height:56px;border-radius:10px;object-fit:cover"}):null,
       h("div",{style:"flex:1;min-width:120px"},h("b",{},p.name),h("div",{class:"mu"},(p.sku||"بدون SKU")+" · "+(p.category_name||"بدون تصنيف")),h("div",{class:"mu"},p.price+" ج.م"+(p.compare_at_price?" · قبل الخصم "+p.compare_at_price+" ج.م":"")+(p.stock_tracked?" · المتاح "+p.stock_quantity:" · مخزون غير متتبع")+(p.active?"":" · مؤرشف"))),
-      h("button",{class:"btn o",type:"button",onclick:()=>{editing=p.id;img=p.image;$("#p_n").value=p.name;$("#p_d").value=p.description;$("#p_seo_title").value=p.seo_title||"";$("#p_seo_description").value=p.seo_description||"";$("#p_p").value=p.price;$("#p_compare").value=p.compare_at_price||"";$("#p_cost").value=p.cost_price??"";$("#p_sku").value=p.sku||"";$("#p_cat").value=p.category_id||"";$("#p_track").checked=!!p.stock_tracked;$("#p_stock").value=p.stock_quantity||0;$("#p_low").value=p.low_stock_threshold??5;$("#p_featured").checked=!!p.featured;$("#p_a").checked=!!p.active;$("#variantsPanel").hidden=false;loadVariants(p.id);loadProductImages(p.id);$("#p_stock").disabled=!!p.stock_tracked;$("#p_track").disabled=!!p.stock_tracked;$("#p_stock_hint").textContent=p.stock_tracked?"تعديل الكمية يتم من قسم المخزون لتسجيل حركة صحيحة.":"يمكن تفعيل التتبع وتحديد الرصيد الافتتاحي.";$("#p_c").hidden=false;window.scrollTo({top:$("#pf").offsetTop-80,behavior:"smooth"})}},"تعديل"),
+      h("button",{class:"btn o",type:"button",onclick:()=>{editing=p.id;img=p.image;$("#p_n").value=p.name;$("#p_d").value=p.description;$("#p_seo_title").value=p.seo_title||"";$("#p_seo_description").value=p.seo_description||"";$("#p_p").value=p.price;$("#p_compare").value=p.compare_at_price||"";$("#p_cost").value=p.cost_price??"";$("#p_sku").value=p.sku||"";$("#p_slug").value=p.slug||"";$("#p_cat").value=p.category_id||"";$("#p_track").checked=!!p.stock_tracked;$("#p_stock").value=p.stock_quantity||0;$("#p_low").value=p.low_stock_threshold??5;$("#p_featured").checked=!!p.featured;$("#p_a").checked=!!p.active;$("#variantsPanel").hidden=false;loadVariants(p.id);loadProductImages(p.id);$("#p_stock").disabled=!!p.stock_tracked;$("#p_track").disabled=!!p.stock_tracked;$("#p_stock_hint").textContent=p.stock_tracked?"تعديل الكمية يتم من قسم المخزون لتسجيل حركة صحيحة.":"يمكن تفعيل التتبع وتحديد الرصيد الافتتاحي.";$("#p_c").hidden=false;window.scrollTo({top:$("#pf").offsetTop-80,behavior:"smooth"})}},"تعديل"),
       h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المنتج وإخفاؤه من المتجر؟"))return;try{await api("/admin/products/"+p.id,"DELETE");loadProds()}catch(e){alert(msg(e.message))}}},"أرشفة"))));
   }catch(e){box.textContent=msg(e.message)}
 }

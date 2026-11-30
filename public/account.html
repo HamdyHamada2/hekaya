@@ -72,6 +72,7 @@
   </form>
   <h2 style="margin-top:24px">هداياي</h2><div id="gifts" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
+  <h2 style="margin-top:24px">تقييمات مشترياتي</h2><div id="myReviews" class="mu">جاري تحميل التقييمات…</div>
 </div>
 </main>
 <script src="/shell.js"></script>
@@ -183,6 +184,45 @@ async function loadGifts(){
         h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("حذف الهدية نهائيًا؟"))return;try{await api("/my/gifts/"+g.id,"DELETE");loadGifts()}catch(e){alert(msg(e.message))}}},"حذف")))});
   }catch(e){box.textContent=msg(e.message)}
 }
+let myReviewMap=new Map();
+async function loadReviewData(){
+  const box=$("#myReviews");box.textContent="جاري تحميل التقييمات…";
+  try{
+    const [ordersResponse,reviews]=await Promise.all([api("/my/orders"),api("/my/reviews")]);
+    myReviewMap=new Map(reviews.map(r=>[Number(r.product_id),r]));
+    const products=new Map();
+    (ordersResponse.orders||[]).filter(o=>o.status==="done").forEach(o=>(o.items||[]).forEach(item=>{
+      if(!products.has(Number(item.id)))products.set(Number(item.id),{id:Number(item.id),name:item.name,order_id:o.id});
+    }));
+    box.textContent="";
+    if(!products.size){box.textContent="بعد استلام طلبك، هتقدر تقيّم المنتجات من هنا.";return}
+    products.forEach(product=>{
+      const review=myReviewMap.get(product.id);
+      const card=h("div",{class:"card"},h("b",{},product.name),h("div",{class:"mu"},"طلب مستلم #"+product.order_id));
+      if(review&&review.status!=="rejected"){
+        const status=review.status==="approved"?"تم نشر تقييمك، شكرًا ليك ❤️":"تقييمك وصلنا وبيتم مراجعته قبل النشر.";
+        card.append(h("div",{class:review.status==="approved"?"ok":"mu"},status),
+          h("div",{}, "التقييم: "+"★".repeat(review.rating)+"☆".repeat(5-review.rating)),
+          review.review?h("p",{},review.review):null);
+      }else{
+        const rating=h("select",{},[5,4,3,2,1].map(n=>h("option",{value:n},n+" نجوم "+"★".repeat(n))));
+        const reviewText=h("textarea",{rows:"3",maxlength:"600",placeholder:"احكيلنا رأيك في المنتج (اختياري)"});
+        if(review){rating.value=String(review.rating);reviewText.value=review.review||""}
+        const status=h("div",{class:"mu",role:"status"});
+        const submit=h("button",{class:"btn",type:"button",onclick:async()=>{
+          submit.disabled=true;status.textContent="جاري إرسال تقييمك…";
+          try{
+            await api("/my/products/"+product.id+"/reviews","POST",{rating:Number(rating.value),review:reviewText.value});
+            status.className="ok";status.textContent="تم إرسال تقييمك للمراجعة. شكرًا ليك ❤️";
+            await loadReviewData();
+          }catch(e){status.className="err";status.textContent=msg(e.message);submit.disabled=false}
+        }},"إرسال التقييم");
+        card.append(h("label",{},"عدد النجوم",rating),h("label",{},"رأيك في المنتج",reviewText),submit,status);
+      }
+      box.append(card);
+    });
+  }catch(e){box.textContent=msg(e.message)}
+}
 async function loadOrders(){
   const box=$("#orders");
   try{const r=await api("/my/orders");box.textContent="";
@@ -200,7 +240,7 @@ $("#f_fg").onsubmit=async e=>{e.preventDefault();$("#fg_msg").className="err";$(
   if(!u){$("#auth").hidden=false;return}
   $("#panel").hidden=false;$("#hello").textContent="أهلًا "+u.name+" 👋";
   if(u.role==="admin")$("#hello").after(h("p",{},h("a",{class:"btn",href:"/admin"},"فتح لوحة الإدارة")));
-  loadGifts();loadOrders();loadReferral();loadCustomerData();
+  loadGifts();loadReferral();loadCustomerData();loadReviewData().then(loadOrders);
 })();
 async function loadOrders(){
   const box=$("#orders");

@@ -568,6 +568,20 @@ async function route(req, env, ctx) {
     const r = await env.DB.prepare("SELECT id,name,slug,description,image FROM product_categories WHERE active=1 ORDER BY sort_order,id").all();
     return J(r.results);
   }
+  if ((x = p.match(/^\/api\/my\/orders\/(\d+)\/cancel$/)) && m === "POST") {
+    needUser(user);
+    const orderId=Number(x[1]);
+    const current=await env.DB.prepare("SELECT id,status,payment_status,method,coupon FROM orders WHERE id=? AND user_id=?").bind(orderId,user.id).first();
+    if(!current)return E("not_found",404);
+    if(current.status!=="new"||current.payment_status==="paid")return E("order_not_cancellable",409);
+    const nextPayment=current.method==="online"?"failed":current.payment_status;
+    const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status=? WHERE id=? AND user_id=? AND status='new' AND payment_status!='paid'")
+      .bind(nextPayment,orderId,user.id).run();
+    if(!changed.meta.changes)return E("order_status_conflict",409);
+    await releaseInventory(env,orderId);
+    if(current.coupon)await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
+    return J({ok:true,status:"cancelled"});
+  }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
     const r = await env.DB.prepare("SELECT id,name,items,total,method,status,payment_status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();

@@ -230,21 +230,18 @@ async function reserveInventory(env, orderId, lines, expiresAt = null) {
     const current=await env.DB.prepare("SELECT stock_quantity FROM "+table+" WHERE id=? AND active=1 AND stock_tracked=1").bind(stockId).first();
     if(!current||current.stock_quantity<line.qty){await releaseInventory(env,orderId);return false;}
     const now=Date.now(),after=current.stock_quantity-line.qty;
-    const updated=await env.DB.prepare("UPDATE "+table+" SET stock_quantity=?,updated_at=? WHERE id=? AND active=1 AND stock_tracked=1 AND stock_quantity=?")
-      .bind(after,now,stockId,current.stock_quantity).run();
-    if (!updated.meta.changes) {
-      await releaseInventory(env, orderId);
-      return false;
-    }
     try {
-      await env.DB.batch([
-        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,variant_id,quantity,status,expires_at,created_at,updated_at) VALUES(?,?,?,?,'reserved',?,?,?)")
+      const results=await env.DB.batch([
+        env.DB.prepare("UPDATE "+table+" SET stock_quantity=?,updated_at=? WHERE id=? AND active=1 AND stock_tracked=1 AND stock_quantity=?")
+          .bind(after,now,stockId,current.stock_quantity),
+        env.DB.prepare("INSERT INTO inventory_reservations(order_id,product_id,variant_id,quantity,status,expires_at,created_at,updated_at) SELECT ?,?,?,?,'reserved',?,?,? WHERE changes()=1")
           .bind(orderId,line.id,line.variant_id||null,line.qty,expiresAt,now,now),
-        env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) VALUES(?,?,?, 'reservation',?,?,?,'حجز مخزون لطلب',?)")
+        env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,movement_type,quantity,before_quantity,after_quantity,note,created_at) SELECT ?,?,?, 'reservation',?,?,?,'حجز مخزون لطلب',? WHERE changes()=1")
           .bind(line.id,line.variant_id||null,orderId,-line.qty,current.stock_quantity,after,now)
       ]);
+      if(!results[0]?.meta?.changes){await releaseInventory(env,orderId);return false;}
     } catch(e) {
-      await env.DB.prepare("UPDATE "+(line.variant_id?"product_variants":"products")+" SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=?").bind(line.qty,Date.now(),line.variant_id||line.id).run();
+      await releaseInventory(env,orderId);
       throw e;
     }
   }

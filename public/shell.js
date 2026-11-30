@@ -143,6 +143,14 @@
     setUser(u) { const a = !!(u && (u.role === "admin" || u.role === "employee")); if (a !== admin) { admin = a; if (inited) render(); } },
   };
 
-  function init() { build(); render(); apply(); inited = true; }
+  async function syncUserNav() {
+    try {
+      const r = await fetch("/api/me", { credentials: "same-origin" });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (data && data.user) HK.setUser(data.user);
+    } catch (e) {}
+  }
+  function init() { build(); render(); apply(); inited = true; syncUserNav(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

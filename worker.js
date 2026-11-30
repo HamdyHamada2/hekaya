@@ -767,7 +767,7 @@ async function route(req, env, ctx) {
       if(start!==null){orderWhere.push("COALESCE(paid_at,created_at)>=?");orderValues.push(start);saleWhere.push("m.created_at>=?");saleValues.push(start);expenseWhere.push("expense_date>=?");expenseValues.push(start);}
       if(end!==null){orderWhere.push("COALESCE(paid_at,created_at)<=?");orderValues.push(end);saleWhere.push("m.created_at<=?");saleValues.push(end);expenseWhere.push("expense_date<=?");expenseValues.push(end);}
       const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total),0) AS amount,COUNT(*) AS count FROM orders WHERE "+orderWhere.join(" AND ")).bind(...orderValues).first();
-      const cogs=await env.DB.prepare("SELECT COALESCE(SUM((-m.quantity)*m.unit_cost),0) AS amount,COALESCE(SUM(CASE WHEN m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE "+saleWhere.join(" AND ")).bind(...saleValues).first();
+      const cogs=await env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN m.movement_type IN ('sale','return') THEN (-m.quantity)*m.unit_cost ELSE 0 END),0) AS amount,COALESCE(SUM(CASE WHEN m.movement_type='sale' AND m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE m.movement_type IN ('sale','return') AND o.payment_status='paid' AND o.status!='cancelled'"+(start!==null?" AND m.created_at>=?":"")+(end!==null?" AND m.created_at<=?":"")).bind(...saleValues).first();
       const expenseSql="SELECT COALESCE(SUM(amount),0) AS amount,COUNT(*) AS count FROM expenses"+(expenseWhere.length?" WHERE "+expenseWhere.join(" AND "):"");
       const expenses=await env.DB.prepare(expenseSql).bind(...expenseValues).first();
       return J({from:from||null,to:to||null,revenue:revenue.amount,paid_orders:revenue.count,cost_of_goods:cogs.amount,uncosted_sale_units:cogs.uncosted_units,expenses:expenses.amount,expense_count:expenses.count,gross_profit_known:revenue.amount-cogs.amount,net_profit_known:revenue.amount-cogs.amount-expenses.amount});
@@ -1106,12 +1106,11 @@ async function route(req, env, ctx) {
         if(!line)return E("return_item_not_in_order",400);
         const product=await env.DB.prepare("SELECT id,stock_tracked,stock_quantity,cost_price FROM products WHERE id=?").bind(productId).first();
         if(!product)return E("return_product_missing",409);
-        let tracked=!!product.stock_tracked,stockId=productId,stockTable="products",unitCost=product.cost_price;
+        let tracked=!!product.stock_tracked,stockId=productId,stockTable="products",unitCost=null;
         if(variantId!==null){
-          const variant=await env.DB.prepare("SELECT id,product_id,stock_tracked,stock_quantity,cost_price FROM product_variants WHERE id=? AND product_id=?").bind(variantId,productId).first();
+          const variant=await env.DB.prepare("SELECT id,product_id,stock_tracked,stock_quantity FROM product_variants WHERE id=? AND product_id=?").bind(variantId,productId).first();
           if(!variant)return E("return_variant_missing",409);
           tracked=!!variant.stock_tracked;stockId=variant.id;stockTable="product_variants";
-          if(variant.cost_price!=null)unitCost=variant.cost_price;
         }
         let soldQty=line.qty;
         if(tracked){
@@ -1119,7 +1118,8 @@ async function route(req, env, ctx) {
           soldQty=fulfilled.quantity;
           if(soldQty<1)return E("return_sale_not_fulfilled",409);
           const sale=await env.DB.prepare("SELECT unit_cost FROM inventory_movements WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND movement_type='sale' ORDER BY id DESC LIMIT 1").bind(orderId,productId,variantId).first();
-          if(sale&&sale.unit_cost!=null)unitCost=sale.unit_cost;
+          // A return reverses the exact recorded sale cost; never substitute today's product cost.
+          if(sale)unitCost=sale.unit_cost;
         }
         const already=await env.DB.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM order_returns WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0)").bind(orderId,productId,variantId).first();
         if(already.quantity+qty>soldQty)return E("return_quantity_exceeded",409);

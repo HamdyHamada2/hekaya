@@ -61,12 +61,38 @@ async function mountHeader() {
   } catch (e) { return null; }
 }
 function compressImage(file, max, cb, fail) {
-  const im = new Image(), u = URL.createObjectURL(file);
+  const reject = typeof fail === "function" ? fail : () => {};
+  if (!file || (file.type && !/^image\//i.test(file.type))) {
+    const error = new Error("bad_image"); error.code = "bad_image"; reject(error); return;
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    const error = new Error("image_too_large"); error.code = "too_large"; reject(error); return;
+  }
+  let url;
+  try { url = URL.createObjectURL(file); } catch (error) { reject(error); return; }
+  const im = new Image();
+  let released = false;
+  const release = () => { if (!released) { released = true; URL.revokeObjectURL(url); } };
   im.onload = () => {
-    const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
-    c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(u); cb(c.toDataURL("image/jpeg", 0.7));
+    let data;
+    try {
+      if (!im.naturalWidth || !im.naturalHeight || im.naturalWidth > 10000 || im.naturalHeight > 10000) {
+        throw new Error("bad_image_dimensions");
+      }
+      const scale = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(im.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(im.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("canvas_unavailable");
+      context.drawImage(im, 0, 0, canvas.width, canvas.height);
+      data = canvas.toDataURL("image/jpeg", 0.7);
+    } catch (error) {
+      release(); reject(error); return;
+    }
+    release();
+    try { cb(data); } catch (error) { reject(error); }
   };
-  im.onerror = fail; im.src = u;
+  im.onerror = () => { release(); const error = new Error("bad_image"); error.code = "bad_image"; reject(error); };
+  im.src = url;
 }

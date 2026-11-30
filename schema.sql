@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
   options TEXT NOT NULL DEFAULT '{}',
   price INTEGER,
   compare_at_price INTEGER,
+  cost_price INTEGER,
   stock_tracked INTEGER NOT NULL DEFAULT 0 CHECK (stock_tracked IN (0,1)),
   stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
   low_stock_threshold INTEGER NOT NULL DEFAULT 5 CHECK (low_stock_threshold >= 0),

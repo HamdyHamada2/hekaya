@@ -983,7 +983,7 @@ async function route(req, env, ctx) {
     moments.sort((a,b)=>b.createdAt-a.createdAt);
     return J({moments:moments.slice(0,200),truncated:listed.list_complete===false});
   }
-  if ((x = p.match(/^\\/api\\/my\\/moments\\/([A-Za-z0-9_-]{16})$/)) && m === "DELETE") {
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})$/)) && m === "DELETE") {
     needUser(user);
     const raw = await env.GIFTS.get("moment:" + x[1]);
     if (!raw) return E("not_found",404);

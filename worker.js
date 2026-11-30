@@ -1106,7 +1106,7 @@ async function route(req, env, ctx) {
       const startsAt=startsText?Date.parse(startsText+"T00:00:00.000Z"):0;
       if(startsText&&!/^\d{4}-\d{2}-\d{2}$/.test(startsText)||startsText&&!Number.isFinite(startsAt))return E("bad_input");
       try {
-        await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+        await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at,starts_at,max_discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
           .bind(code, kind, value, minT, maxU, 0, days ? Date.now() + days * 86400_000 : 0, 1, b.first_order_only ? 1 : 0, null, Date.now(), startsAt, maxDiscount).run();
       } catch (e) { if (/UNIQUE|PRIMARY/i.test(String((e && e.message) || ""))) return E("code_taken", 409); throw e; }
       return J({ ok: true, code }, 201);

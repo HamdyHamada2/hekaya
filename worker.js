@@ -1310,14 +1310,11 @@ async function route(req, env, ctx) {
         const reference=typeof b.external_reference==="string"?b.external_reference.trim().slice(0,80):"";
         if(!Number.isInteger(amount)||amount<1||amount>100000000)return E("bad_refund_amount");
         const now=Date.now();
-        const result=await env.DB.batch([
-          env.DB.prepare("INSERT INTO order_refunds(order_id,amount,reason,employee_id,external_reference,created_at) SELECT ?,?,?,?,?,? FROM orders o WHERE o.id=? AND o.payment_status='paid' AND ?<=(o.total-(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=o.id))")
-            .bind(orderId,amount,reason,user.id,reference,now,orderId,amount),
-          env.DB.prepare("UPDATE orders SET payment_status='refunded' WHERE id=? AND payment_status='paid' AND (SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=?) >= total AND changes()=1")
-            .bind(orderId,orderId)
-        ]);
-        if(!result[0]?.meta?.changes)return E("refund_limit_exceeded",409);
+        const inserted=await env.DB.prepare("INSERT INTO order_refunds(order_id,amount,reason,employee_id,external_reference,created_at) SELECT ?,?,?,?,?,? FROM orders o WHERE o.id=? AND o.payment_status='paid' AND ?<=(o.total-(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=o.id))")
+          .bind(orderId,amount,reason,user.id,reference,now,orderId,amount).run();
+        if(!inserted.meta.changes)return E("refund_limit_exceeded",409);
         const sum=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS refunded FROM order_refunds WHERE order_id=?").bind(orderId).first();
+        if(sum.refunded>=order.total)await env.DB.prepare("UPDATE orders SET payment_status='refunded' WHERE id=? AND payment_status='paid' AND (SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=?)>=?").bind(orderId,orderId,order.total).run();
         await auditActivity(env,user,"order.refund_recorded","order",orderId,{amount,refunded_total:sum.refunded,reason,external_reference:reference});
         return J({ok:true,refunded_total:sum.refunded,remaining:Math.max(0,order.total-sum.refunded),fully_refunded:sum.refunded>=order.total},201);
       }

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /reset
+Disallow: /thanks
+Disallow: /g/
+Disallow: /q/
+Disallow: /api/
+
+# Private and transactional pages are not intended for search results.

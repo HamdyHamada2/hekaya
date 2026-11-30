@@ -42,7 +42,7 @@ const ERR = {
   too_many_images: "المنتج وصل للحد الأقصى وهو 12 صورة.",
   bad_payment_status: "حالة الدفع غير صحيحة.",
   order_not_cancellable: "الطلب لم يعد قابلًا للإلغاء؛ تواصل مع خدمة العملاء لو محتاج مساعدة.",
-  order_status_conflict: "حالة الطلب اتغيرت بالفعل. حدّث الصفحة.",
+  order_status_conflict: "حالة الطلب اتغيرت بالفعل. حدّث الصفحة.", invalid_status_transition: "الانتقال بين حالتي الطلب غير مسموح.",
   variant_parent_stock_enabled: "أوقف تتبع مخزون المنتج الرئيسي قبل تفعيل مخزون مستقل للمتغير.",
   variant_exists: "تركيبة اللون والمقاس دي مضافة بالفعل.",
   server_error: "قاعدة البيانات مش جاهزة. نفّذ ملف schema.sql في D1 Console.",

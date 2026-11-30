@@ -953,6 +953,7 @@ async function route(req, env, ctx) {
     if (kind === "daily" && (!Array.isArray(d.items) || d.items.length < 2 || d.items.length > 31 || d.items.some(v => !str(v,2,500)))) return E("bad_input");
     const id = newId(), createdAt = Date.now();
     await env.GIFTS.put("moment:" + id, JSON.stringify({id,kind,title,owner,data:d,createdAt,userId:user?.id||null}), {expirationTtl:365*86400});
+    if (user?.id) await env.GIFTS.put("user-moment:" + user.id + ":" + id, JSON.stringify({id,kind,title,owner,createdAt}), {expirationTtl:365*86400});
     return J({id,url:"/stories?id="+id},201);
   }
   if ((x = p.match(/^\/api\/moments\/([A-Za-z0-9_-]{16})$/)) && m === "GET") {
@@ -970,18 +971,15 @@ async function route(req, env, ctx) {
   }
   if (p === "/api/my/moments" && m === "GET") {
     needUser(user);
-    const listed = await env.GIFTS.list({prefix:"moment:",limit:1000});
+    const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});
     const moments = [];
     for (const key of listed.keys) {
       const raw = await env.GIFTS.get(key.name);
       if (!raw) continue;
-      try {
-        const item = JSON.parse(raw);
-        if (item.userId === user.id) moments.push({id:item.id,kind:item.kind,title:item.title,owner:item.owner,createdAt:item.createdAt});
-      } catch {}
+      try { moments.push(JSON.parse(raw)); } catch {}
     }
     moments.sort((a,b)=>b.createdAt-a.createdAt);
-    return J({moments:moments.slice(0,200),truncated:listed.list_complete===false});
+    return J({moments:moments.slice(0,100),truncated:listed.list_complete===false});
   }
   if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})$/)) && m === "DELETE") {
     needUser(user);
@@ -990,6 +988,7 @@ async function route(req, env, ctx) {
     const item = JSON.parse(raw);
     if (item.userId !== user.id && user.role !== "admin") return E("forbidden",403);
     await env.GIFTS.delete("moment:" + x[1]);
+    if (item.userId) await env.GIFTS.delete("user-moment:" + item.userId + ":" + x[1]);
     return J({ok:true});
   }
   // ---- quiz "how well do you know me" (KV only)

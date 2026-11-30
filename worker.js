@@ -85,6 +85,37 @@ async function sendMail(env, { to, subject, html }) {
   if (!r.ok) throw new Error("mail_" + r.status);
 }
 
+function escapeEmailHtml(value) {
+  return String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+const ORDER_STATUS_EMAIL_LABELS={new:"تم استلام الطلب",paid:"تم تأكيد الدفع",preparing:"جاري تجهيز الطلب",shipped:"خرج الطلب للتوصيل",done:"تم تسليم الطلب",cancelled:"تم إلغاء الطلب"};
+function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
+  if(!mailReady(env)||!ctx||typeof ctx.waitUntil!=="function")return;
+  const task=(async()=>{
+    const order=await env.DB.prepare("SELECT o.id,o.name,o.total,o.items,o.status,o.payment_status,o.method,o.shipping_provider,o.tracking_number,o.tracking_url,u.email FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?").bind(orderId).first();
+    if(!order||!order.email)return;
+    let items=[];try{items=JSON.parse(order.items||"[]")}catch{}
+    const itemHtml=items.map(item=>"<li>"+escapeEmailHtml(item.name)+" × "+Number(item.qty||0)+"</li>").join("");
+    const tracking=order.tracking_number
+      ? "<p>رقم التتبع: <b>"+escapeEmailHtml(order.tracking_number)+"</b>"+(order.shipping_provider?" · "+escapeEmailHtml(order.shipping_provider):"")+"</p>"
+      +(order.tracking_url?"<p><a href=\""+escapeEmailHtml(order.tracking_url)+"\">تتبع الشحنة</a></p>":"")
+      : "";
+    const html='<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#29231f">'+
+      "<h2>حكاية حب</h2><h3>"+escapeEmailHtml(headline)+"</h3>"+
+      "<p>أهلًا "+escapeEmailHtml(order.name)+"،</p>"+
+      (detail?"<p>"+escapeEmailHtml(detail)+"</p>":"")+
+      "<p>رقم الطلب: <b>#"+order.id+"</b></p>"+
+      "<p>الحالة: "+escapeEmailHtml(ORDER_STATUS_EMAIL_LABELS[order.status]||order.status)+" · الدفع: "+escapeEmailHtml(order.payment_status)+"</p>"+
+      "<p>إجمالي الطلب: <b>"+Number(order.total).toLocaleString("ar-EG")+" ج.م</b></p>"+
+      "<ul>"+itemHtml+"</ul>"+tracking+
+      '<p><a href="https://hekaya-hob.hamdyhamada16141.workers.dev/account">افتح حسابك لمتابعة الطلب</a></p>'+
+      "<p>شكرًا لاختيارك حكاية حب ❤️</p></div>";
+    await sendMail(env,{to:order.email,subject:headline+" · الطلب #"+order.id+" | حكاية حب",html});
+  })().catch(error=>console.error("order notification failed",error));
+  ctx.waitUntil(task);
+}
+
+
 // ===== worker =====
 
 const COOKIE = "hk_sid";
@@ -424,7 +455,7 @@ async function route(req, env, ctx) {
   }
 
   if (!env.DB || !env.GIFTS) return E("not_configured", 500);
-  if (p === "/api/pay/webhook" && m === "POST") return webhook(req, env, url);
+  if (p === "/api/pay/webhook" && m === "POST") return webhook(req, env, url, ctx);
   // Reject cross-origin browser mutations. SameSite=Lax cookies remain a second layer.
   if (m !== "GET" && m !== "HEAD") {
     const origin = req.headers.get("Origin");
@@ -782,7 +813,7 @@ async function route(req, env, ctx) {
     const r = await env.DB.prepare("SELECT id,name,items,total,method,status,payment_status,coupon,discount,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(user.id).all();
     return J({ orders: r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })) });
   }
-  if (p === "/api/orders" && m === "POST") return createOrder(req, env, user);
+  if (p === "/api/orders" && m === "POST") return createOrder(req, env, user, ctx);
 
   // ---- coupons
   if (p === "/api/coupons/check" && m === "POST") {
@@ -1553,7 +1584,7 @@ async function route(req, env, ctx) {
   return E("not_found", 404);
 }
 
-async function createOrder(req, env, user) {
+async function createOrder(req, env, user, ctx) {
   await sweepExpiredInventory(env);
   await limit(env, "order:" + ip(req), 30, 86400);
   const b = await readBody(req);
@@ -1626,6 +1657,7 @@ async function createOrder(req, env, user) {
     try {
       const pay = await createPayment(env, { id, total, name, phone });
       await env.DB.prepare("UPDATE orders SET pay_ref=? WHERE id=?").bind(pay.ref, id).run();
+      queueOrderNotice(ctx,env,id,"تم استلام طلبك","بدأنا متابعة طلبك، واستكمل الدفع من الصفحة المخصصة.");
       return J({ ...base, pay_url: pay.pay_url }, 201);
     } catch {
       await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status='failed' WHERE id=?").bind(id).run();
@@ -1634,10 +1666,11 @@ async function createOrder(req, env, user) {
       return E("payment_failed", 502);
     }
   }
+  queueOrderNotice(ctx,env,id,"تم استلام طلبك","وصلنا طلبك بنجاح، وهنبعتلك تحديثات أول ما حالته تتغير.");
   return J(base, 201);
 }
 
-async function webhook(req, env, url) {
+async function webhook(req, env, url, ctx) {
   if (!paymobReady(env)) return E("not_configured", 503);
   let b; try { b = await req.json(); } catch { return E("bad_json"); }
   const obj = b && b.obj;

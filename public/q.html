@@ -31,7 +31,7 @@ $("#f").onsubmit=async e=>{
     $("#f").hidden=true;const b=$("#res");b.hidden=false;b.textContent="";
     const pct=r.score/r.total,say=pct===1?"إنت فعلًا عارفني! 💞":pct>=.6?"عارفني كويس 😉":pct>=.3?"لسه محتاج تتعرف عليا أكتر 😅":"إنت مين أصلًا؟ 😂";
     b.append(h("h2",{},"نتيجتك: "+r.score+" من "+r.total),h("p",{},say));
-    quiz.questions.forEach((q,i)=>{const ok=answers[i]===r.correct[i];b.append(h("div",{class:ok?"ok":"err"},(ok?"✅ ":"❌ ")+q.q+" — "+(ok?q.options[answers[i]]:"الصح: "+q.options[r.correct[i]])))});
+    b.append(h("p",{class:"mu"},"تم تسجيل إجاباتك. صاحب الاختبار يقدر يشوف نتيجتك من صفحة اختباراته."));
     b.append(h("p",{},h("a",{class:"btn",href:"/quiz"},"اعمل اختبارك أنت")));
   }catch(er){$("#e").textContent=er.message==="rate_limited"?"جاوبت كتير، جرّب بكرة.":msg(er.message)}
 };

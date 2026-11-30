@@ -755,6 +755,12 @@ async function route(req, env, ctx) {
     }
     if (p === "/api/admin/customers" && m === "GET") { const r = await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE role != 'admin' ORDER BY id DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
+    if (p === "/api/admin/finance/reports" && m === "GET") {
+      const revenue=await env.DB.prepare("SELECT COALESCE(SUM(total),0) AS amount,COUNT(*) AS count FROM orders WHERE payment_status='paid'").first();
+      const cogs=await env.DB.prepare("SELECT COALESCE(SUM((-m.quantity)*m.unit_cost),0) AS amount,COALESCE(SUM(CASE WHEN m.unit_cost IS NULL THEN -m.quantity ELSE 0 END),0) AS uncosted_units FROM inventory_movements m JOIN orders o ON o.id=m.order_id WHERE m.movement_type='sale' AND o.payment_status='paid'").first();
+      const expenses=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS amount,COUNT(*) AS count FROM expenses").first();
+      return J({revenue:revenue.amount,paid_orders:revenue.count,cost_of_goods:cogs.amount,uncosted_sale_units:cogs.uncosted_units,expenses:expenses.amount,expense_count:expenses.count,gross_profit_known:revenue.amount-cogs.amount,net_profit_known:revenue.amount-cogs.amount-expenses.amount});
+    }
     if (p === "/api/admin/expenses" && m === "GET") {
       const rows=await env.DB.prepare("SELECT e.id,e.category,e.description,e.amount,e.expense_date,e.created_at,u.name AS employee_name FROM expenses e LEFT JOIN users u ON u.id=e.employee_id ORDER BY e.expense_date DESC,e.id DESC LIMIT 500").all();
       return J(rows.results);

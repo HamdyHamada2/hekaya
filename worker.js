@@ -611,16 +611,16 @@ async function route(req, env, ctx) {
         // if the code was removed after the preliminary lookup), the user insert
         // is rolled back too. Session creation happens only after both succeed.
         const results = await env.DB.batch([
-          env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,?,?)")
-            .bind(email, name, hash, b64(salt), admin ? "admin" : "user", createdAt),
+          env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,CASE WHEN ?=1 AND NOT EXISTS (SELECT 1 FROM users WHERE role='admin') THEN 'admin' ELSE 'user' END,?)")
+            .bind(email, name, hash, b64(salt), admin ? 1 : 0, createdAt),
           env.DB.prepare("INSERT INTO referrals(referred_user_id,referrer_user_id,code,created_at) VALUES((SELECT id FROM users WHERE email=?),(SELECT user_id FROM referral_codes WHERE code=?),?,?)")
             .bind(email, referralCode, referralCode, createdAt)
         ]);
         id = results[0]?.meta?.last_row_id;
         if (!id || !results[1]?.meta?.changes) throw new Error("referral_registration_incomplete");
       } else {
-        const r = await env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,?,?)")
-          .bind(email, name, hash, b64(salt), admin ? "admin" : "user", createdAt).run();
+        const r = await env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,CASE WHEN ?=1 AND NOT EXISTS (SELECT 1 FROM users WHERE role='admin') THEN 'admin' ELSE 'user' END,?)")
+          .bind(email, name, hash, b64(salt), admin ? 1 : 0, createdAt).run();
         id = r.meta.last_row_id;
       }
     } catch (e) {
@@ -629,7 +629,9 @@ async function route(req, env, ctx) {
       if (referralCode && /referrals\.referrer_user_id|NOT NULL constraint failed/i.test(message)) return E("referral_invalid", 400);
       throw e;
     }
-    return J({ user: { id, email, name, role: admin ? "admin" : "user" } }, 201, { "Set-Cookie": await startSession(env, id) });
+    const createdUser=await env.DB.prepare("SELECT role FROM users WHERE id=?").bind(id).first();
+    const role=createdUser?.role||"user";
+    return J({ user: { id, email, name, role } }, 201, { "Set-Cookie": await startSession(env, id) });
   }
   if (p === "/api/auth/login" && m === "POST") {
     await limit(env, "login:" + ip(req), 20, 900);

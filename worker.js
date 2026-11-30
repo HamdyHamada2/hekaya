@@ -100,6 +100,11 @@ function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
       ? "<p>رقم التتبع: <b>"+escapeEmailHtml(order.tracking_number)+"</b>"+(order.shipping_provider?" · "+escapeEmailHtml(order.shipping_provider):"")+"</p>"
       +(order.tracking_url?"<p><a href=\""+escapeEmailHtml(order.tracking_url)+"\">تتبع الشحنة</a></p>":"")
       : "";
+    let accountLink="";
+    try{
+      const site=new URL(env.PUBLIC_SITE_URL||"");
+      if(site.protocol==="https:")accountLink='<p><a href="'+escapeEmailHtml(site.origin+'/account')+'">افتح حسابك لمتابعة الطلب</a></p>';
+    }catch{}
     const html='<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#29231f">'+
       "<h2>حكاية حب</h2><h3>"+escapeEmailHtml(headline)+"</h3>"+
       "<p>أهلًا "+escapeEmailHtml(order.name)+"،</p>"+
@@ -107,8 +112,7 @@ function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
       "<p>رقم الطلب: <b>#"+order.id+"</b></p>"+
       "<p>الحالة: "+escapeEmailHtml(ORDER_STATUS_EMAIL_LABELS[order.status]||order.status)+" · الدفع: "+escapeEmailHtml(order.payment_status)+"</p>"+
       "<p>إجمالي الطلب: <b>"+Number(order.total).toLocaleString("ar-EG")+" ج.م</b></p>"+
-      "<ul>"+itemHtml+"</ul>"+tracking+
-      '<p><a href="https://hekaya-hob.hamdyhamada16141.workers.dev/account">افتح حسابك لمتابعة الطلب</a></p>'+
+      "<ul>"+itemHtml+"</ul>"+tracking+accountLink+
       "<p>شكرًا لاختيارك حكاية حب ❤️</p></div>";
     await sendMail(env,{to:order.email,subject:headline+" · الطلب #"+order.id+" | حكاية حب",html});
   })().catch(error=>console.error("order notification failed",error));
@@ -473,6 +477,7 @@ async function route(req, env, ctx) {
       try { await env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1").first(); tables[t] = true; } catch { tables[t] = false; }
     }
     try { await env.DB.prepare("SELECT coupon,discount FROM orders LIMIT 1").first(); tables.orders_discount = true; } catch { tables.orders_discount = false; }
+    try { await env.DB.prepare("SELECT shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at FROM orders LIMIT 1").first(); tables.orders_shipping = true; } catch { tables.orders_shipping = false; }
     return J({ kv: !!env.GIFTS, tables, mail: mailReady(env), payments: paymobReady(env) });
   }
   if (p === "/api/me" && m === "GET") return J({ user: user ? pub(user) : null });
@@ -779,6 +784,7 @@ async function route(req, env, ctx) {
     ]);
     if(!changed[0]?.meta?.changes)return E("order_status_conflict",409);
     await auditActivity(env,user,"order.cancelled_by_customer","order",orderId,{payment_status:current.payment_status});
+    queueOrderNotice(ctx,env,orderId,"تم إلغاء طلبك","تم إلغاء الطلب بناءً على طلبك.");
     await releaseInventory(env,orderId);
     if(current.coupon)await env.DB.prepare("UPDATE coupons SET used=CASE WHEN used>0 THEN used-1 ELSE 0 END WHERE code=?").bind(current.coupon).run();
     return J({ok:true,status:"cancelled"});
@@ -1489,11 +1495,12 @@ async function route(req, env, ctx) {
         const sum=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS refunded FROM order_refunds WHERE order_id=?").bind(orderId).first();
         if(sum.refunded>=order.total)await env.DB.prepare("UPDATE orders SET payment_status='refunded' WHERE id=? AND payment_status='paid' AND (SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=?)>=?").bind(orderId,orderId,order.total).run();
         await auditActivity(env,user,"order.refund_recorded","order",orderId,{amount,refunded_total:sum.refunded,reason,external_reference:reference});
+        queueOrderNotice(ctx,env,orderId,"تم تسجيل رد مبلغ","تم تسجيل رد مبلغ "+amount.toLocaleString("ar-EG")+" جنيه من قيمة طلبك. المبلغ المرتجع حتى الآن: "+sum.refunded.toLocaleString("ar-EG")+" جنيه.");
         return J({ok:true,refunded_total:sum.refunded,remaining:Math.max(0,order.total-sum.refunded),fully_refunded:sum.refunded>=order.total},201);
       }
     }
     if ((x=p.match(/^\/api\/admin\/orders\/(\d+)\/shipping$/)) && m === "PUT") {
-      const orderId=Number(x[1]),order=await env.DB.prepare("SELECT id,status FROM orders WHERE id=?").bind(orderId).first();
+      const orderId=Number(x[1]),order=await env.DB.prepare("SELECT id,status,shipping_provider,tracking_number,tracking_url FROM orders WHERE id=?").bind(orderId).first();
       if(!order)return E("not_found",404);
       if(!["preparing","shipped","done"].includes(order.status))return E("order_not_ready_for_shipping",409);
       const b=await readBody(req);
@@ -1506,6 +1513,7 @@ async function route(req, env, ctx) {
       await env.DB.prepare("UPDATE orders SET shipping_provider=?,tracking_number=?,tracking_url=? WHERE id=?")
         .bind(provider,tracking,trackingUrl,orderId).run();
       await auditActivity(env,user,"order.shipping_updated","order",orderId,{provider,tracking_number:tracking,tracking_url:trackingUrl});
+        if(provider!==order.shipping_provider||tracking!==order.tracking_number||trackingUrl!==order.tracking_url)queueOrderNotice(ctx,env,orderId,"تم تحديث بيانات شحن طلبك","تم تحديث شركة الشحن أو بيانات التتبع الخاصة بطلبك.");
       return J({ok:true,shipping_provider:provider,tracking_number:tracking,tracking_url:trackingUrl});
     }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/payment$/)) && m === "PUT") {
@@ -1528,6 +1536,7 @@ async function route(req, env, ctx) {
         .bind(status,status==="paid"?(now):null,id,current.payment_status).run();
       if(!r.meta.changes)return E("payment_status_conflict",409);
       await auditActivity(env,user,"order.payment_changed","order",id,{from:current.payment_status,to:status});
+        queueOrderNotice(ctx,env,id,status==="paid"?"تم تأكيد دفع طلبك":"تحديث حالة الدفع","حالة الدفع الجديدة: "+status+".");
       return J({ok:true,payment_status:status});
     }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)$/)) && m === "PUT") {
@@ -1549,6 +1558,7 @@ async function route(req, env, ctx) {
         ]);
         if (!changed[0]?.meta?.changes) return E("order_status_conflict", 409);
         await auditActivity(env,user,"order.status_changed","order",orderId,{from:current.status,to:b.status});
+        queueOrderNotice(ctx,env,orderId,ORDER_STATUS_EMAIL_LABELS[b.status]||"تحديث حالة الطلب","حالة طلبك اتغيرت إلى: "+(ORDER_STATUS_EMAIL_LABELS[b.status]||b.status)+".");
       }
       if (b.status === "cancelled") {
         await releaseInventory(env, orderId);
@@ -1694,7 +1704,10 @@ async function webhook(req, env, url, ctx) {
           env.DB.prepare("UPDATE orders SET status='paid',payment_status='paid',paid_at=? WHERE id=? AND status='new' AND pay_ref=?").bind(now,oid,paymentOrderId),
           env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,'new','paid',NULL,'تأكيد الدفع الإلكتروني',? WHERE changes()=1").bind(oid,now)
         ]);
-        if(changed[0]?.meta?.changes)await auditActivity(env,null,"order.payment_confirmed","order",oid,{provider:"paymob",amount_cents:obj.amount_cents});
+        if(changed[0]?.meta?.changes){
+          await auditActivity(env,null,"order.payment_confirmed","order",oid,{provider:"paymob",amount_cents:obj.amount_cents});
+          queueOrderNotice(ctx,env,oid,"تم تأكيد دفع طلبك","تم تأكيد الدفع الإلكتروني بنجاح.");
+        }
       } else if(o.status==="cancelled" && o.payment_status==="failed" && o.method==="online"){
         // A delayed successful webhook can arrive after an expiry/cancel sweep.
         // Re-reserve stock if still available; otherwise keep the order cancelled
@@ -1709,6 +1722,7 @@ async function webhook(req, env, url, ctx) {
           .bind(reserved?"paid":"cancelled",now,oid,paymentOrderId).run();
         if(changed.meta.changes){
           await auditActivity(env,null,"order.late_payment_confirmed","order",oid,{inventory_reserved:reserved,amount_cents:obj.amount_cents});
+          queueOrderNotice(ctx,env,oid,"تم تأكيد الدفع المتأخر","تم تأكيد عملية الدفع المتأخرة لطلبك. سنتابع تجهيز الطلب إذا كان المخزون قد أُعيد حجزه بنجاح.");
           if(reserved)await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) VALUES(?,'cancelled','paid',NULL,'تأكيد دفع متأخر وإعادة حجز المخزون',?)").bind(oid,now).run();
           if(o.coupon)await env.DB.prepare("UPDATE coupons SET used=used+1 WHERE code=?").bind(o.coupon).run();
         }

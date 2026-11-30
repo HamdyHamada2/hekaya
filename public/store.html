@@ -107,6 +107,8 @@
   function showProduct(p){
     const body=$("#productModalBody");body.textContent="";
     if(p.image)body.append(h("img",{src:p.image,alt:p.name}));
+    let gallery=[];try{gallery=JSON.parse(p.images||"[]")}catch(e){}
+    gallery.forEach(item=>body.append(h("img",{src:item.image,alt:item.alt||p.name,loading:"lazy"})));
     const available=!p.stock_tracked||p.stock_quantity>0;
     body.append(h("h2",{},p.name),h("p",{},p.description||"لا يوجد وصف إضافي."),h("div",{class:"pr"},p.price+" ج.م"),
       p.stock_tracked?h("p",{class:p.stock_quantity>0?"ok":"err"},p.stock_quantity>0?"متاح: "+p.stock_quantity+" قطعة":"نفد المخزون"):null);

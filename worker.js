@@ -112,6 +112,14 @@ const E = (code, s = 400) => J({ error: code }, s);
 const ip = (req) => req.headers.get("CF-Connecting-IP") || "unknown";
 const str = (v, min, max) => (typeof v === "string" && v.trim().length >= min && v.trim().length <= max ? v.trim() : null);
 
+async function auditActivity(env, actor, action, entityType, entityId, details = {}) {
+  try {
+    await env.DB.prepare("INSERT INTO activity_logs(actor_id,actor_role,action,entity_type,entity_id,details,created_at) VALUES(?,?,?,?,?,?,?)")
+      .bind(actor?.id ?? null, actor?.role || "system", action, entityType, String(entityId ?? ""), JSON.stringify(details).slice(0, 4000), Date.now()).run();
+  } catch (e) { console.error("activity audit write failed", e); }
+}
+
+
 async function readBody(req, max = 100_000) {
   const t = await req.text();
   if (t.length > max) throw E("too_large", 413);
@@ -376,6 +384,78 @@ async function route(req, env, ctx) {
     return J({ kv: !!env.GIFTS, tables, mail: mailReady(env), payments: paymobReady(env) });
   }
   if (p === "/api/me" && m === "GET") return J({ user: user ? pub(user) : null });
+  if (p === "/api/my/profile" && m === "GET") {
+    needUser(user);
+    const profile=await env.DB.prepare("SELECT phone FROM customer_profiles WHERE user_id=?").bind(user.id).first();
+    const addresses=await env.DB.prepare("SELECT * FROM customer_addresses WHERE user_id=? ORDER BY is_default DESC,updated_at DESC,id DESC").bind(user.id).all();
+    return J({profile:{id:user.id,name:user.name,email:user.email,phone:profile?.phone||""},addresses:addresses.results});
+  }
+  if (p === "/api/my/profile" && m === "PUT") {
+    needUser(user);
+    const b=await readBody(req),name=str(b.name,2,60);
+    const phone=typeof b.phone==="string"?b.phone.replace(/[\s-]/g,""):"";
+    if(!name||!/^\+?\d{8,15}$/.test(phone))return E("bad_input");
+    const now=Date.now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET name=? WHERE id=?").bind(name,user.id),
+      env.DB.prepare("INSERT INTO customer_profiles(user_id,phone,created_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET phone=excluded.phone,updated_at=excluded.updated_at")
+        .bind(user.id,phone,now,now)
+    ]);
+    return J({ok:true,profile:{name,phone}});
+  }
+  if (p === "/api/my/addresses" && m === "GET") {
+    needUser(user);
+    const rows=await env.DB.prepare("SELECT * FROM customer_addresses WHERE user_id=? ORDER BY is_default DESC,updated_at DESC,id DESC").bind(user.id).all();
+    return J(rows.results);
+  }
+  if (p === "/api/my/addresses" && m === "POST") {
+    needUser(user);
+    const b=await readBody(req),label=str(b.label||"المنزل",1,40),recipient=str(b.recipient_name,2,60);
+    const phone=typeof b.phone==="string"?b.phone.replace(/[\s-]/g,""):"";
+    const governorate=str(b.governorate,2,60),city=str(b.city,2,60),area=typeof b.area==="string"?b.area.trim().slice(0,80):"";
+    const street=str(b.street,2,120),building=typeof b.building==="string"?b.building.trim().slice(0,40):"";
+    const floor=typeof b.floor==="string"?b.floor.trim().slice(0,30):"",apartment=typeof b.apartment==="string"?b.apartment.trim().slice(0,30):"";
+    const notes=typeof b.notes==="string"?b.notes.trim().slice(0,240):"";
+    if(!label||!recipient||!/^\+?\d{8,15}$/.test(phone)||!governorate||!city||!street)return E("bad_input");
+    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM customer_addresses WHERE user_id=?").bind(user.id).first();
+    if(count.n>=20)return E("address_limit",409);
+    const makeDefault=!!b.is_default||count.n===0,now=Date.now();
+    const insert=env.DB.prepare("INSERT INTO customer_addresses(user_id,label,recipient_name,phone,governorate,city,area,street,building,floor,apartment,notes,is_default,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(user.id,label,recipient,phone,governorate,city,area,street,building,floor,apartment,notes,makeDefault?1:0,now,now);
+    if(makeDefault){
+      const rows=await env.DB.batch([env.DB.prepare("UPDATE customer_addresses SET is_default=0 WHERE user_id=?").bind(user.id),insert]);
+      return J({ok:true,id:rows[1].meta.last_row_id},201);
+    }
+    const saved=await insert.run();
+    return J({ok:true,id:saved.meta.last_row_id},201);
+  }
+  if ((x=p.match(/^\/api\/my\/addresses\/(\d+)$/))) {
+    needUser(user);
+    const addressId=Number(x[1]);
+    const current=await env.DB.prepare("SELECT id,is_default FROM customer_addresses WHERE id=? AND user_id=?").bind(addressId,user.id).first();
+    if(!current)return E("not_found",404);
+    if(m==="PUT"){
+      const b=await readBody(req),label=str(b.label||"المنزل",1,40),recipient=str(b.recipient_name,2,60);
+      const phone=typeof b.phone==="string"?b.phone.replace(/[\s-]/g,""):"";
+      const governorate=str(b.governorate,2,60),city=str(b.city,2,60),area=typeof b.area==="string"?b.area.trim().slice(0,80):"";
+      const street=str(b.street,2,120),building=typeof b.building==="string"?b.building.trim().slice(0,40):"";
+      const floor=typeof b.floor==="string"?b.floor.trim().slice(0,30):"",apartment=typeof b.apartment==="string"?b.apartment.trim().slice(0,30):"";
+      const notes=typeof b.notes==="string"?b.notes.trim().slice(0,240):"";
+      if(!label||!recipient||!/^\+?\d{8,15}$/.test(phone)||!governorate||!city||!street)return E("bad_input");
+      const now=Date.now(),isDefault=b.is_default===true;
+      const update=env.DB.prepare("UPDATE customer_addresses SET label=?,recipient_name=?,phone=?,governorate=?,city=?,area=?,street=?,building=?,floor=?,apartment=?,notes=?,is_default=?,updated_at=? WHERE id=? AND user_id=?")
+        .bind(label,recipient,phone,governorate,city,area,street,building,floor,apartment,notes,isDefault?1:(current.is_default?1:0),now,addressId,user.id);
+      if(isDefault)await env.DB.batch([env.DB.prepare("UPDATE customer_addresses SET is_default=0 WHERE user_id=?").bind(user.id),update]);
+      else await update.run();
+      return J({ok:true});
+    }
+    if(m==="DELETE"){
+      const statements=[env.DB.prepare("DELETE FROM customer_addresses WHERE id=? AND user_id=?").bind(addressId,user.id)];
+      if(current.is_default)statements.push(env.DB.prepare("UPDATE customer_addresses SET is_default=1,updated_at=? WHERE id=(SELECT id FROM customer_addresses WHERE user_id=? ORDER BY updated_at DESC,id DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM customer_addresses WHERE user_id=? AND is_default=1)").bind(Date.now(),user.id,user.id));
+      await env.DB.batch(statements);
+      return J({ok:true});
+    }
+  }
   if (p === "/api/my/referral" && m === "GET") {
     needUser(user);
     let row = await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(user.id).first();
@@ -723,7 +803,8 @@ async function route(req, env, ctx) {
   // ---- admin
   if (p.startsWith("/api/admin/")) {
     const employeePath = p === "/api/admin/employees" || /^\/api\/admin\/employees\/\d+$/.test(p);
-    if (employeePath) needAdmin(user);
+    const adminOnlyPath = employeePath || p === "/api/admin/activity";
+    if (adminOnlyPath) needAdmin(user);
     else {
       const permissionByPath = (p === "/api/admin/stats" || p.startsWith("/api/admin/expenses") || p.startsWith("/api/admin/finance")) ? "analytics"
         : (p.startsWith("/api/admin/products") || p.startsWith("/api/admin/inventory") || p.startsWith("/api/admin/movements") || p.startsWith("/api/admin/categories") || p.startsWith("/api/admin/variants")) ? "products"
@@ -733,6 +814,10 @@ async function route(req, env, ctx) {
         : p.startsWith("/api/admin/customers") ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
       else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
+    }
+    if (p === "/api/admin/activity" && m === "GET") {
+      const rows=await env.DB.prepare("SELECT a.id,a.actor_role,a.action,a.entity_type,a.entity_id,a.details,a.created_at,u.name AS actor_name,u.email AS actor_email FROM activity_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 400").all();
+      return J(rows.results.map(row=>({...row,details:(()=>{try{return JSON.parse(row.details||"{}")}catch{return {}}})()})));
     }
     if (p === "/api/admin/employees" && m === "GET") {
       const r = await env.DB.prepare("SELECT id,email,name,permissions,active,created_at FROM users WHERE role='employee' ORDER BY id DESC LIMIT 200").all();
@@ -1289,8 +1374,8 @@ async function createOrder(req, env, user) {
     // advisory validation in priceWithCoupon().
     const results = await env.DB.batch([
       env.DB.prepare(
-        "UPDATE coupons SET used=used+1 WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) AND (owner IS NULL OR owner=?) AND (first_order_only=0 OR (? IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders WHERE user_id=? AND status!='cancelled')))"
-      ).bind(cp.code, now, user ? user.id : -1, user ? user.id : null, user ? user.id : null),
+        "UPDATE coupons SET used=used+1 WHERE code=? AND active=1 AND (max_uses=0 OR used<max_uses) AND (expires_at=0 OR expires_at>?) AND (starts_at=0 OR starts_at<=?) AND (owner IS NULL OR owner=?) AND (first_order_only=0 OR (? IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders WHERE user_id=? AND status!='cancelled')))"
+      ).bind(cp.code, now, now, user ? user.id : -1, user ? user.id : null, user ? user.id : null),
       env.DB.prepare(
         "INSERT INTO orders(user_id,name,phone,address,items,total,method,coupon,discount,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
       ).bind(...orderValues)

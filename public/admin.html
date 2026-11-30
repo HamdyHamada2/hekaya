@@ -542,7 +542,7 @@ async function loadProds(){
   if(u.role==="admin"||u.permissions?.customers)loadCustomers();
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();
   if(u.role==="admin"||u.permissions?.coupons)loadCoupons();
-  if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();}
+  if(u.role==="admin"||u.permissions?.products){loadProds();loadCategories();loadInventory();loadInventoryReports();}
 })();
 </script>
 <style>

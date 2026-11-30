@@ -292,7 +292,7 @@ async function loadOrders(){
         rc,sel);
       if(o.status==="done"){
         const returnsBox=h("div",{class:"card",style:"margin-top:12px"});
-        returnsBox.append(h("b",{},"المرتجعات وإعادة المخزون"));
+        returnsBox.append(h("b",{},"المرتجعات وإعادة المخزون"),h("div",{class:"mu"},"تسجيل المرتجع يحدّث سجل المرتجعات والمخزون فقط عند تفعيل تتبعه؛ رد المبلغ للعميل إجراء مالي منفصل."));
         card.append(returnsBox);
         loadOrderReturns(o.id,o.items,returnsBox);
       }

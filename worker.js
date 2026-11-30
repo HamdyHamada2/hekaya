@@ -625,16 +625,17 @@ async function route(req, env, ctx) {
           const rewardCode = "FR" + Array.from(crypto.getRandomValues(new Uint8Array(8)), v => CODE_CHARS[v % CODE_CHARS.length]).join("");
           const inviteeCode = "HI" + Array.from(crypto.getRandomValues(new Uint8Array(8)), v => CODE_CHARS[v % CODE_CHARS.length]).join("");
           const now = Date.now(), expires = now + 60 * 86400_000;
-          const claimed = await env.DB.prepare("UPDATE referrals SET rewarded_at=?,reward_coupon=?,invitee_coupon=? WHERE referred_user_id=(SELECT user_id FROM orders WHERE id=?) AND rewarded_at IS NULL")
-            .bind(now, rewardCode, inviteeCode, orderId).run();
-          if (claimed.meta.changes) {
-            await env.DB.batch([
-              env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,'fixed',50,200,1,0,?,1,0,?,?)")
-                .bind(rewardCode, expires, referral.referrer_user_id, now),
-              env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,'fixed',50,200,1,0,?,1,0,(SELECT user_id FROM orders WHERE id=?),?)")
-                .bind(inviteeCode, expires, orderId, now)
-            ]);
-          }
+          // Claim the referral and create both coupons in one D1 batch.
+          // D1 executes batch statements transactionally, so a failure rolls back
+          // the claim as well as coupon creation; repeated "done" updates stay idempotent.
+          await env.DB.batch([
+            env.DB.prepare("UPDATE referrals SET rewarded_at=?,reward_coupon=?,invitee_coupon=? WHERE referred_user_id=(SELECT user_id FROM orders WHERE id=?) AND rewarded_at IS NULL")
+              .bind(now, rewardCode, inviteeCode, orderId),
+            env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) SELECT ?,'fixed',50,200,1,0,?,1,0,referrer_user_id,? FROM referrals WHERE referred_user_id=(SELECT user_id FROM orders WHERE id=?) AND rewarded_at=? AND reward_coupon=?")
+              .bind(rewardCode, expires, now, orderId, now, rewardCode),
+            env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) SELECT ?,'fixed',50,200,1,0,?,1,0,(SELECT user_id FROM orders WHERE id=?),? FROM referrals WHERE referred_user_id=(SELECT user_id FROM orders WHERE id=?) AND rewarded_at=? AND invitee_coupon=?")
+              .bind(inviteeCode, expires, orderId, now, orderId, now, inviteeCode)
+          ]);
         }
       }
       return J({ ok: true });

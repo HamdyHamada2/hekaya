@@ -77,3 +77,19 @@ CREATE TABLE IF NOT EXISTS wheel_spins(
   day TEXT NOT NULL,
   PRIMARY KEY(user_id, day)
 );
+
+CREATE TABLE IF NOT EXISTS referral_codes(
+  user_id INTEGER PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS referrals(
+  referred_user_id INTEGER PRIMARY KEY,
+  referrer_user_id INTEGER NOT NULL,
+  code TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  rewarded_at INTEGER,
+  reward_coupon TEXT,
+  invitee_coupon TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals(referrer_user_id);

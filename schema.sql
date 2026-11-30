@@ -202,6 +202,46 @@ CREATE TABLE IF NOT EXISTS order_status_history (
 CREATE INDEX IF NOT EXISTS idx_order_status_history_order ON order_status_history(order_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_order_status_history_employee ON order_status_history(changed_by,created_at DESC);
 
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  actor_role TEXT NOT NULL DEFAULT 'system',
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL DEFAULT '',
+  details TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_created ON activity_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_actor ON activity_logs(actor_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_entity ON activity_logs(entity_type,entity_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS customer_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  phone TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS customer_addresses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT 'المنزل',
+  recipient_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  governorate TEXT NOT NULL,
+  city TEXT NOT NULL,
+  area TEXT NOT NULL DEFAULT '',
+  street TEXT NOT NULL,
+  building TEXT NOT NULL DEFAULT '',
+  floor TEXT NOT NULL DEFAULT '',
+  apartment TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0,1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_customer_addresses_user ON customer_addresses(user_id,is_default DESC,updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS order_returns (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE RESTRICT,

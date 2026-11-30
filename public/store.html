@@ -153,13 +153,16 @@
     try{
       const response=await api("/my/orders"),orders=response.orders||[],box=$("#myOrders");box.textContent="";
       if(!orders.length){box.textContent="لسه معندكش طلبات مرتبطة بالحساب.";return}
-      const labels={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"ملغي"};
-      const steps=["new","paid","preparing","shipped","done"];
+      const labels={new:"تم استلام الطلب",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم"};
+      const steps=["new","preparing","shipped","done"];
       orders.forEach(o=>{
+        const statusIndex=o.status==="paid"?0:steps.indexOf(o.status);
+        const paymentLabel=o.payment_status==="paid"?"تم الدفع بنجاح":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
         const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" · "+o.total+" ج.م"),
           h("div",{class:"mu"},date(o.created_at)),
           h("div",{},o.items.map(i=>i.name+" × "+i.qty).join("، ")),
-          h("div",{class:"order-status"},steps.map(k=>h("span",{class:o.status===k||steps.indexOf(o.status)>steps.indexOf(k)?"active":""},labels[k]))),
+          h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),
+          h("div",{class:"order-status"},steps.map((k,i)=>h("span",{class:statusIndex>=i&&statusIndex>=0?"active":""},labels[k]))),
           o.status==="cancelled"?h("p",{class:"err"},"تم إلغاء الطلب."):null
         );
         box.append(card);

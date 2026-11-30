@@ -720,7 +720,7 @@ async function route(req, env, ctx) {
         : p.startsWith("/api/admin/coupons") ? "coupons"
         : p.startsWith("/api/admin/orders") ? "orders"
         : p === "/api/admin/gifts" ? "gifts"
-        : p === "/api/admin/customers" ? "customers" : null;
+        : p.startsWith("/api/admin/customers") ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
       else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
     }
@@ -767,7 +767,20 @@ async function route(req, env, ctx) {
       const r = await env.DB.prepare("UPDATE users SET " + sets.join(",") + " WHERE id=? AND role='employee'").bind(...values).run();
       return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
     }
-    if (p === "/api/admin/customers" && m === "GET") { const r = await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE role != 'admin' ORDER BY id DESC LIMIT 300").all(); return J(r.results); }
+    if (p === "/api/admin/customers" && m === "GET") {
+      const r = await env.DB.prepare("SELECT u.id,u.name,u.email,u.created_at,COUNT(o.id) AS order_count,COALESCE(SUM(CASE WHEN o.payment_status='paid' AND o.status!='cancelled' THEN o.total ELSE 0 END),0) AS paid_total,MAX(o.created_at) AS last_order_at FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='user' GROUP BY u.id ORDER BY u.id DESC LIMIT 300").all();
+      return J(r.results);
+    }
+    if ((x=p.match(/^\\/api\\/admin\\/customers\\/(\\d+)$/)) && m === "GET") {
+      const customerId=Number(x[1]);
+      const customer=await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE id=? AND role='user'").bind(customerId).first();
+      if(!customer)return E("not_found",404);
+      const orders=await env.DB.prepare("SELECT id,items,total,method,status,payment_status,coupon,discount,created_at,paid_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100").bind(customerId).all();
+      const gifts=await env.DB.prepare("SELECT id,views,created_at FROM gifts WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(customerId).all();
+      const referral=await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(customerId).first();
+      const referrals=await env.DB.prepare("SELECT COUNT(*) AS invited,SUM(CASE WHEN rewarded_at IS NOT NULL THEN 1 ELSE 0 END) AS rewarded FROM referrals WHERE referrer_user_id=?").bind(customerId).first();
+      return J({customer,orders:orders.results.map(o=>({...o,items:JSON.parse(o.items||"[]")})),gifts:gifts.results,referral_code:referral?.code||null,referrals:{invited:referrals?.invited||0,rewarded:referrals?.rewarded||0}});
+    }
     if (p === "/api/admin/gifts" && m === "GET") { const r = await env.DB.prepare("SELECT g.id,g.user_id,g.views,g.created_at,u.name AS owner_name FROM gifts g LEFT JOIN users u ON u.id=g.user_id ORDER BY g.created_at DESC LIMIT 300").all(); return J(r.results); }
     if (p === "/api/admin/finance/reports" && m === "GET") {
       const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"";
@@ -1094,6 +1107,13 @@ async function route(req, env, ctx) {
       }
       if (m === "DELETE") { await env.DB.prepare("DELETE FROM coupons WHERE code=?").bind(x[1]).run(); return J({ ok: true }); }
     }
+    if ((x=p.match(/^\\/api\\/admin\\/orders\\/(\\d+)\\/history$/)) && m === "GET") {
+      const orderId=Number(x[1]);
+      const exists=await env.DB.prepare("SELECT id FROM orders WHERE id=?").bind(orderId).first();
+      if(!exists)return E("not_found",404);
+      const rows=await env.DB.prepare("SELECT h.id,h.old_status,h.new_status,h.note,h.created_at,u.name AS employee_name,u.email AS employee_email FROM order_status_history h LEFT JOIN users u ON u.id=h.changed_by WHERE h.order_id=? ORDER BY h.id DESC LIMIT 100").bind(orderId).all();
+      return J(rows.results);
+    }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/receipt$/)) && m === "GET") {
       const r = await env.DB.prepare("SELECT image,wallet,ref,uploaded_at FROM receipts WHERE order_id=?").bind(Number(x[1])).first();
       return r && r.image ? J(r) : E("not_found", 404);
@@ -1192,9 +1212,13 @@ async function route(req, env, ctx) {
       if (b.status !== current.status) {
         if (!ALLOWED_STATUS_TRANSITIONS[current.status]?.includes(b.status)) return E("invalid_status_transition", 409);
         const nextPaymentStatus=b.status==="cancelled"&&current.method==="online"&&current.payment_status!=="paid"?"failed":current.payment_status;
-        const changed = await env.DB.prepare("UPDATE orders SET status=?,payment_status=? WHERE id=? AND status=?")
-          .bind(b.status,nextPaymentStatus,orderId,current.status).run();
-        if (!changed.meta.changes) return E("order_status_conflict", 409);
+        const changed = await env.DB.batch([
+          env.DB.prepare("UPDATE orders SET status=?,payment_status=? WHERE id=? AND status=?")
+            .bind(b.status,nextPaymentStatus,orderId,current.status),
+          env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,created_at) SELECT ?,?,?,?,'تغيير حالة الطلب من لوحة الإدارة',? WHERE changes()=1")
+            .bind(orderId,current.status,b.status,user.id,Date.now())
+        ]);
+        if (!changed[0]?.meta?.changes) return E("order_status_conflict", 409);
       }
       if (b.status === "cancelled") {
         await releaseInventory(env, orderId);

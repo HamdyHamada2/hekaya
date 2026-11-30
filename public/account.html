@@ -249,6 +249,12 @@ async function loadOrders(){
     r.orders.forEach(o=>{
       const paymentLabel=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
       const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)),h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+o.refunded_total+" ج.م"):null);
+      if(o.shipping_provider||o.tracking_number){
+        card.append(h("div",{class:"mu"},"الشحن: "+(o.shipping_provider||"غير محدد")+(o.tracking_number?" · رقم التتبع: "+o.tracking_number:"")),
+          o.tracking_url?h("a",{href:o.tracking_url,target:"_blank",rel:"noopener noreferrer",class:"btn o"},"تتبع الشحنة"):null);
+      }
+      if(o.shipped_at)card.append(h("div",{class:"mu"},"خرج للتوصيل: "+new Date(o.shipped_at).toLocaleString("ar-EG")));
+      if(o.delivered_at)card.append(h("div",{class:"mu"},"تم التسليم: "+new Date(o.delivered_at).toLocaleString("ar-EG"));
       const historyBox=h("div",{class:"mu"});historyBox.hidden=true;
       const historyButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
         if(!historyBox.hidden){historyBox.hidden=true;historyButton.textContent="تاريخ حالة الطلب";return}

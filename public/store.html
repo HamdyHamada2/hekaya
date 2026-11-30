@@ -20,6 +20,7 @@
   <div id="c_cmsg" class="err" role="status"></div>
   <label>الاسم<input id="c_name" maxlength="60" required></label>
   <label>رقم الموبايل<input id="c_phone" type="tel" dir="ltr" placeholder="01012345678" required></label>
+  <label>البريد الإلكتروني لاستلام تحديثات الطلب (اختياري)<input id="c_email" type="email" dir="ltr" maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
   <label id="savedAddressWrap" hidden>استخدم عنوان محفوظ<select id="savedAddressSelect"><option value="">اكتب عنوانًا جديدًا</option></select></label>
   <label>العنوان<textarea id="c_addr" rows="2" maxlength="300" required></textarea></label>
   <div class="row"><label class="row"><input type="radio" name="m" value="cod" checked> الدفع عند الاستلام</label>
@@ -268,7 +269,7 @@
   try{
     const me=await api("/me");
     if(me.user){
-      $("#c_name").value=me.user.name;loadMyOrders();
+      $("#c_name").value=me.user.name;$("#c_email").value=me.user.email||"";loadMyOrders();
       try{
         const profile=await api("/my/profile");
         if(profile.profile.phone)$("#c_phone").value=profile.profile.phone;
@@ -318,7 +319,7 @@
     e.preventDefault();$("#c_err").textContent="";$("#c_go").disabled=true;
     try{
       const method=document.querySelector('input[name=m]:checked').value;
-      const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,...(selectedAddressId?{address_id:Number(selectedAddressId)}:{}),method,items:items(),coupon:$("#c_code").value.trim()||undefined});
+      const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,email:$("#c_email").value.trim(),...(selectedAddressId?{address_id:Number(selectedAddressId)}:{}),method,items:items(),coupon:$("#c_code").value.trim()||undefined});
       cart={};save();applied=null;
       if(r.pay_url){location.href=r.pay_url;return}
       if(r.order_id)loadMyOrders();

@@ -254,7 +254,7 @@ async function loadOrders(){
           o.tracking_url?h("a",{href:o.tracking_url,target:"_blank",rel:"noopener noreferrer",class:"btn o"},"تتبع الشحنة"):null);
       }
       if(o.shipped_at)card.append(h("div",{class:"mu"},"خرج للتوصيل: "+new Date(o.shipped_at).toLocaleString("ar-EG")));
-      if(o.delivered_at)card.append(h("div",{class:"mu"},"تم التسليم: "+new Date(o.delivered_at).toLocaleString("ar-EG"));
+      if(o.delivered_at)card.append(h("div",{class:"mu"},"تم التسليم: "+new Date(o.delivered_at).toLocaleString("ar-EG")));
       const historyBox=h("div",{class:"mu"});historyBox.hidden=true;
       const historyButton=h("button",{class:"btn o",type:"button",onclick:async()=>{
         if(!historyBox.hidden){historyBox.hidden=true;historyButton.textContent="تاريخ حالة الطلب";return}

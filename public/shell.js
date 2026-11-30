@@ -73,7 +73,7 @@
     user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   };
   const LINKS = [["/", "nav_home", "home"], ["/create", "nav_studio", "gift"], ["/stories", "nav_stories", "star"], ["/wheel", "nav_offers", "star"], ["/store", "nav_store", "bag"], ["/account", "nav_account", "user"]];
-  const MOBILE_LINKS = [LINKS[0], LINKS[1], LINKS[2], ["/studio", "nav_tools", "star"], ...LINKS.slice(3)];
+  const MOBILE_LINKS = [LINKS[0], LINKS[1], LINKS[2], ...LINKS.slice(3)];
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const isOn = (href) => (href === "/account" ? path === "/account" || path === "/admin" : href === "/" ? path === "/" || path === "/index.html" : path === href);
   const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';

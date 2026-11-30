@@ -1697,7 +1697,7 @@ async function createOrder(req, env, user, ctx) {
   const { lines, inventoryLines, total: subtotal } = await priceItems(env, b.items);
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal, lines);
   const total = subtotal - cp.discount;
-  const customerEmail=typeof b.email==="string"?b.email.trim().toLowerCase():(user?.email||"");
+  const customerEmail=typeof b.email==="string"&&b.email.trim()?b.email.trim().toLowerCase():(user?.email||"");
   if(customerEmail&&!EMAIL.test(customerEmail))return E("bad_input");
   const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now(), customerEmail];
   let r;

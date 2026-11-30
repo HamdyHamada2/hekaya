@@ -318,18 +318,31 @@ async function route(req, env, ctx) {
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await hashPw(pw, salt);
     const admin = !!(env.ADMIN_SETUP_CODE && typeof b.setup === "string" && b.setup && safeEq(b.setup, env.ADMIN_SETUP_CODE));
+    const createdAt = Date.now();
     let id;
     try {
-      const r = await env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,?,?)")
-        .bind(email, name, hash, b64(salt), admin ? "admin" : "user", Date.now()).run();
-      id = r.meta.last_row_id;
+      if (referralCode) {
+        // D1 batch is transactional: if the referral insert fails (for example,
+        // if the code was removed after the preliminary lookup), the user insert
+        // is rolled back too. Session creation happens only after both succeed.
+        const results = await env.DB.batch([
+          env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,?,?)")
+            .bind(email, name, hash, b64(salt), admin ? "admin" : "user", createdAt),
+          env.DB.prepare("INSERT INTO referrals(referred_user_id,referrer_user_id,code,created_at) VALUES((SELECT id FROM users WHERE email=?),(SELECT user_id FROM referral_codes WHERE code=?),?,?)")
+            .bind(email, referralCode, referralCode, createdAt)
+        ]);
+        id = results[0]?.meta?.last_row_id;
+        if (!id || !results[1]?.meta?.changes) throw new Error("referral_registration_incomplete");
+      } else {
+        const r = await env.DB.prepare("INSERT INTO users(email,name,pw_hash,pw_salt,role,created_at) VALUES(?,?,?,?,?,?)")
+          .bind(email, name, hash, b64(salt), admin ? "admin" : "user", createdAt).run();
+        id = r.meta.last_row_id;
+      }
     } catch (e) {
-      if (/UNIQUE/i.test(String((e && e.message) || e))) return E("email_taken", 409);
+      const message = String((e && e.message) || e);
+      if (/UNIQUE/i.test(message)) return E("email_taken", 409);
+      if (referralCode && /referrals\.referrer_user_id|NOT NULL constraint failed/i.test(message)) return E("referral_invalid", 400);
       throw e;
-    }
-    if (referrer && referrer.user_id !== id) {
-      await env.DB.prepare("INSERT INTO referrals(referred_user_id,referrer_user_id,code,created_at) VALUES(?,?,?,?)")
-        .bind(id, referrer.user_id, referralCode, Date.now()).run();
     }
     return J({ user: { id, email, name, role: admin ? "admin" : "user" } }, 201, { "Set-Cookie": await startSession(env, id) });
   }
@@ -485,18 +498,33 @@ async function route(req, env, ctx) {
   if (p === "/api/wheel/spin" && m === "POST") {
     needUser(user);
     const day = new Date().toISOString().slice(0, 10);
-    try { await env.DB.prepare("INSERT INTO wheel_spins(user_id,day) VALUES(?,?)").bind(user.id, day).run(); }
-    catch (e) { if (/UNIQUE|PRIMARY/i.test(String((e && e.message) || ""))) return E("already_spun", 409); throw e; }
     const sum = PRIZES.reduce((a, z) => a + z.w, 0);
     let r = randInt(sum), idx = 0;
     for (; idx < PRIZES.length; idx++) { if (r < PRIZES[idx].w) break; r -= PRIZES[idx].w; }
     const z = PRIZES[idx];
-    if (!z.kind) return J({ index: idx, prize: { label: z.label }, coupon: null });
+    if (!z.kind) {
+      try { await env.DB.prepare("INSERT INTO wheel_spins(user_id,day) VALUES(?,?)").bind(user.id, day).run(); }
+      catch (e) {
+        if (/UNIQUE|PRIMARY/i.test(String((e && e.message) || ""))) return E("already_spun", 409);
+        throw e;
+      }
+      return J({ index: idx, prize: { label: z.label }, coupon: null });
+    }
     let code = "W";
     for (let i = 0; i < 8; i++) code += CODE_CHARS[randInt(CODE_CHARS.length)];
-    const exp = Date.now() + 7 * 86400_000;
-    await env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(code, z.kind, z.value, 100, 1, 0, exp, 1, 0, user.id, Date.now()).run();
+    const now = Date.now(), exp = now + 7 * 86400_000;
+    try {
+      // The spin reservation and its reward coupon commit or roll back together.
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO wheel_spins(user_id,day) VALUES(?,?)").bind(user.id, day),
+        env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(code, z.kind, z.value, 100, 1, 0, exp, 1, 0, user.id, now)
+      ]);
+    } catch (e) {
+      const message = String((e && e.message) || e);
+      if (/UNIQUE|PRIMARY/i.test(message) && /wheel_spins/i.test(message)) return E("already_spun", 409);
+      throw e;
+    }
     return J({ index: idx, prize: { label: z.label }, coupon: { code, expires_at: exp, min_total: 100 } });
   }
 

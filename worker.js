@@ -1073,8 +1073,8 @@ async function route(req, env, ctx) {
     if (p === "/api/admin/guest-customers" && m === "GET") {
       const phoneRaw=url.searchParams.get("phone");
       if(phoneRaw!==null){
-        const phone=phoneRaw.replace(/[\\s-]/g,"");
-        if(!/^\\+?\\d{8,15}$/.test(phone))return E("bad_input");
+        const phone=phoneRaw.replace(/[\s-]/g,"");
+        if(!/^\+?\d{8,15}$/.test(phone))return E("bad_input");
         const customer=await env.DB.prepare("SELECT phone,(SELECT name FROM orders WHERE user_id IS NULL AND phone=? ORDER BY id DESC LIMIT 1) AS name,(SELECT customer_email FROM orders WHERE user_id IS NULL AND phone=? AND customer_email<>'' ORDER BY id DESC LIMIT 1) AS email,COUNT(*) AS order_count,SUM(CASE WHEN payment_status IN ('paid','refunded') AND status!='cancelled' THEN total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=orders.id) ELSE 0 END) AS paid_total,MAX(created_at) AS last_order_at FROM orders WHERE user_id IS NULL AND phone=? GROUP BY phone").bind(phone,phone,phone).first();
         if(!customer)return E("not_found",404);
         const rows=await env.DB.prepare("SELECT id,name,phone,address,customer_email,items,total,method,status,payment_status,shipping_provider,tracking_number,tracking_url,shipped_at,delivered_at,coupon,discount,created_at,paid_at,(SELECT COALESCE(SUM(amount),0) FROM order_refunds WHERE order_id=orders.id) AS refunded_total FROM orders WHERE user_id IS NULL AND phone=? ORDER BY id DESC LIMIT 100").bind(phone).all();

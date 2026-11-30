@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap"><link rel="stylesheet" href="/site.css"><title>الإدارة | حكاية حب</title></head><body>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap"><link rel="stylesheet" href="/site.css"><title>الإدارة | حكاية حب</title><style>.variant-palette{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}.variant-choice{display:inline-flex;align-items:center;gap:7px;border:1px solid #d6d6d6;border-radius:12px;background:#fff;padding:7px 10px;cursor:pointer;color:inherit}.variant-choice.selected{border:2px solid #b58b35;box-shadow:0 0 0 2px #b58b3522}.v-dot{display:inline-block;width:25px;height:25px;border:1px solid #aaa;border-radius:50%;flex:0 0 25px}.variant-size-choice{min-width:48px;justify-content:center}.variant-meta{font-size:12px;color:#777;margin-top:4px}</style></head><body>
 <div id="hdr"></div>
 <main class="w">
 <div id="gate" class="card" hidden>الصفحة دي للإدارة فقط. <a href="/account">سجّل دخول</a> بحساب المدير.</div>
@@ -67,24 +67,41 @@
     <label>صور إضافية (حتى 8 صور جديدة)<input id="p_gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
     <div id="productImages" class="row"></div>
     <section id="variantsPanel" hidden>
-      <h3>المتغيرات (لون / مقاس / نوع)</h3>
-      <div class="mu">لو المنتج له أكثر من اختيار، أضف كل اختيار هنا. يمكن تحديد سعر ومخزون مستقل لكل متغير.</div>
-      <div id="variantForm" class="card">
-        <label>اسم المتغير<input id="v_name" maxlength="80" placeholder="أحمر - مقاس كبير"></label>
-        <label>خصائص المتغير بصيغة JSON (اختياري)<input id="v_options" maxlength="500" dir="ltr" placeholder='{"color":"red","size":"large"}'></label>
+      <h3>ألوان ومقاسات المنتج</h3>
+      <div class="mu">اختار اللون والمقاس من الأيقونات، وكل تركيبة هتكون متغير مستقل بمخزونها.</div>
+      <div class="card" id="variantBuilder">
+        <b>اختار اللون</b>
+        <div id="v_color_options" class="variant-palette"></div>
+        <label>نوع المقاسات
+          <select id="v_size_group">
+            <option value="none">بدون مقاس</option>
+            <option value="apparel">ملابس</option>
+            <option value="shoes">أحذية</option>
+            <option value="numeric">مقاسات رقمية</option>
+            <option value="kids">أطفال</option>
+            <option value="rings">خواتم</option>
+            <option value="universal">مقاس موحد</option>
+          </select>
+        </label>
+        <b>اختار المقاس</b>
+        <div id="v_size_options" class="variant-palette"></div>
         <div class="row">
-          <label style="flex:1;min-width:120px">SKU<input id="v_sku" maxlength="40" dir="ltr"></label>
+          <label style="flex:1;min-width:120px">SKU اختياري<input id="v_sku" maxlength="40" dir="ltr"></label>
           <label style="flex:1;min-width:120px">سعر خاص (اختياري)<input id="v_price" type="number" min="1" step="1"></label>
         </div>
-        <label class="row"><input id="v_track" type="checkbox"> تتبع مخزون مستقل للمتغير</label>
+        <label class="row"><input id="v_track" type="checkbox"> تتبع مخزون مستقل للتركيبة دي</label>
         <div class="row">
           <label style="flex:1;min-width:120px">الكمية الافتتاحية<input id="v_stock" type="number" min="0" step="1" value="0"></label>
           <label style="flex:1;min-width:120px">حد التنبيه<input id="v_low" type="number" min="0" step="1" value="5"></label>
         </div>
-        <button class="btn" id="v_submit" type="button">إضافة المتغير</button><div id="v_error" class="err" role="status"></div>
+        <div class="row">
+          <button class="btn" id="v_submit" type="button">إضافة التركيبة</button>
+          <button class="btn o" id="v_cancel" type="button" hidden>إلغاء التعديل</button>
+        </div>
+        <div id="v_error" class="err" role="status"></div>
       </div>
       <div id="variantsList"></div>
-    </section>
+    </section>ion>
     <label class="row"><input id="p_track" type="checkbox"> تفعيل تتبع المخزون لهذا المنتج</label>
     <div class="row">
       <label style="flex:1;min-width:130px">الكمية الافتتاحية / الحالية<input id="p_stock" type="number" min="0" max="1000000" step="1" value="0"></label>
@@ -109,12 +126,12 @@
 </div>
 </main>
 <script src="/shell.js"></script>
-<script src="/app.js"></script>
+<script src="/app.js"></script><script src="/options.js"></script>
 <script>
 const SL={new:"جديد",paid:"مدفوع",preparing:"جاري التجهيز",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"ملغي"};
 const WN={vodafone:"فودافون كاش",orange:"أورانج كاش",etisalat:"اتصالات كاش",we:"WE Pay",instapay:"انستاباي",other:"محفظة أخرى"};
 const MN={cod:"عند الاستلام",online:"أونلاين",wallet:"محفظة"};
-let editing=null,img="";
+let editing=null,img="",editingVariant=null,variantRows=[],selectedColor=null,selectedSize=null;\nconst VARIANT_CATALOG=window.HK_VARIANT_CATALOG;
 const applyOrderFilters=()=>{
   const q=$("#orderSearch").value.trim().toLowerCase(),status=$("#orderStatus").value;
   document.querySelectorAll("#orders [data-order-card]").forEach(card=>{
@@ -301,27 +318,91 @@ async function loadInventory(){
 }
 async function loadCustomers(){const box=$("#customers");try{const rows=await api("/admin/customers");box.textContent="";if(!rows.length){box.textContent="لا يوجد عملاء.";return}rows.forEach(u=>box.append(h("div",{class:"card"},h("b",{},u.name),h("div",{class:"mu"},u.email),h("div",{class:"mu"},"رقم الحساب: "+u.id+" · "+date(u.created_at)))))}catch(e){box.textContent=msg(e.message)}}
 async function loadGifts(){const box=$("#gifts");try{const rows=await api("/admin/gifts");box.textContent="";if(!rows.length){box.textContent="لا توجد هدايا.";return}rows.forEach(g=>box.append(h("div",{class:"card"},h("b",{},"هدية "+g.id),h("div",{class:"mu"},"صاحب الهدية: "+(g.owner_name||"زائر")+" · المشاهدات: "+g.views),h("div",{class:"mu"},date(g.created_at)))))}catch(e){box.textContent=msg(e.message)}}
+function getVariantOptions(v){
+  if(v&&v.options&&typeof v.options==="object")return v.options;
+  try{return JSON.parse(v?.options||"{}")}catch(e){return {}}
+}
+function colorById(id){return VARIANT_CATALOG.colors.find(c=>c.id===id)||null}
+function sizeById(group,id){return (VARIANT_CATALOG.sizeGroups[group]?.sizes||[]).find(z=>z.id===id)||null}
+function renderVariantBuilder(){
+  const colorBox=$("#v_color_options");colorBox.textContent="";
+  const noColor=h("button",{type:"button",class:"variant-choice"+(!selectedColor?" selected":""),onclick:()=>{selectedColor=null;renderVariantBuilder()}},"بدون لون");
+  colorBox.append(noColor);
+  VARIANT_CATALOG.colors.forEach(c=>{
+    const dot=h("span",{class:"v-dot",style:"background:"+c.hex});
+    const btn=h("button",{type:"button",class:"variant-choice"+(selectedColor?.id===c.id?" selected":""),title:c.name,onclick:()=>{selectedColor=c;renderVariantBuilder()}},dot,c.name);
+    colorBox.append(btn);
+  });
+  const group=$("#v_size_group").value,options=VARIANT_CATALOG.sizeGroups[group]?.sizes||[];
+  const sizeBox=$("#v_size_options");sizeBox.textContent="";
+  if(!options.length){sizeBox.hidden=true;return}
+  sizeBox.hidden=false;
+  options.forEach(z=>sizeBox.append(h("button",{type:"button",class:"variant-choice variant-size-choice"+(selectedSize?.id===z.id?" selected":""),onclick:()=>{selectedSize=z;renderVariantBuilder()}},z.name)));
+}
+$("#v_size_group").onchange=()=>{selectedSize=null;renderVariantBuilder()};
+function resetVariantEditor(){
+  editingVariant=null;selectedColor=null;selectedSize=null;
+  $("#v_sku").value="";$("#v_price").value="";$("#v_track").checked=false;
+  $("#v_stock").value=0;$("#v_stock").disabled=false;$("#v_low").value=5;
+  $("#v_submit").textContent="إضافة التركيبة";$("#v_cancel").hidden=true;
+  $("#v_error").textContent="";renderVariantBuilder();
+}
+$("#v_cancel").onclick=resetVariantEditor;
+function startVariantEdit(v){
+  const o=getVariantOptions(v),c=o.color;
+  selectedColor=c?(colorById(typeof c==="object"?c.id:c)|| (typeof c==="object"?c:null)):null;
+  const group=o.size_group||"none";$("#v_size_group").value=VARIANT_CATALOG.sizeGroups[group]?group:"none";
+  const z=o.size;selectedSize=z?(sizeById($("#v_size_group").value,typeof z==="object"?z.id:String(z))||(typeof z==="object"?z:{id:String(z),name:String(z)})):null;
+  editingVariant=v.id;$("#v_sku").value=v.sku||"";$("#v_price").value=v.price??"";
+  $("#v_track").checked=!!v.stock_tracked;$("#v_stock").value=v.stock_quantity||0;
+  $("#v_stock").disabled=!!v.stock_tracked;$("#v_low").value=v.low_stock_threshold??5;
+  $("#v_submit").textContent="حفظ التعديلات";$("#v_cancel").hidden=false;$("#v_error").textContent="";
+  renderVariantBuilder();window.scrollTo({top:$("#variantBuilder").offsetTop-80,behavior:"smooth"});
+}
 async function loadVariants(productId){
   const box=$("#variantsList");box.textContent="جاري تحميل المتغيرات…";
   try{
-    const rows=await api("/admin/products/"+productId+"/variants");box.textContent="";
+    const rows=await api("/admin/products/"+productId+"/variants");variantRows=rows;box.textContent="";
     if(!rows.length){box.textContent="لا توجد متغيرات لهذا المنتج.";return}
     rows.forEach(v=>{
-      const active=!!v.active;
-      box.append(h("div",{class:"card row"},h("div",{style:"flex:1"},h("b",{},v.name),h("div",{class:"mu"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(active?"":" · مؤرشف"))),
-        h("button",{class:"btn o",type:"button",onclick:async()=>{const name=prompt("اسم المتغير",v.name);if(name===null)return;const sku=prompt("SKU",v.sku||"");if(sku===null)return;const price=prompt("السعر الخاص (اتركه فارغًا لسعر المنتج)",v.price??"");if(price===null)return;try{await api("/admin/variants/"+v.id,"PUT",{name,sku:sku||null,price:price===""?null:Number(price),options:v.options||{},stock_tracked:!!v.stock_tracked,stock_quantity:v.stock_quantity,low_stock_threshold:v.low_stock_threshold,active});loadVariants(productId)}catch(e){alert(msg(e.message))}}},"تعديل"),
-        h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المتغير؟"))return;try{await api("/admin/variants/"+v.id,"DELETE");loadVariants(productId);loadInventory()}catch(e){alert(msg(e.message))}}},"أرشفة")));
+      const o=getVariantOptions(v),color=o.color&&(typeof o.color==="object"?o.color.name:o.color),size=o.size&&(typeof o.size==="object"?o.size.name:o.size);
+      const summary=[color,size].filter(Boolean).join(" · ")||v.name;
+      const dot=o.color&&typeof o.color==="object"&&o.color.hex?h("span",{class:"v-dot",style:"background:"+o.color.hex}):null;
+      const card=h("div",{class:"card row"});
+      card.append(h("div",{style:"flex:1;min-width:140px"},h("div",{class:"row"},dot,h("b",{},summary)),h("div",{class:"variant-meta"},(v.sku||"بدون SKU")+" · "+(v.price==null?"سعر المنتج الأساسي":v.price+" ج.م")+" · "+(v.stock_tracked?"المخزون: "+v.stock_quantity:"يتبع مخزون المنتج")+(v.active?"":" · مؤرشف"))));
+      card.append(h("button",{class:"btn o",type:"button",onclick:async()=>{
+        if(o.color||o.size){startVariantEdit(v);return}
+        const name=prompt("اسم المتغير",v.name);if(name===null)return;
+        const sku=prompt("SKU",v.sku||"");if(sku===null)return;
+        const price=prompt("السعر الخاص (اتركه فارغًا لسعر المنتج)",v.price??"");if(price===null)return;
+        try{await api("/admin/variants/"+v.id,"PUT",{name,sku:sku||null,price:price===""?null:Number(price),options:o,stock_tracked:!!v.stock_tracked,stock_quantity:v.stock_quantity,low_stock_threshold:v.low_stock_threshold,active:!!v.active});loadVariants(productId)}catch(e){alert(msg(e.message))}
+      }},"تعديل"));
+      card.append(h("button",{class:"btn o",type:"button",onclick:async()=>{if(!confirm("أرشفة المتغير؟"))return;try{await api("/admin/variants/"+v.id,"DELETE");loadVariants(productId);loadInventory()}catch(e){alert(msg(e.message))}}},"أرشفة"));
+      box.append(card);
     });
   }catch(e){box.textContent=msg(e.message)}
 }
 $("#v_submit").onclick=async()=>{
   $("#v_error").textContent="";
   if(!editing){$("#v_error").textContent="احفظ المنتج أولًا.";return}
-  if(!$("#v_name").value.trim()){$("#v_error").textContent="اكتب اسم المتغير.";return}
-  let options={};try{options=JSON.parse($("#v_options").value||"{}")}catch(e){$("#v_error").textContent="صيغة الخصائص غير صحيحة.";return}
-  const body={name:$("#v_name").value,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),options,stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
-  try{await api("/admin/products/"+editing+"/variants","POST",body);$("#v_name").value="";$("#v_sku").value="";$("#v_price").value="";$("#v_options").value="";$("#v_track").checked=false;$("#v_low").value=5;$("#v_stock").value=0;loadVariants(editing);loadInventory()}
-  catch(er){$("#v_error").textContent=msg(er.message)}
+  const group=$("#v_size_group").value;
+  if(!selectedColor&&!selectedSize){$("#v_error").textContent="اختار لون أو مقاس واحد على الأقل.";return}
+  const options={size_group:group,color:selectedColor?{id:selectedColor.id,name:selectedColor.name,hex:selectedColor.hex}:null,size:selectedSize?{id:selectedSize.id,name:selectedSize.name}:null};
+  const name=[selectedColor?.name,selectedSize?.name].filter(Boolean).join(" · ");
+  const duplicate=variantRows.some(v=>{
+    if(editingVariant&&String(v.id)===String(editingVariant))return false;
+    const o=getVariantOptions(v),vc=o.color?(typeof o.color==="object"?o.color.id:String(o.color)):null;
+    const vz=o.size?(typeof o.size==="object"?o.size.id:String(o.size)):null;
+    return vc===(selectedColor?.id||null)&&vz===(selectedSize?.id||null);
+  });
+  if(duplicate){$("#v_error").textContent="اللون والمقاس دول مضافين بالفعل.";return}
+  if($("#p_track").checked&&$("#v_track").checked){$("#v_error").textContent="أوقف تتبع مخزون المنتج لتفعيل مخزون مستقل لكل تركيبة.";return}
+  const body={name,sku:$("#v_sku").value.trim()||null,price:$("#v_price").value===""?null:Number($("#v_price").value),options,stock_tracked:$("#v_track").checked,stock_quantity:Number($("#v_stock").value||0),low_stock_threshold:Number($("#v_low").value||0)};
+  try{
+    if(editingVariant){await api("/admin/variants/"+editingVariant,"PUT",{...body,active:true});}
+    else{await api("/admin/products/"+editing+"/variants","POST",body);}
+    resetVariantEditor();await loadVariants(editing);loadInventory();
+  }catch(er){$("#v_error").textContent=msg(er.message)}
 };
 async function loadProductImages(id){
   const box=$("#productImages");box.textContent="جاري تحميل الصور…";

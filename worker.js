@@ -267,6 +267,24 @@ async function route(req, env, ctx) {
     return J({ kv: !!env.GIFTS, tables, mail: mailReady(env), payments: paymobReady(env) });
   }
   if (p === "/api/me" && m === "GET") return J({ user: user ? pub(user) : null });
+  if (p === "/api/my/referral" && m === "GET") {
+    needUser(user);
+    let row = await env.DB.prepare("SELECT code FROM referral_codes WHERE user_id=?").bind(user.id).first();
+    if (!row) {
+      let code = "";
+      for (let i = 0; i < 5; i++) {
+        code = "HK";
+        for (let j = 0; j < 8; j++) code += CODE_CHARS[randInt(CODE_CHARS.length)];
+        try {
+          await env.DB.prepare("INSERT INTO referral_codes(user_id,code,created_at) VALUES(?,?,?)").bind(user.id, code, Date.now()).run();
+          row = { code }; break;
+        } catch (e) { if (!/UNIQUE|PRIMARY/i.test(String((e && e.message) || e))) throw e; }
+      }
+      if (!row) return E("referral_code_unavailable", 503);
+    }
+    const stats = await env.DB.prepare("SELECT COUNT(*) total, SUM(CASE WHEN rewarded_at IS NOT NULL THEN 1 ELSE 0 END) rewarded FROM referrals WHERE referrer_user_id=?").bind(user.id).first();
+    return J({ code: row.code, invited: stats.total || 0, rewarded: stats.rewarded || 0 });
+  }
 
   // ---- auth
   if (p === "/api/auth/register" && m === "POST") {
@@ -275,8 +293,15 @@ async function route(req, env, ctx) {
     const name = str(b.name, 2, 60);
     const email = str(b.email, 5, 254)?.toLowerCase();
     const pw = typeof b.password === "string" ? b.password : "";
+    const referralCode = typeof b.referral === "string" ? b.referral.trim().toUpperCase() : "";
     if (!name || !email || !EMAIL.test(email)) return E("bad_input");
     if (pw.length < 8 || pw.length > 128) return E("weak_password");
+    let referrer = null;
+    if (referralCode) {
+      if (!/^[A-Z0-9]{8,12}$/.test(referralCode)) return E("referral_invalid");
+      referrer = await env.DB.prepare("SELECT user_id FROM referral_codes WHERE code=?").bind(referralCode).first();
+      if (!referrer) return E("referral_invalid");
+    }
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await hashPw(pw, salt);
     const admin = !!(env.ADMIN_SETUP_CODE && typeof b.setup === "string" && b.setup && safeEq(b.setup, env.ADMIN_SETUP_CODE));
@@ -288,6 +313,10 @@ async function route(req, env, ctx) {
     } catch (e) {
       if (/UNIQUE/i.test(String((e && e.message) || e))) return E("email_taken", 409);
       throw e;
+    }
+    if (referrer && referrer.user_id !== id) {
+      await env.DB.prepare("INSERT INTO referrals(referred_user_id,referrer_user_id,code,created_at) VALUES(?,?,?,?)")
+        .bind(id, referrer.user_id, referralCode, Date.now()).run();
     }
     return J({ user: { id, email, name, role: admin ? "admin" : "user" } }, 201, { "Set-Cookie": await startSession(env, id) });
   }
@@ -585,8 +614,30 @@ async function route(req, env, ctx) {
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)$/)) && m === "PUT") {
       const b = await readBody(req);
       if (!STATUSES.includes(b.status)) return E("bad_status");
-      const r = await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(b.status, Number(x[1])).run();
-      return r.meta.changes ? J({ ok: true }) : E("not_found", 404);
+      const orderId = Number(x[1]);
+      const r = await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(b.status, orderId).run();
+      if (!r.meta.changes) return E("not_found", 404);
+      if (b.status === "done") {
+        const referral = await env.DB.prepare("SELECT referrer_user_id,rewarded_at FROM referrals WHERE referred_user_id=?").bind(
+          (await env.DB.prepare("SELECT user_id FROM orders WHERE id=?").bind(orderId).first())?.user_id
+        ).first();
+        if (referral && !referral.rewarded_at) {
+          const rewardCode = "FR" + Array.from(crypto.getRandomValues(new Uint8Array(8)), v => CODE_CHARS[v % CODE_CHARS.length]).join("");
+          const inviteeCode = "HI" + Array.from(crypto.getRandomValues(new Uint8Array(8)), v => CODE_CHARS[v % CODE_CHARS.length]).join("");
+          const now = Date.now(), expires = now + 60 * 86400_000;
+          const claimed = await env.DB.prepare("UPDATE referrals SET rewarded_at=?,reward_coupon=?,invitee_coupon=? WHERE referred_user_id=(SELECT user_id FROM orders WHERE id=?) AND rewarded_at IS NULL")
+            .bind(now, rewardCode, inviteeCode, orderId).run();
+          if (claimed.meta.changes) {
+            await env.DB.batch([
+              env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,'fixed',50,200,1,0,?,1,0,?,?)")
+                .bind(rewardCode, expires, referral.referrer_user_id, now),
+              env.DB.prepare("INSERT INTO coupons(code,kind,value,min_total,max_uses,used,expires_at,active,first_order_only,owner,created_at) VALUES(?,'fixed',50,200,1,0,?,1,0,(SELECT user_id FROM orders WHERE id=?),?)")
+                .bind(inviteeCode, expires, orderId, now)
+            ]);
+          }
+        }
+      }
+      return J({ ok: true });
     }
   }
   return E("not_found", 404);

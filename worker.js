@@ -1088,6 +1088,66 @@ async function route(req, env, ctx) {
       const r = await env.DB.prepare("SELECT o.*, (SELECT CASE WHEN r.image IS NOT NULL AND r.image!='' THEN 1 ELSE 0 END FROM receipts r WHERE r.order_id=o.id) AS has_receipt, (SELECT r.wallet FROM receipts r WHERE r.order_id=o.id) AS wallet FROM orders o ORDER BY o.id DESC LIMIT 200").all();
       return J(r.results.map((o) => ({ ...o, items: JSON.parse(o.items) })));
     }
+    if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/returns$/))) {
+      const orderId=Number(x[1]);
+      const order=await env.DB.prepare("SELECT id,status,items FROM orders WHERE id=?").bind(orderId).first();
+      if(!order)return E("not_found",404);
+      if(m==="GET"){
+        const rows=await env.DB.prepare("SELECT r.*,p.name AS product_name,v.name AS variant_name,u.name AS employee_name FROM order_returns r LEFT JOIN products p ON p.id=r.product_id LEFT JOIN product_variants v ON v.id=r.variant_id LEFT JOIN users u ON u.id=r.employee_id WHERE r.order_id=? ORDER BY r.id DESC").bind(orderId).all();
+        return J(rows.results);
+      }
+      if(m==="POST"){
+        if(order.status!=="done")return E("return_requires_delivered_order",409);
+        const b=await readBody(req),productId=b.product_id,variantId=b.variant_id==null||b.variant_id===""?null:b.variant_id,qty=b.quantity;
+        const reason=typeof b.reason==="string"?b.reason.trim().slice(0,240):"";
+        if(!Number.isInteger(productId)||productId<1||(variantId!==null&&(!Number.isInteger(variantId)||variantId<1))||!Number.isInteger(qty)||qty<1||qty>1000000)return E("bad_input");
+        let items=[];try{items=JSON.parse(order.items||"[]")}catch{return E("bad_order_items",409)}
+        const line=items.find(i=>i.id===productId&&(i.variant_id??null)===variantId);
+        if(!line)return E("return_item_not_in_order",400);
+        const product=await env.DB.prepare("SELECT id,stock_tracked,stock_quantity,cost_price FROM products WHERE id=?").bind(productId).first();
+        if(!product)return E("return_product_missing",409);
+        let tracked=!!product.stock_tracked,stockId=productId,stockTable="products",unitCost=product.cost_price;
+        if(variantId!==null){
+          const variant=await env.DB.prepare("SELECT id,product_id,stock_tracked,stock_quantity,cost_price FROM product_variants WHERE id=? AND product_id=?").bind(variantId,productId).first();
+          if(!variant)return E("return_variant_missing",409);
+          tracked=!!variant.stock_tracked;stockId=variant.id;stockTable="product_variants";
+          if(variant.cost_price!=null)unitCost=variant.cost_price;
+        }
+        let soldQty=line.qty;
+        if(tracked){
+          const fulfilled=await env.DB.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM inventory_reservations WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND status='fulfilled'").bind(orderId,productId,variantId).first();
+          soldQty=fulfilled.quantity;
+          if(soldQty<1)return E("return_sale_not_fulfilled",409);
+          const sale=await env.DB.prepare("SELECT unit_cost FROM inventory_movements WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0) AND movement_type='sale' ORDER BY id DESC LIMIT 1").bind(orderId,productId,variantId).first();
+          if(sale&&sale.unit_cost!=null)unitCost=sale.unit_cost;
+        }
+        const already=await env.DB.prepare("SELECT COALESCE(SUM(quantity),0) AS quantity FROM order_returns WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0)").bind(orderId,productId,variantId).first();
+        if(already.quantity+qty>soldQty)return E("return_quantity_exceeded",409);
+        const now=Date.now();
+        if(tracked){
+          const current=variantId!==null
+            ? await env.DB.prepare("SELECT stock_quantity FROM product_variants WHERE id=?").bind(stockId).first()
+            : await env.DB.prepare("SELECT stock_quantity FROM products WHERE id=?").bind(stockId).first();
+          const before=current?.stock_quantity;
+          if(!Number.isInteger(before))return E("return_stock_missing",409);
+          const statements=[
+            env.DB.prepare("UPDATE "+stockTable+" SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=? AND stock_quantity=? AND (SELECT COALESCE(SUM(quantity),0) FROM order_returns WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0))+?<=?")
+              .bind(qty,now,stockId,before,orderId,productId,variantId,qty,soldQty),
+            env.DB.prepare("INSERT INTO order_returns(order_id,product_id,variant_id,quantity,reason,stock_restored,employee_id,created_at) SELECT ?,?,?,?,?,1,?,? WHERE changes()=1")
+              .bind(orderId,productId,variantId,qty,reason,user.id,now),
+            env.DB.prepare("INSERT INTO inventory_movements(product_id,variant_id,order_id,employee_id,movement_type,quantity,unit_cost,before_quantity,after_quantity,note,created_at) SELECT ?,?,?,?,'return',?,?,?,?,?,? WHERE changes()=1")
+              .bind(productId,variantId,orderId,user.id,qty,unitCost,before,before+qty,reason||"مرتجع طلب #"+orderId,now)
+          ];
+          const result=await env.DB.batch(statements);
+          if(!result[0]?.meta?.changes)return E("return_conflict_or_quantity_exceeded",409);
+        }else{
+          const result=await env.DB.prepare("INSERT INTO order_returns(order_id,product_id,variant_id,quantity,reason,stock_restored,employee_id,created_at) SELECT ?,?,?,?,?,0,?,? WHERE (SELECT COALESCE(SUM(quantity),0) FROM order_returns WHERE order_id=? AND product_id=? AND COALESCE(variant_id,0)=COALESCE(?,0))+?<=?")
+            .bind(orderId,productId,variantId,qty,reason,user.id,now,orderId,productId,variantId,qty,soldQty).run();
+          if(!result.meta.changes)return E("return_conflict_or_quantity_exceeded",409);
+        }
+        return J({ok:true,quantity:qty,stock_restored:tracked},201);
+      }
+    }
     if ((x = p.match(/^\/api\/admin\/orders\/(\d+)\/payment$/)) && m === "PUT") {
       const b=await readBody(req),status=b.payment_status,id=Number(x[1]);
       if(!["pending","paid","failed","refunded"].includes(status))return E("bad_payment_status");

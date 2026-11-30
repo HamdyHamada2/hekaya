@@ -315,7 +315,14 @@ async function loadOrders(){
     if(!os.length)box.textContent="مفيش طلبات.";
     os.forEach(o=>{
       const sel=h("select",{onchange:async()=>{try{await api("/admin/orders/"+o.id,"PUT",{status:sel.value});await loadOrders();loadStats()}catch(e){alert(msg(e.message))}}},
-        Object.entries(SL).filter(([k])=>k===o.status||(ORDER_TRANSITIONS[o.status]||[]).includes(k)).map(([k,v])=>{const op=h("option",{value:k},v);if(k===o.status)op.selected=true;return op}));
+        Object.entries(SL).filter(([k])=>{
+          if(k===o.status)return true;
+          if(!(ORDER_TRANSITIONS[o.status]||[]).includes(k))return false;
+          if(k==="paid"||k==="done")return o.payment_status==="paid";
+          if(["preparing","shipped"].includes(k)&&o.payment_status==="refunded")return false;
+          if(["preparing","shipped"].includes(k)&&o.method!=="cod"&&o.payment_status!=="paid")return false;
+          return true;
+        }).map(([k,v])=>{const op=h("option",{value:k},v);if(k===o.status)op.selected=true;return op}));
       const rc=h("div",{});
       const card=h("div",{class:"card"});
       card.dataset.orderCard="1";card.dataset.status=o.status;

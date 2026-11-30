@@ -238,7 +238,7 @@ $("#pf").onsubmit=async e=>{
 $("#cf").onsubmit=async e=>{
   e.preventDefault();$("#k_e").textContent="";
   const n=id=>parseInt($(id).value,10);
-  try{await api("/admin/coupons","POST",{code:$("#k_c").value,kind:$("#k_k").value,value:n("#k_v"),min_total:n("#k_m")||0,max_uses:n("#k_u")||0,expires_days:n("#k_d")||0,first_order_only:$("#k_f").checked});
+  try{await api("/admin/coupons","POST",{code:$("#k_c").value,kind:$("#k_k").value,value:n("#k_v"),min_total:n("#k_m")||0,max_uses:n("#k_u")||0,expires_days:n("#k_d")||0,starts_at:$("#k_start").value,max_discount:n("#k_cap")||0,first_order_only:$("#k_f").checked});
     $("#cf").reset();loadCoupons()}
   catch(er){$("#k_e").textContent=er.message==="bad_input"?"راجع الكود (حروف إنجليزي وأرقام 3-24) والقيمة (النسبة حتى 90)":msg(er.message)}
 };

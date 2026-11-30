@@ -42,6 +42,7 @@ const ERR = {
   too_many_images: "المنتج وصل للحد الأقصى وهو 12 صورة.",
   bad_payment_status: "حالة الدفع غير صحيحة.",
   variant_parent_stock_enabled: "أوقف تتبع مخزون المنتج الرئيسي قبل تفعيل مخزون مستقل للمتغير.",
+  variant_exists: "تركيبة اللون والمقاس دي مضافة بالفعل.",
   server_error: "قاعدة البيانات مش جاهزة. نفّذ ملف schema.sql في D1 Console.",
   no_api: "السيرفر مش شغال على الموقع. راجع إن الـ Worker منشور ومربوط بالـ KV وD1.",
 };

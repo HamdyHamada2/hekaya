@@ -495,7 +495,7 @@ async function route(req, env, ctx) {
     const allowedReminders = [1, 3, 7, 14, 30];
     const occasions = Array.isArray(b.occasions) ? b.occasions.slice(0, 30).map(item => {
       const title = str(item?.title, 2, 80), date = str(item?.date, 10, 10);
-      if (!title || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      if (!title || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z")) || new Date(date + "T00:00:00Z").toISOString().slice(0,10) !== date) return null;
       return { id: str(item.id || "", 8, 40) || randToken().slice(0, 12), title, date,
         recipient: str(item.recipient || "", 0, 60) || "", reminderDays: allowedReminders.includes(Number(item.reminderDays)) ? Number(item.reminderDays) : 7,
         note: str(item.note || "", 0, 180) || "" };

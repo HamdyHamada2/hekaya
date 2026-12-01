@@ -680,7 +680,7 @@ async function loadOrders(){
      fields.append(privacyLabel,expiryLabel);
      const savePrivacy=document.createElement("button");savePrivacy.type="button";savePrivacy.className="btn o";savePrivacy.textContent="حفظ الخصوصية";
      const privacyStatus=document.createElement("p");privacyStatus.className="memory-privacy-status";
-     privacyStatus.textContent=item.privacy==="private"?"الألبوم خاص بحسابك فقط. أي روابط مشاركة سابقة تم إلغاؤها.":item.shareExpiresAt?"رابط المشاركة الحالي صالح حتى "+new Date(item.shareExpiresAt).toLocaleString("ar-EG")+". إنشاء رابط جديد سيلغي الرابط السابق.":"الألبوم يستخدم الرابط القديم غير محدد الصلاحية. احفظ إعداد «برابط سري» لإنشاء رابط قابل للإلغاء والانتهاء.";
+     privacyStatus.textContent=item.privacy==="private"?"الألبوم خاص بحسابك فقط. أي روابط مشاركة سابقة تم إلغاؤها.":item.shareExpiresAt?"رابط المشاركة الحالي صالح حتى "+new Date(item.shareExpiresAt).toLocaleString("ar-EG")+". إنشاء رابط جديد سيلغي الرابط السابق.":"الألبوم يستخدم رابطًا قديمًا بلا مدة مشاركة مستقلة؛ انتهاء الوصول مرتبط بمدة حفظ الألبوم. احفظ إعداد «برابط سري» لإنشاء رابط قابل للإلغاء والانتهاء.";
      const shareActions=document.createElement("div");shareActions.className="memory-share-actions";
      savePrivacy.onclick=async()=>{
        const nextPrivacy=privacySelect.value;

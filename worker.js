@@ -1158,6 +1158,48 @@ async function route(req, env, ctx) {
     });
   }
 
+  // Private memory timeline: return album metadata only, never media URLs.
+  if (p === "/api/my/memories/timeline" && m === "GET") {
+    needUser(user);
+    const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:1000});
+    const albums = [];
+    for (const key of listed.keys) {
+      const metaRaw = await env.GIFTS.get(key.name);
+      if (!metaRaw) continue;
+      let meta; try { meta = JSON.parse(metaRaw); } catch { continue; }
+      if (meta.kind !== "album" || !/^[A-Za-z0-9_-]{16}$/.test(meta.id || "")) continue;
+      const raw = await env.GIFTS.get("moment:" + meta.id);
+      if (!raw) continue;
+      let album; try { album = JSON.parse(raw); } catch { continue; }
+      if (album.userId !== user.id || album.kind !== "album") continue;
+      const createdAt = Number(album.createdAt || meta.createdAt || 0);
+      const memoryYear = Number(album.data?.year || (createdAt ? new Date(createdAt).getFullYear() : 0));
+      if (!Number.isInteger(memoryYear) || memoryYear < 2000 || memoryYear > 2200) continue;
+      const items = Array.isArray(album.data?.items) ? album.data.items : [];
+      const videoCount = items.filter(v => v?.type === "video" || /^data:video\//i.test(v?.url || "") || /\.(mp4|webm)(?:[?#]|$)/i.test(v?.url || "")).length;
+      albums.push({
+        id:meta.id,
+        title:String(album.title || meta.title || "ألبوم ذكريات").slice(0,90),
+        year:memoryYear,
+        createdAt,
+        mediaCount:items.length,
+        photoCount:items.length-videoCount,
+        videoCount,
+        highlights:items.slice(0,3).map(v=>String(v?.caption || "").slice(0,120)).filter(Boolean)
+      });
+    }
+    albums.sort((a,b)=>(a.year-b.year)||(a.createdAt-b.createdAt));
+    const years = [...new Set(albums.map(a=>a.year))].sort((a,b)=>b-a);
+    const totalCount = albums.length;
+    const visible = albums.slice(-150);
+    return J({
+      totalCount,
+      years,
+      albums:visible,
+      truncated:listed.list_complete===false || totalCount>visible.length
+    });
+  }
+
   if (p === "/api/my/moments" && m === "GET") {
     needUser(user);
     const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});

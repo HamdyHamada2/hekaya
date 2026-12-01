@@ -1718,7 +1718,7 @@ function saveFile(name,html,eid){
 var root=document.getElementById("hkcs");if(!root||root.dataset.ready==="1")return;root.dataset.ready="1";
 var $=function(k){return document.getElementById("hkcs-"+k);},DK="hekaya_creative_studio_draft_v1",CK="hekaya_creative_studio_copies_v1",FK="hekaya_creative_studio_favs_v1",timer=null,cloudTimer=null,cloudBusy=false,cloudPending=false,cloudAuthenticated=false,cloudDesigns=[],cloudSyncHold=false,showFav=false;
 var modes={message:"رسالة مميزة",card:"بطاقة مناسبة",invite:"دعوة إلكترونية",gift:"كارت هدية",story:"قصة بالصور"};
-var base={version:1,mode:"message",lang:"ar",title:"لحظة من القلب",recipient:"",intro:"إلى شخص يجعل للحياة معنى أجمل",body:"بعض اللحظات لا تحتاج إلى كلمات كثيرة، يكفي أنها جمعتنا وخلّت للحكاية معنى.",occasion:"حب ورومانسية",date:"",location:"",giftValue:"",giftCode:"",font:"tajawal",frame:"classic",theme:"gold",sign:"بكل الحب",slides:[],elements:[]};
+var base={version:1,mode:"message",lang:"ar",title:"لحظة من القلب",recipient:"",intro:"إلى شخص يجعل للحياة معنى أجمل",body:"بعض اللحظات لا تحتاج إلى كلمات كثيرة، يكفي أنها جمعتنا وخلّت للحكاية معنى.",occasion:"حب ورومانسية",date:"",location:"",giftValue:"",giftCode:"",font:"tajawal",frame:"classic",theme:"gold",background:"velvet",backgroundImage:"",sign:"بكل الحب",slides:[],elements:[]};
 var s=Object.assign({},base);
 var T=[
 ["m1","message","رسالة من القلب","إلى أغلى الناس","وجودك في حياتي هو أجمل التفاصيل. في كل يوم أكتشف سببًا جديدًا يجعلني ممتنًا لأن حكايتنا جمعتنا.","To My Favorite Person","Your presence is one of the most beautiful parts of my life. Every day gives me another reason to be grateful our paths crossed.","A Message From the Heart"],
@@ -1745,11 +1745,11 @@ function note(v){$("status").textContent=v||"";}
 function read(k,d){try{var x=JSON.parse(localStorage.getItem(k)||"null");return x===null?d:x;}catch(e){return d;}}
 function id(){return "hkcs-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);}
 function node(tag,txt,cls){var n=document.createElement(tag);if(txt!==undefined)n.textContent=String(txt);if(cls)n.className=cls;return n;}
-function sync(){["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var x=$(k);if(x)s[k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k]=x.value;});return s;}
+function sync(){["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","background","sign"].forEach(function(k){var x=$(k);if(x)s[k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k]=x.value;});return s;}
 function visibility(){ $("date-field").hidden=s.mode!=="invite";$("location-field").hidden=s.mode!=="invite";$("gift-value-field").hidden=s.mode!=="gift";$("gift-code-field").hidden=s.mode!=="gift";$("story-tools").hidden=s.mode!=="story"; }
 function modeUI(){root.querySelectorAll("[data-hkcs-mode]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.hkcsMode===s.mode));});$("preview-mode").textContent=modes[s.mode]||modes.message;}
 function render(){
- var p=$("preview");p.className="hkcs-preview frame-"+s.frame+" theme-"+s.theme+" font-"+s.font;p.lang=s.lang==="en"?"en":"ar";p.dir=s.lang==="en"?"ltr":"rtl";p.textContent="";
+ var p=$("preview");p.className="hkcs-preview frame-"+s.frame+" theme-"+s.theme+" font-"+s.font+" bg-"+s.background;p.style.backgroundImage=s.backgroundImage?'linear-gradient(135deg,rgba(13,11,9,.84),rgba(13,11,9,.73)),url("'+s.backgroundImage+'")':"";p.style.backgroundSize=s.backgroundImage?"cover":"";p.style.backgroundPosition=s.backgroundImage?"center":"";p.lang=s.lang==="en"?"en":"ar";p.dir=s.lang==="en"?"ltr":"rtl";p.textContent="";
  p.append(node("div","حِكَايَة حُب · HEKAYA","hkcs-mark"));
  if(s.recipient)p.append(node("p",(s.lang==="en"?"For ":"إلى ")+s.recipient,"hkcs-recipient"));
  p.append(node("h3",s.title||" "),node("p",s.intro||"","hkcs-intro"),node("p",s.body||"","hkcs-body"));
@@ -1773,7 +1773,7 @@ function renderLayers(){
   var el=node("div",item.text||"✦","hkcs-layer");el.dataset.layerId=item.id;
   el.style.left=(item.x||50)+"%";el.style.top=(item.y||50)+"%";el.style.fontSize=(item.size||24)+"px";
   el.style.color=item.color||"#e5c77d";el.style.transform="translate(-50%,-50%) rotate("+(item.rotation||0)+"deg)";
-  if(item.font==="amiri")el.style.fontFamily="Amiri,serif";else if(item.font==="aref")el.style.fontFamily='"Aref Ruqaa",serif';else el.style.fontFamily="Tajawal,sans-serif";
+  el.style.fontFamily=fontStack(item.font);
   if(item.id===selectedLayerId)el.classList.add("is-selected");
   el.addEventListener("pointerdown",function(ev){
    ev.preventDefault();ev.stopPropagation();selectedLayerId=item.id;
@@ -1795,10 +1795,28 @@ function renderLayers(){
 }
 function addLayer(type){
  sync();if(s.elements.length>=20){note("الحد الأقصى 20 عنصرًا حرًا في التصميم.");return;}
- var values={text:"اكتب عبارتك هنا",heart:"♡",star:"✦",flower:"❀",divider:"✧  ━━━━━  ✧"};
+ var values={text:"اكتب عبارتك هنا",heart:"♡",star:"✦",flower:"❀",divider:"✧  ━━━━━  ✧",crown:"♛",butterfly:"🦋",ring:"💍",sparkle:"✧",bow:"🎀",rose:"🌹",balloon:"🎈",dove:"🕊️"};
  var item={id:id(),type:type,text:values[type]||"✦",x:50,y:50,size:type==="text"?25:36,color:"#e5c77d",rotation:0,font:s.font};
  s.elements.push(item);selectedLayerId=item.id;render();queue();note("أضفنا العنصر. اسحبه داخل المعاينة وحدد حجمه ولونه.");
  if(type==="text"){$("layer-text").focus();$("layer-text").select();}
+}
+function fontStack(name){
+ var stacks={tajawal:"Tajawal, sans-serif",amiri:"Amiri, serif",aref:'"Aref Ruqaa", serif',cairo:"Cairo, Tajawal, sans-serif","el-messiri":'"El Messiri", Tajawal, sans-serif',"noto-naskh":'"Noto Naskh Arabic", Amiri, serif'};
+ return stacks[name]||stacks.tajawal;
+}
+function renderAssetState(){
+ root.querySelectorAll("[data-hkcs-background]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.hkcsBackground===s.background));});
+ root.querySelectorAll("[data-hkcs-frame]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.hkcsFrame===s.frame));});
+ root.querySelectorAll("[data-hkcs-font]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.hkcsFont===s.font));});
+ $("remove-background-image").disabled=!s.backgroundImage;
+ $("background-status").textContent=s.backgroundImage?"صورتك مستخدمة كخلفية ومحفوظة على الجهاز فقط.":"الصورة الشخصية لا تُرفع إلى حسابك السحابي.";
+}
+function chooseAsset(kind,value){
+ if(kind==="background"){s.background=value;s.backgroundImage="";$("background-image").value="";}
+ if(kind==="frame"){s.frame=value;$("frame").value=value;}
+ if(kind==="font"){s.font=value;$("font").value=value;}
+ renderAssetState();render();queue();
+ note(kind==="background"?"تم تطبيق الخلفية الفنية ✓":kind==="frame"?"تم تطبيق الإطار ✓":"تم تطبيق الخط ✓");
 }
 function updateSelectedLayer(key,value){
  var item=selectedLayer();if(!item)return;
@@ -1819,7 +1837,7 @@ function renderSlides(){
   row.append(im,inp,actions);host.append(row);
  });
 }
-function apply(data){selectedLayerId=null;s=Object.assign({},base,data||{});if(!Array.isArray(s.slides))s.slides=[];if(!Array.isArray(s.elements))s.elements=[];s.elements=s.elements.slice(0,20).map(function(v){return{id:typeof v.id==="string"?v.id.slice(0,40):id(),type:["text","heart","star","flower","divider"].includes(v.type)?v.type:"text",text:typeof v.text==="string"?v.text.slice(0,100):"",x:Number.isFinite(v.x)?Math.max(5,Math.min(95,v.x)):50,y:Number.isFinite(v.y)?Math.max(5,Math.min(95,v.y)):50,size:Number.isFinite(v.size)?Math.max(12,Math.min(64,v.size)):24,color:typeof v.color==="string"&&/^#[0-9a-fA-F]{6}$/.test(v.color)?v.color:"#e5c77d",rotation:Number.isFinite(v.rotation)?Math.max(-180,Math.min(180,v.rotation)):0,font:["tajawal","amiri","aref"].includes(v.font)?v.font:"tajawal"};});["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var key=k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k,x=$(k);if(x)x.value=s[key]||"";});modeUI();visibility();renderSlides();render();templates();copies();}
+function apply(data){selectedLayerId=null;s=Object.assign({},base,data||{});if(!Array.isArray(s.slides))s.slides=[];if(!Array.isArray(s.elements))s.elements=[];s.background=["velvet","aurora","stars","petals","geometry"].includes(s.background)?s.background:"velvet";s.backgroundImage=typeof s.backgroundImage==="string"&&s.backgroundImage.length<=260000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.backgroundImage)?s.backgroundImage:"";s.frame=["classic","ornate","soft","royal","floral","minimal"].includes(s.frame)?s.frame:"classic";s.font=["tajawal","amiri","aref","cairo","el-messiri","noto-naskh"].includes(s.font)?s.font:"tajawal";s.elements=s.elements.slice(0,20).map(function(v){return{id:typeof v.id==="string"?v.id.slice(0,40):id(),type:["text","heart","star","flower","divider","crown","butterfly","ring","sparkle","bow","rose","balloon","dove"].includes(v.type)?v.type:"text",text:typeof v.text==="string"?v.text.slice(0,100):"",x:Number.isFinite(v.x)?Math.max(5,Math.min(95,v.x)):50,y:Number.isFinite(v.y)?Math.max(5,Math.min(95,v.y)):50,size:Number.isFinite(v.size)?Math.max(12,Math.min(64,v.size)):24,color:typeof v.color==="string"&&/^#[0-9a-fA-F]{6}$/.test(v.color)?v.color:"#e5c77d",rotation:Number.isFinite(v.rotation)?Math.max(-180,Math.min(180,v.rotation)):0,font:["tajawal","amiri","aref","cairo","el-messiri","noto-naskh"].includes(v.font)?v.font:"tajawal"};});["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var key=k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k,x=$(k);if(x)x.value=s[key]||"";});modeUI();visibility();renderSlides();render();renderAssetState();templates();copies();}
 var selectedGalleryTemplate=null;
 var galleryLooks=[
  {a:"#805d3b",b:"#322317",accent:"#e9cd91",symbol:"✦"},

@@ -3,7 +3,7 @@
   if (window.HK) return;
   const D = {
     ar: {
-      nav_home: "الرئيسية", nav_studio: "اصنع هديتك", nav_stories: "حكايتنا", nav_future: "رسائل المستقبل", nav_album: "ألبوم الذكريات", nav_quiz: "ألعابنا", nav_tools: "استكشف", nav_offers: "العروض", nav_store: "المتجر", nav_account: "هداياي", nav_admin: "الإدارة",
+      search_btn: "بحث", search_placeholder: "ابحث عن هدية أو ذكرى أو تجربة…", search_hint: "اكتب كلمة للبحث · Esc للإغلاق", search_empty: "مفيش نتائج مطابقة. جرّب كلمة تانية.", search_group_create: "صناعة الهدايا", search_group_memories: "الذكريات", search_group_discover: "اكتشف واستمتع", search_group_account: "حسابك", nav_home: "الرئيسية", nav_studio: "اصنع هديتك", nav_stories: "حكايتنا", nav_future: "رسائل المستقبل", nav_album: "ألبوم الذكريات", nav_quiz: "ألعابنا", nav_tools: "استكشف", nav_offers: "العروض", nav_store: "المتجر", nav_account: "هداياي", nav_admin: "الإدارة",
       lang_btn: "English", foot_tag: "اصنع لحظة، مش رسالة.", world_title:"مشاعر تتحول لحكايات", world_sub:"مساحة واحدة لذكرياتكم ورسائلكم ومفاجآتكم، من أول فكرة لحد ما توصل للشخص اللي بتحبوه.", world_story_t:"حكايتنا", world_story_d:"خط زمني يجمع أول لقاء وأجمل اللحظات والمناسبات.", world_future_t:"رسائل المستقبل", world_future_d:"اكتب رسالة مشفّرة لا تُفتح إلا في الموعد اللي تختاره.", world_album_t:"ألبوم الذكريات", world_album_d:"صور وتعليقات وموسيقى تجمع تفاصيل حكايتكم.", world_quiz_t:"لعبة اعرفني", world_quiz_d:"أسئلة وتحديات تكشف مين عارف التاني أكتر.", world_vouchers_t:"كوبونات المشاعر", world_vouchers_d:"قسائم لطيفة لخروجة أو وقت مميز أو مفاجأة.", world_countdown_t:"عداد المناسبات", world_countdown_d:"عد تنازلي لعيد ميلاد أو ذكرى أو يوم منتظر.", world_daily_t:"مفاجأة كل يوم", world_daily_d:"جهّز رسائل تظهر واحدة كل يوم لحد آخر مفاجأة.", world_cta:"اكتشف عالم الحكايات", foot_priv: "الهدايا تتصنع وتتشفّر داخل جهازك، وكلمة السر ما بتتبعتش لأي سيرفر.", foot_rights: "جميع الحقوق محفوظة",
       meta_title: "حكاية حب | هدايا رقمية فاخرة", meta_desc: "اصنع هدية رقمية مشفّرة بكلمة سر: رسالتك وصورك وصوتك وموسيقاك في رابط واحد تتفتح بلحظة سينمائية.",
       h_kicker: "هدايا رقمية فاخرة", h_title: "اصنع لحظة، مش رسالة",
@@ -32,7 +32,7 @@
       cta_t: "جاهز تصنع لحظتك؟", cta_d: "ابدأ دلوقتي، ومش هتاخد دقايق.", cta_btn: "اصنع هديتك",
     },
     en: {
-      nav_home: "Home", nav_studio: "Create a gift", nav_stories: "Our story", nav_future: "Future letters", nav_album: "Memory album", nav_quiz: "Games", nav_tools: "Explore", nav_offers: "Offers", nav_store: "Store", nav_account: "My creations", nav_admin: "Admin",
+      search_btn: "Search", search_placeholder: "Search gifts, memories or experiences…", search_hint: "Type to search · Esc to close", search_empty: "No matches. Try another search.", search_group_create: "Create", search_group_memories: "Memories", search_group_discover: "Discover & play", search_group_account: "Your account", nav_home: "Home", nav_studio: "Create a gift", nav_stories: "Our story", nav_future: "Future letters", nav_album: "Memory album", nav_quiz: "Games", nav_tools: "Explore", nav_offers: "Offers", nav_store: "Store", nav_account: "My creations", nav_admin: "Admin",
       lang_btn: "عربي", foot_tag: "Create a moment, not a message.", world_title:"Turn feelings into stories", world_sub:"One place for your memories, letters and surprises — from the first idea to the person you love.", world_story_t:"Our story", world_story_d:"A timeline of your first meeting, favorite moments and milestones.", world_future_t:"Future letters", world_future_d:"Write an encrypted letter that unlocks on the date you choose.", world_album_t:"Memory album", world_album_d:"Photos, captions and music that bring your story together.", world_quiz_t:"Know me game", world_quiz_d:"Questions and challenges to see who knows whom best.", world_vouchers_t:"Feelings vouchers", world_vouchers_d:"Little coupons for a date, special time or surprise.", world_countdown_t:"Occasion countdown", world_countdown_d:"Count down to a birthday, anniversary or long-awaited day.", world_daily_t:"A surprise every day", world_daily_d:"Prepare messages that reveal one by one until the final surprise.", world_cta:"Explore the stories universe", foot_priv: "Gifts are built and encrypted on your device. Your password is never sent to any server.", foot_rights: "All rights reserved",
       meta_title: "Hekaya Hob | Luxury digital gifts", meta_desc: "Create an encrypted, password-protected digital gift: your words, photos, voice and music in one link that opens like a movie moment.",
       h_kicker: "Luxury digital gifts", h_title: "Create a moment, not a message",
@@ -80,7 +80,7 @@
   const isOn = (href) => { const target = new URL(href, location.origin).pathname; return target === "/account" ? path === "/account" || path === "/admin" : target === "/" ? path === "/" || path === "/index.html" : path === target; };
   const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="hkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8d49a"/><stop offset="1" stop-color="#9c7d3e"/></linearGradient></defs><path d="M16 28S4 20.5 4 12.2A6.2 6.2 0 0 1 16 9.6a6.2 6.2 0 0 1 12 2.6C28 20.5 16 28 16 28z" fill="url(#hkg)"/><path d="M9.6 11.6c.7-2.1 2.5-3.1 4.3-2.6" stroke="#fff" stroke-opacity=".4" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
-  let top, tabs, foot, note, progress, progressFill, topButton, themeButton, admin = false, inited = false;
+  let top, tabs, foot, note, progress, progressFill, topButton, themeButton, searchDialog, searchInput, searchResults, admin = false, inited = false;
   let theme = "dark";
   try { if (localStorage.getItem("hk_theme") === "light") theme = "light"; } catch (e) {}
 
@@ -103,7 +103,7 @@
       const tw = el("meta"); tw.name = "twitter:card"; tw.content = "summary"; head.appendChild(tw);
     }
     if ("serviceWorker" in navigator && location.protocol === "https:") {
-      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=10", { updateViaCache: "none" }).catch(() => {}), { once: true });
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=11", { updateViaCache: "none" }).catch(() => {}), { once: true });
     }
     top = el("header", "hk-top"); tabs = el("nav", "hk-tabs"); foot = el("footer", "hk-footer");
     tabs.setAttribute("aria-label", "Main");
@@ -117,7 +117,26 @@
     topButton = el("button", "hk-topbtn", "↑"); topButton.type = "button";
     topButton.setAttribute("aria-label", lang === "ar" ? "العودة إلى أعلى الصفحة" : "Back to top");
     topButton.addEventListener("click", () => window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
-    document.body.append(progress, tabs, foot, topButton);
+
+    searchDialog = el("dialog", "hk-search-dialog");
+    searchDialog.innerHTML = '<div class="hk-search-panel"><div class="hk-search-top"><span class="hk-search-mark">✦</span><strong></strong><button type="button" class="hk-search-close" aria-label="Close">×</button></div><label class="hk-search-field"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off"><kbd>ESC</kbd></label><p class="hk-search-hint"></p><div class="hk-search-results" role="listbox"></div></div>';
+    searchInput = searchDialog.querySelector("input");
+    searchResults = searchDialog.querySelector(".hk-search-results");
+    searchDialog.querySelector(".hk-search-close").addEventListener("click", closeSearch);
+    searchDialog.addEventListener("click", event => { if (event.target === searchDialog) closeSearch(); });
+    searchInput.addEventListener("input", renderSearchResults);
+    searchInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") { const first = searchResults.querySelector("a"); if (first) first.click(); }
+      if (event.key === "ArrowDown") { event.preventDefault(); const first = searchResults.querySelector("a"); if (first) first.focus(); }
+    });
+    searchResults.addEventListener("keydown", event => {
+      if (!["ArrowDown","ArrowUp"].includes(event.key)) return;
+      const links = Array.from(searchResults.querySelectorAll("a"));
+      const index = links.indexOf(document.activeElement);
+      const next = event.key === "ArrowDown" ? Math.min(links.length - 1, index + 1) : Math.max(0, index - 1);
+      if (links[next]) { event.preventDefault(); links[next].focus(); }
+    });
+    document.body.append(progress, tabs, foot, topButton, searchDialog);
   }
 
   function render() {
@@ -127,7 +146,7 @@
     const sorted = LINKS;
     top.innerHTML = '<div class="hk-in"><a class="hk-logo" href="/">' + LOGO + '<span>' + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + '</span></a>' +
       '<nav class="hk-nav" aria-label="Main">' + sorted.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + t(x[1]) + "</a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on"' : "") + ">" + t("nav_admin") + "</a>" : "") + "</nav>" +
-      '<div class="hk-head-actions"><button class="hk-theme" type="button" id="hk-theme" aria-label="' + (theme === "dark" ? (lang === "ar" ? "التبديل للوضع الفاتح" : "Switch to light theme") : (lang === "ar" ? "التبديل للوضع الليلي" : "Switch to dark theme")) + '">' + (theme === "dark" ? "☼" : "☾") + '</button>' +
+      '<div class="hk-head-actions"><button class="hk-search-open" type="button" id="hk-search-open" aria-label="' + t("search_btn") + '"><span aria-hidden="true">⌕</span><span class="hk-search-label">' + t("search_btn") + '</span><kbd>Ctrl K</kbd></button><button class="hk-theme" type="button" id="hk-theme" aria-label="' + (theme === "dark" ? (lang === "ar" ? "التبديل للوضع الفاتح" : "Switch to light theme") : (lang === "ar" ? "التبديل للوضع الليلي" : "Switch to dark theme")) + '">' + (theme === "dark" ? "☼" : "☾") + '</button>' +
       (localizedPage ? '<button class="hk-lang" type="button" id="hk-lang">' + t("lang_btn") + "</button>" : "") + "</div></div>";
     tabs.innerHTML = MOBILE_LINKS.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + svg(IC[x[2]]) + "<span>" + t(x[1]) + "</span></a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on" aria-current="page"' : "") + ">" + svg(IC.star) + "<span>" + t("nav_admin") + "</span></a>" : "");
     tabs.style.gridTemplateColumns = "repeat(" + (MOBILE_LINKS.length + (admin ? 1 : 0)) + ", minmax(0, 1fr))";
@@ -139,8 +158,56 @@
     themeButton = document.getElementById("hk-theme");
     if (themeButton) themeButton.onclick = () => { theme = theme === "dark" ? "light" : "dark"; applyTheme(); render(); };
     if (topButton) topButton.setAttribute("aria-label", lang === "ar" ? "العودة إلى أعلى الصفحة" : "Back to top");
+
     rotateNote();
+    if (searchDialog) {
+      searchDialog.setAttribute("aria-label", lang === "ar" ? "البحث في حكاية حب" : "Search Hekaya");
+      searchDialog.querySelector(".hk-search-top strong").textContent = lang === "ar" ? "اكتشف حكاية حب" : "Explore Hekaya";
+      searchInput.placeholder = t("search_placeholder");
+      searchInput.setAttribute("aria-label", t("search_placeholder"));
+      searchDialog.querySelector(".hk-search-hint").textContent = t("search_hint");
+      renderSearchResults();
+    }
+    const sb = document.getElementById("hk-search-open"); if (sb) sb.onclick = openSearch;
   }
+
+  const SEARCH_ITEMS = [
+    ["/create","search_group_create","اصنع هديتك","Create a gift","هدية تصميم رسالة","gift"],
+    ["/studio","search_group_create","استوديو حكاية","Hekaya studio","رسائل قوالب تصميم QR","studio"],
+    ["/stories","search_group_memories","حكايتنا والخط الزمني","Our story & timeline","ذكريات مناسبات قصة","story"],
+    ["/stories?new=future","search_group_memories","رسائل المستقبل","Future letters","رسالة موعد كبسولة الزمن","future"],
+    ["/stories?new=album","search_group_memories","ألبوم الذكريات","Memory album","صور موسيقى ألبوم","album"],
+    ["/quiz","search_group_discover","لعبة اعرفني","Know me game","أسئلة لعبة تحدي","quiz"],
+    ["/wheel","search_group_discover","عجلة الحظ والعروض","Lucky wheel & offers","خصم كوبون جائزة","wheel"],
+    ["/store","search_group_discover","المتجر والهدايا","Gift store","منتجات شراء هدية","store"],
+    ["/account","search_group_account","حسابي وهداياي","My account & gifts","طلباتي هداياي محفوظات","account"]
+  ];
+  function renderSearchResults() {
+    if (!searchResults) return;
+    const q = (searchInput.value || "").trim().toLocaleLowerCase();
+    const found = SEARCH_ITEMS.filter(item => !q || item.slice(2,5).join(" ").toLocaleLowerCase().includes(q));
+    searchResults.textContent = "";
+    if (!found.length) { searchResults.appendChild(el("div","hk-search-empty",t("search_empty"))); return; }
+    let lastGroup = "";
+    found.forEach(item => {
+      const group = t(item[1]);
+      if (group !== lastGroup) { searchResults.appendChild(el("div","hk-search-group",group)); lastGroup = group; }
+      const link = el("a","hk-search-result"); link.href = item[0]; link.setAttribute("role","option");
+      const glyph = item[5] === "gift" ? "✧" : item[5] === "future" ? "⌛" : item[5] === "album" ? "▧" : item[5] === "store" ? "◇" : item[5] === "account" ? "◉" : item[5] === "quiz" ? "✳" : "✦";
+      const icon = el("span","hk-search-result-icon",glyph);
+      const copy = el("span","hk-search-result-copy");
+      copy.append(el("strong","",lang === "ar" ? item[2] : item[3]),el("small","",group));
+      link.append(icon,copy,el("span","hk-search-arrow","↗")); searchResults.appendChild(link);
+    });
+  }
+  function openSearch() { if (!searchDialog) return; searchDialog.showModal(); searchInput.value = ""; renderSearchResults(); window.setTimeout(() => searchInput.focus(), 30); }
+  function closeSearch() { if (searchDialog && searchDialog.open) searchDialog.close(); }
+  document.addEventListener("keydown", event => {
+    const target = event.target, typing = target && (target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName));
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openSearch(); }
+    else if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); openSearch(); }
+    else if (event.key === "Escape") closeSearch();
+  });
 
   const NOTES = {
     ar: ["كل هدية حكاية… وكل حكاية تستاهل تتعاش. ✨","في تفاصيل صغيرة، بتستخبى أكبر المشاعر. 🤎","مش لازم تقول كتير… المهم توصل بصدق. 💌","خلّي الذكرى تعيش أطول من اللحظة. 🌙","بعض المفاجآت بتفضل في القلب، مش في الصور. 🎁"],

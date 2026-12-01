@@ -937,6 +937,99 @@ async function route(req, env, ctx) {
   }
 
 
+  // ---- Creative Studio: private designs synced to the signed-in account (KV only)
+  if (p === "/api/my/creative-designs" && m === "GET") {
+    needUser(user);
+    const prefix = "user-creative:" + user.id + ":";
+    const listed = await env.GIFTS.list({ prefix, limit: 100 });
+    const designs = [];
+    for (const key of listed.keys) {
+      const raw = await env.GIFTS.get(key.name);
+      if (!raw) continue;
+      try {
+        const item = JSON.parse(raw);
+        if (item && item.userId === user.id && item.data) {
+          const { userId: ignored, ...safe } = item;
+          designs.push(safe);
+        }
+      } catch {}
+    }
+    designs.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    return J({ designs: designs.slice(0, 100), truncated: listed.list_complete === false });
+  }
+  if (p === "/api/my/creative-designs" && m === "POST") {
+    needUser(user);
+    await limit(env, "creative-save:" + user.id, 60, 60);
+    const b = await readBody(req, 24_000), d = b.data;
+    const allowedModes = ["message", "card", "invite", "gift", "story"];
+    if (!d || typeof d !== "object" || Array.isArray(d) || !allowedModes.includes(d.mode)) return E("bad_input");
+    const title = str(b.name || d.title, 1, 90);
+    const fields = {
+      version: 1, mode: d.mode, lang: d.lang === "en" ? "en" : "ar",
+      title: str(d.title || title, 1, 90),
+      recipient: typeof d.recipient === "string" ? d.recipient.trim().slice(0, 60) : "",
+      intro: typeof d.intro === "string" ? d.intro.trim().slice(0, 160) : "",
+      body: typeof d.body === "string" ? d.body.trim().slice(0, 1800) : "",
+      occasion: typeof d.occasion === "string" ? d.occasion.trim().slice(0, 80) : "",
+      date: typeof d.date === "string" ? d.date.slice(0, 40) : "",
+      location: typeof d.location === "string" ? d.location.trim().slice(0, 180) : "",
+      giftValue: typeof d.giftValue === "string" ? d.giftValue.trim().slice(0, 60) : "",
+      giftCode: typeof d.giftCode === "string" ? d.giftCode.trim().slice(0, 80) : "",
+      font: ["tajawal", "amiri", "aref"].includes(d.font) ? d.font : "tajawal",
+      frame: ["classic", "ornate", "soft"].includes(d.frame) ? d.frame : "classic",
+      theme: ["gold", "rose", "olive", "midnight"].includes(d.theme) ? d.theme : "gold",
+      sign: typeof d.sign === "string" ? d.sign.trim().slice(0, 60) : "",
+      slides: Array.isArray(d.slides) ? d.slides.slice(0, 6).map(v => ({ caption: typeof v?.caption === "string" ? v.caption.trim().slice(0, 100) : "" })) : []
+    };
+    if (!fields.title || JSON.stringify(fields).length > 12_000) return E("bad_input");
+    const listed = await env.GIFTS.list({ prefix: "user-creative:" + user.id + ":", limit: 100 });
+    if (listed.keys.length >= 50) return E("design_limit", 409);
+    const id = newId(), now = Date.now();
+    const item = { id, name: title, data: fields, userId: user.id, createdAt: now, updatedAt: now };
+    await env.GIFTS.put("user-creative:" + user.id + ":" + id, JSON.stringify(item), { expirationTtl: 365 * 86400 });
+    return J({ design: { id, name: item.name, data: item.data, createdAt: now, updatedAt: now } }, 201);
+  }
+  if ((x = p.match(/^\/api\/my\/creative-designs\/([A-Za-z0-9_-]{16})$/))) {
+    needUser(user);
+    const key = "user-creative:" + user.id + ":" + x[1];
+    if (m === "PUT") {
+      await limit(env, "creative-save:" + user.id, 60, 60);
+      const existing = await env.GIFTS.get(key);
+      if (!existing) return E("not_found", 404);
+      const previous = JSON.parse(existing), b = await readBody(req, 24_000), d = b.data;
+      const allowedModes = ["message", "card", "invite", "gift", "story"];
+      if (!d || typeof d !== "object" || Array.isArray(d) || !allowedModes.includes(d.mode)) return E("bad_input");
+      const title = str(b.name || d.title, 1, 90);
+      const fields = {
+        version: 1, mode: d.mode, lang: d.lang === "en" ? "en" : "ar",
+        title: str(d.title || title, 1, 90),
+        recipient: typeof d.recipient === "string" ? d.recipient.trim().slice(0, 60) : "",
+        intro: typeof d.intro === "string" ? d.intro.trim().slice(0, 160) : "",
+        body: typeof d.body === "string" ? d.body.trim().slice(0, 1800) : "",
+        occasion: typeof d.occasion === "string" ? d.occasion.trim().slice(0, 80) : "",
+        date: typeof d.date === "string" ? d.date.slice(0, 40) : "",
+        location: typeof d.location === "string" ? d.location.trim().slice(0, 180) : "",
+        giftValue: typeof d.giftValue === "string" ? d.giftValue.trim().slice(0, 60) : "",
+        giftCode: typeof d.giftCode === "string" ? d.giftCode.trim().slice(0, 80) : "",
+        font: ["tajawal", "amiri", "aref"].includes(d.font) ? d.font : "tajawal",
+        frame: ["classic", "ornate", "soft"].includes(d.frame) ? d.frame : "classic",
+        theme: ["gold", "rose", "olive", "midnight"].includes(d.theme) ? d.theme : "gold",
+        sign: typeof d.sign === "string" ? d.sign.trim().slice(0, 60) : "",
+        slides: Array.isArray(d.slides) ? d.slides.slice(0, 6).map(v => ({ caption: typeof v?.caption === "string" ? v.caption.trim().slice(0, 100) : "" })) : []
+      };
+      if (!fields.title || JSON.stringify(fields).length > 12_000) return E("bad_input");
+      const now = Date.now(), item = { ...previous, name: title, data: fields, updatedAt: now };
+      await env.GIFTS.put(key, JSON.stringify(item), { expirationTtl: 365 * 86400 });
+      return J({ design: { id: item.id, name: item.name, data: item.data, createdAt: item.createdAt, updatedAt: now } });
+    }
+    if (m === "DELETE") {
+      const existing = await env.GIFTS.get(key);
+      if (!existing) return E("not_found", 404);
+      await env.GIFTS.delete(key);
+      return J({ ok: true });
+    }
+  }
+
   // Hekaya shared moments stored in the test KV namespace
   if (p === "/api/moments" && m === "POST") {
     await limit(env, "moments:" + ip(req), 8, 86400);

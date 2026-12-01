@@ -780,6 +780,60 @@ async function route(req, env, ctx) {
     return J({ ok: true });
   }
 
+  // ---- Hekaya AI gift assistant: recommendations are grounded in the live catalog.
+  if (p === "/api/ai/gift-assistant" && m === "POST") {
+    await limit(env,"gift-ai:"+ip(req),12,3600);
+    const b=await readBody(req,8000);
+    const prompt=str(b.prompt,3,1200);
+    const budget=b.budget==null||b.budget===""?null:Number(b.budget);
+    if(!prompt||(budget!==null&&(!Number.isFinite(budget)||budget<50||budget>100000)))return E("bad_gift_request");
+    const rows=await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name,(SELECT json_group_array(json_object('id',v.id,'name',v.name,'price',v.price,'stock_tracked',v.stock_tracked,'stock_quantity',v.stock_quantity,'options',v.options)) FROM product_variants v WHERE v.product_id=p.id AND v.active=1) AS variants FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
+    const catalog=[];
+    for(const row of rows.results){
+      let variants=[];try{variants=JSON.parse(row.variants||"[]")}catch{}
+      const hasVariants=variants.length>0;
+      const available=hasVariants?variants.some(v=>!v.stock_tracked||Number(v.stock_quantity)>0):(!row.stock_tracked||Number(row.stock_quantity)>0);
+      if(!available)continue;
+      const prices=hasVariants?variants.filter(v=>!v.stock_tracked||Number(v.stock_quantity)>0).map(v=>v.price==null?row.price:Number(v.price)):[Number(row.price)];
+      const price=Math.min(...prices);
+      if(budget!==null&&price>budget)continue;
+      catalog.push({id:row.id,name:row.name,description:String(row.description||"").slice(0,260),price,image:row.image,slug:row.slug,category:row.category_name||"هدايا",featured:!!row.featured,available:true});
+    }
+    if(!catalog.length)return J({engine:"catalog",recommendations:[],message:"ملقيناش حاليًا منتج متاح داخل الميزانية دي. جرّب توسّع الميزانية أو تغيّر وصف الهدية."});
+    const words=prompt.toLocaleLowerCase("ar").split(/[\s،,.!?]+/).filter(word=>word.length>2);
+    const scored=catalog.map(product=>{
+      const hay=(product.name+" "+product.description+" "+product.category).toLocaleLowerCase("ar");
+      const matches=words.filter(word=>hay.includes(word)).length;
+      return {...product,_score:matches*3+(product.featured?1:0)};
+    }).sort((a,b)=>b._score-a._score||a.price-b.price).slice(0,12);
+    let recommendations=scored.slice(0,5).map(product=>({id:product.id,reason:product._score?"فيه توافق واضح بين وصفك وتفاصيل المنتج.":"اختيار متاح ضمن المنتجات والميزانية اللي حددتها."}));
+    let engine="catalog",intro="دي ترشيحات من المنتجات المتاحة حاليًا في متجر حكاية حب.";
+    if(env.OPENAI_API_KEY){
+      try{
+        const aiResponse=await fetch("https://api.openai.com/v1/chat/completions",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
+          body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4.1-mini",temperature:0.35,response_format:{type:"json_object"},messages:[
+            {role:"system",content:"أنت مساعد هدايا لمنصة حكاية حب. اختر فقط من كتالوج JSON المرسل، لا تخترع منتجات أو أسعارًا أو مخزونًا. أعد JSON فقط بالشكل {intro:string,recommendations:[{id:number,reason:string}]} بحد أقصى 5 منتجات. اجعل السبب موجزًا ومبنيًا على الاسم والوصف والفئة والميزانية فقط. لا تضف ادعاءات عن خامة أو توصيل أو خصائص غير موجودة."},
+            {role:"user",content:JSON.stringify({request:prompt,budgetEGP:budget,catalog:scored.map(({_score,...product})=>product)})}
+          ]})
+        });
+        if(aiResponse.ok){
+          const payload=await aiResponse.json(),parsed=JSON.parse(payload.choices?.[0]?.message?.content||"{}");
+          const allowed=new Map(catalog.map(product=>[product.id,product])),clean=[];
+          for(const item of Array.isArray(parsed.recommendations)?parsed.recommendations:[]){
+            const product=allowed.get(Number(item.id));
+            if(product&&!clean.some(existing=>existing.id===product.id))clean.push({id:product.id,reason:str(item.reason,3,220)||"اختيار مناسب لطلبك."});
+            if(clean.length===5)break;
+          }
+          if(clean.length){recommendations=clean;engine="ai";intro=str(parsed.intro,5,220)||intro;}
+        }
+      }catch(error){console.error("gift assistant AI fallback",error)}
+    }
+    const byId=new Map(catalog.map(product=>[product.id,product]));
+    return J({engine,intro,recommendations:recommendations.map(item=>({...byId.get(item.id),reason:item.reason})),message:recommendations.length?null:"مفيش ترشيحات مناسبة حاليًا."});
+  }
+
   // ---- store
   if ((x=p.match(/^\/api\/products\/(\d+)\/reviews$/)) && m === "GET") {
     const productId=Number(x[1]);

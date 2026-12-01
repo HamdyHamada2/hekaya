@@ -163,6 +163,7 @@
     if (searchDialog) {
       searchDialog.setAttribute("aria-label", lang === "ar" ? "البحث في حكاية حب" : "Search Hekaya");
       searchDialog.querySelector(".hk-search-top strong").textContent = lang === "ar" ? "اكتشف حكاية حب" : "Explore Hekaya";
+      searchDialog.querySelector(".hk-search-close").setAttribute("aria-label", lang === "ar" ? "إغلاق" : "Close");
       searchInput.placeholder = t("search_placeholder");
       searchInput.setAttribute("aria-label", t("search_placeholder"));
       searchDialog.querySelector(".hk-search-hint").textContent = t("search_hint");

@@ -529,7 +529,11 @@ async function loadOrders(){
        const story=document.createElement("section");story.className="memory-insight-card";story.style.marginTop="12px";
        const storyTitle=document.createElement("h4");storyTitle.textContent="حكاية السنة ✨";
        const storyText=document.createElement("p");storyText.textContent=data.yearStory;storyText.style.lineHeight="1.9";
-       story.append(storyTitle,storyText);yearResult.append(story);
+       const aiButton=document.createElement("button");aiButton.type="button";aiButton.className="btn o";aiButton.textContent="✨ اكتب حكاية السنة بالذكاء الاصطناعي";aiButton.style.marginTop="10px";
+       const aiNote=document.createElement("small");aiNote.className="mu";aiNote.textContent="عند الطلب، تُرسل عناوين الألبومات وتعليقات قصيرة فقط إلى خدمة الذكاء الاصطناعي؛ لا تُرسل الصور أو الفيديوهات أو روابطها.";
+       const aiOutput=document.createElement("div");aiOutput.className="memory-insight-card";aiOutput.hidden=true;aiOutput.style.marginTop="12px";
+       aiButton.addEventListener("click",async()=>{aiButton.disabled=true;aiButton.textContent="بنكتب حكايتك…";aiOutput.hidden=true;try{const r=await fetch("/api/ai/memory-story",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({year:Number(year)})}),result=await r.json();if(!r.ok)throw Error(result.error||"تعذر إنشاء الحكاية");aiOutput.textContent="";const generated=document.createElement("p");generated.textContent=result.story;generated.style.lineHeight="2";const label=document.createElement("small");label.className="mu";label.textContent=result.engine==="ai"?"حكايتك صاغها Hekaya AI":"حكاية إرشادية من ذكرياتك";const share=document.createElement("button");share.type="button";share.className="btn o";share.textContent="نسخ الحكاية";share.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.story);share.textContent="تم النسخ ✓"}catch{share.textContent="تعذر النسخ"}});aiOutput.append(label,generated,share);aiOutput.hidden=false;}catch(error){aiOutput.textContent=error.message||"حاول مرة أخرى." ;aiOutput.hidden=false;}finally{aiButton.disabled=false;aiButton.textContent="✨ اكتب حكاية السنة بالذكاء الاصطناعي";}});
+       story.append(storyTitle,storyText,aiButton,aiNote,aiOutput);yearResult.append(story);
      }
      const occasions=Array.isArray(data.occasionGroups)?data.occasionGroups:[];
      if(occasions.length){

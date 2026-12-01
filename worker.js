@@ -401,6 +401,7 @@ async function route(req, env, ctx) {
 
   if (!p.startsWith("/api/")) {
     if(p==="/stories"&&m==="GET") return env.ASSETS.fetch(new Request(new URL("/stories.html"+url.search,url),req));
+    if(p==="/gift-experience"&&m==="GET") return env.ASSETS.fetch(new Request(new URL("/gift-experience.html"+url.search,url),req));
     if(p==="/robots.txt"&&m==="GET"){
       const body="User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\nDisallow: /api/\nDisallow: /g/\nDisallow: /q/\nSitemap: "+url.origin+"/sitemap.xml\n";
       return new Response(body,{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=3600"}});
@@ -471,6 +472,69 @@ async function route(req, env, ctx) {
 
   const user = await currentUser(req, env);
   let x;
+
+  // Personal gift experience: private preferences, occasions and saved gift-box drafts.
+  if (p === "/api/my/gift-experience" && (m === "GET" || m === "PUT")) {
+    needUser(user);
+    const key = "gift-experience:" + user.id;
+    if (m === "GET") {
+      let saved = null;
+      try { saved = JSON.parse((await env.GIFTS.get(key)) || "null"); } catch {}
+      return J({ data: saved || { profile: {}, occasions: [], boxes: [] } });
+    }
+    await limit(env, "gift-experience-save:" + user.id, 30, 3600);
+    const b = await readBody(req, 20000);
+    const profile = b.profile && typeof b.profile === "object" && !Array.isArray(b.profile) ? b.profile : {};
+    const cleanProfile = {
+      recipientName: str(profile.recipientName || "", 0, 60) || "",
+      relationship: str(profile.relationship || "", 0, 40) || "",
+      interests: str(profile.interests || "", 0, 240) || "",
+      favoriteColors: str(profile.favoriteColors || "", 0, 120) || "",
+      notes: str(profile.notes || "", 0, 300) || ""
+    };
+    const allowedReminders = [1, 3, 7, 14, 30];
+    const occasions = Array.isArray(b.occasions) ? b.occasions.slice(0, 30).map(item => {
+      const title = str(item?.title, 2, 80), date = str(item?.date, 10, 10);
+      if (!title || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      return { id: str(item.id || "", 8, 40) || randToken().slice(0, 12), title, date,
+        recipient: str(item.recipient || "", 0, 60) || "", reminderDays: allowedReminders.includes(Number(item.reminderDays)) ? Number(item.reminderDays) : 7,
+        note: str(item.note || "", 0, 180) || "" };
+    }).filter(Boolean) : [];
+    const boxes = Array.isArray(b.boxes) ? b.boxes.slice(0, 10).map(item => {
+      if (!item || typeof item !== "object") return null;
+      const productIds = Array.isArray(item.productIds) ? [...new Set(item.productIds.filter(v => Number.isInteger(v) && v > 0))].slice(0, 10) : [];
+      return { id: str(item.id || "", 8, 40) || randToken().slice(0, 12),
+        title: str(item.title || "صندوق هدية", 2, 70) || "صندوق هدية", productIds,
+        wrapping: ["classic","romantic","minimal","luxury"].includes(item.wrapping) ? item.wrapping : "classic",
+        message: str(item.message || "", 0, 500) || "", reveal: ["letter","countdown","scratch","direct"].includes(item.reveal) ? item.reveal : "letter",
+        updatedAt: Date.now() };
+    }).filter(Boolean) : [];
+    const data = { profile: cleanProfile, occasions, boxes, updatedAt: Date.now() };
+    await env.GIFTS.put(key, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 365 });
+    return J({ ok: true, data });
+  }
+
+  // AI surprise planner: all suggested products come from the real available catalog.
+  if (p === "/api/ai/surprise-plan" && m === "POST") {
+    await limit(env, "surprise-plan:" + ip(req), 8, 3600);
+    const b = await readBody(req, 5000), prompt = str(b.prompt, 3, 700);
+    const budget = b.budget == null || b.budget === "" ? null : Number(b.budget);
+    if (!prompt || (budget !== null && (!Number.isFinite(budget) || budget < 50 || budget > 100000))) return E("bad_surprise_request");
+    const products = await env.DB.prepare("SELECT id,name,description,price,image,slug FROM products WHERE active=1 AND (stock_tracked=0 OR stock_quantity>0) AND (? IS NULL OR price<=?) ORDER BY featured DESC,id DESC LIMIT 30").bind(budget,budget).all();
+    const selected = products.results.slice(0, 5);
+    let plan = "ابدأ بتفصيلة شخصية مرتبطة بالشخص أو المناسبة، ثم قدّم الهدية في تغليف مناسب، واختم برسالة قصيرة صادقة.\n\nقبل المفاجأة: جهّز المكان وحدد وقتًا هادئًا.\nلحظة التقديم: ابدأ برسالة أو تلميح بسيط ثم اكشف الهدية.\nبعدها: اترك مساحة للحظة وصورة تذكارية إن كان الطرف الآخر يحب ذلك.";
+    let engine = "guided";
+    if (env.OPENAI_API_KEY) {
+      try {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", { method:"POST", headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"}, body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4.1-mini",temperature:0.75,messages:[
+          {role:"system",content:"أنت مخطط مفاجآت حنون وعملي لمنصة حكاية حب. اكتب خطة قصيرة باللهجة المصرية من 4 خطوات قابلة للتنفيذ، لا تخترع أسعارًا أو منتجات، ولا تطلب بيانات حساسة. أعد الخطة كنص فقط."},
+          {role:"user",content:JSON.stringify({request:prompt,budgetEGP:budget,catalog:selected.map(p=>({name:p.name,price:p.price}))})}
+        ]})});
+        if (response.ok) { const data=await response.json(),candidate=data.choices?.[0]?.message?.content?.trim(); if(candidate&&candidate.length<=2400){plan=candidate;engine="ai";} }
+      } catch(error) { console.error("surprise planner AI fallback",error); }
+    }
+    return J({plan,engine,products:selected});
+  }
 
   // Public Creative Studio templates: only active, curated designs are exposed.
   if (p === "/api/studio-templates" && m === "GET") {

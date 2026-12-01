@@ -2224,7 +2224,7 @@ async function route(req, env, ctx) {
         env.DB.prepare("SELECT status,COUNT(*) AS count FROM orders GROUP BY status").all(),
         env.DB.prepare("SELECT (SELECT COUNT(*) FROM products WHERE active=1 AND stock_tracked=1 AND stock_quantity=0)+(SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1 AND v.stock_quantity=0) AS out_count,(SELECT COUNT(*) FROM products WHERE active=1 AND stock_tracked=1 AND stock_quantity>0 AND stock_quantity<=low_stock_threshold)+(SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1 AND v.stock_quantity>0 AND v.stock_quantity<=v.low_stock_threshold) AS low_count").first(),
         env.DB.prepare("SELECT p.name,SUM(-m.quantity) AS sold FROM inventory_movements m JOIN products p ON p.id=m.product_id WHERE m.movement_type='sale' AND m.created_at>=? GROUP BY m.product_id,p.name HAVING sold>0 ORDER BY sold DESC LIMIT 5").bind(since).all(),
-        env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(used_count),0) AS uses FROM coupons WHERE active=1").first()
+        env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(used),0) AS uses FROM coupons WHERE active=1").first()
       ]);
       const data={period_days:30,orders:period.orders||0,paid_revenue:period.revenue||0,distinct_customers:period.customers||0,statuses:statuses.results||[],inventory:{out_of_stock:inventory.out_count||0,low_stock:inventory.low_count||0},best_sellers:best.results||[],active_coupons:coupons.total||0,coupon_uses:coupons.uses||0};
       const insights=[];

@@ -1448,7 +1448,7 @@ async function route(req, env, ctx) {
     const year = Number(url.searchParams.get("year") || new Date().getFullYear());
     if (!Number.isInteger(year) || year < 2000 || year > 2200) return E("bad_input");
     const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});
-    const albums = []; let photos = 0, videos = 0, media = 0;
+    const albums = []; let photos = 0, videos = 0, media = 0; const contributorTotals = new Map(), monthTotals = new Map();
     for (const key of listed.keys) {
       const metaRaw = await env.GIFTS.get(key.name); if (!metaRaw) continue;
       let meta; try { meta = JSON.parse(metaRaw); } catch { continue; }
@@ -1460,10 +1460,19 @@ async function route(req, env, ctx) {
       const items = Array.isArray(album.data?.items) ? album.data.items : [];
       const videoCount = items.filter(v => v?.type === "video" || /^data:video\//i.test(v?.url || "") || /\.(mp4|webm)(?:[?#]|$)/i.test(v?.url || "")).length;
       const photoCount = items.length - videoCount; media += items.length; videos += videoCount; photos += photoCount;
-      albums.push({id:meta.id,title:meta.title,createdAt:meta.createdAt,mediaCount:items.length,photoCount,videoCount,highlights:items.slice(0,3).map(v => String(v.caption || "").slice(0,120))});
+      const albumContributors = new Map();
+      for(const item of items){
+        const caption=String(item?.caption||"").slice(0,180),match=caption.match(/^من\s+([^·]{1,40})\s*·\s*(.*)$/);
+        if(match){const name=String(match[1]).trim();if(name){albumContributors.set(name,(albumContributors.get(name)||0)+1);contributorTotals.set(name,(contributorTotals.get(name)||0)+1);}}
+      }
+      const createdAt=Number(album.createdAt||meta.createdAt||0),month=createdAt?new Date(createdAt).getMonth()+1:0;
+      if(month)monthTotals.set(month,(monthTotals.get(month)||0)+1);
+      albums.push({id:meta.id,title:meta.title,createdAt,mediaCount:items.length,photoCount,videoCount,contributors:[...albumContributors].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,8),highlights:items.slice(0,3).map(v => String(v.caption || "").replace(/^من\s+[^·]{1,40}\s*·\s*/,"").slice(0,120))});
     }
     albums.sort((a,b)=>b.createdAt-a.createdAt);
-    return J({year,albumCount:albums.length,mediaCount:media,photoCount:photos,videoCount:videos,albums:albums.slice(0,40),truncated:albums.length>40||listed.list_complete===false});
+    const topContributors=[...contributorTotals].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,8);
+    const activeMonths=[...monthTotals].map(([month,count])=>({month,count})).sort((a,b)=>a.month-b.month);
+    return J({year,albumCount:albums.length,mediaCount:media,photoCount:photos,videoCount:videos,albums:albums.slice(0,40),topContributors,activeMonths,truncated:albums.length>40||listed.list_complete===false});
   }
 
   // Private annual memory film: media is returned only to its authenticated owner.
@@ -1502,7 +1511,7 @@ async function route(req, env, ctx) {
         if (slides.length >= 30 || mediaChars + mediaUrl.length > 2500000) { omittedCount++; continue; }
         mediaChars += mediaUrl.length;
         const rawCaption = String(item.caption || "لحظة تستحق الحفظ").slice(0,120);
-        const attribution = rawCaption.match(/^من\\s+([^·]{1,40})\\s*·\\s*(.*)$/);
+        const attribution = rawCaption.match(/^من\s+([^·]{1,40})\s*·\s*(.*)$/);
         slides.push({
           id:album.id,
           albumTitle:album.title,

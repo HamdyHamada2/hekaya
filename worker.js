@@ -1469,10 +1469,39 @@ async function route(req, env, ctx) {
       if(month)monthTotals.set(month,(monthTotals.get(month)||0)+1);
       albums.push({id:meta.id,title:meta.title,createdAt,mediaCount:items.length,photoCount,videoCount,contributors:[...albumContributors].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,8),highlights:items.slice(0,3).map(v => String(v.caption || "").replace(/^من\s+[^·]{1,40}\s*·\s*/,"").slice(0,120))});
     }
+    const occasionRules = [
+      {key:"engagement",label:"الخطوبة",terms:["خطوبة","خطوبتي","كتب كتاب","كتبكتابي","engagement","proposal"]},
+      {key:"wedding",label:"الزفاف",terms:["فرح","زفاف","عرس","جواز","زواج","wedding","marriage"]},
+      {key:"birthday",label:"أعياد الميلاد",terms:["عيد ميلاد","ميلاد","birthday"]},
+      {key:"graduation",label:"التخرج",terms:["تخرج","التخرج","graduation","graduate"]},
+      {key:"travel",label:"السفر والرحلات",terms:["سفر","رحلة","رحلات","مصيف","travel","trip","vacation"]},
+      {key:"family",label:"العيلة واللمة",terms:["العيلة","الأسرة","لمة","عائلي","family","gathering"]},
+      {key:"ramadan",label:"رمضان",terms:["رمضان","ramadan"]},
+      {key:"eid",label:"العيد",terms:["العيد","عيد الفطر","عيد الأضحى","eid"]},
+      {key:"valentine",label:"الحب وفالنتاين",terms:["فالنتاين","valentine","حب","ذكرى زواج"]},
+      {key:"mother",label:"عيد الأم",terms:["عيد الأم","ماما","mother's day","mother day"]}
+    ];
+    const occasionTotals = new Map();
+    for (const album of albums) {
+      const haystack = (String(album.title||"")+" "+(album.highlights||[]).join(" ")).toLocaleLowerCase("ar");
+      const match = occasionRules.find(rule=>rule.terms.some(term=>haystack.includes(term)));
+      album.occasion = match ? match.key : "other";
+      album.occasionLabel = match ? match.label : "ذكريات متنوعة";
+      if (match) {
+        const group=occasionTotals.get(match.key)||{key:match.key,label:match.label,count:0,albumIds:[]};
+        group.count++;group.albumIds.push(album.id);occasionTotals.set(match.key,group);
+      }
+    }
     albums.sort((a,b)=>b.createdAt-a.createdAt);
     const topContributors=[...contributorTotals].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,8);
     const activeMonths=[...monthTotals].map(([month,count])=>({month,count})).sort((a,b)=>a.month-b.month);
-    return J({year,albumCount:albums.length,mediaCount:media,photoCount:photos,videoCount:videos,albums:albums.slice(0,40),topContributors,activeMonths,truncated:albums.length>40||listed.list_complete===false});
+    const occasionGroups=[...occasionTotals.values()].sort((a,b)=>b.count-a.count);
+    const highlightAlbums=albums.slice().sort((a,b)=>b.mediaCount-a.mediaCount||b.createdAt-a.createdAt).slice(0,3).map(album=>({id:album.id,title:album.title,mediaCount:album.mediaCount,occasionLabel:album.occasionLabel}));
+    const narrativeParts=[];
+    if(albums.length)narrativeParts.push("احتفظت خلال "+year+" بـ "+albums.length+" ألبوم"+(media?" يضم "+media+" لحظة":"")+".");
+    if(occasionGroups.length)narrativeParts.push("أبرز المناسبات المسجلة في عناوينك وذكرياتك: "+occasionGroups.slice(0,3).map(group=>group.label).join("، ")+".");
+    if(topContributors.length)narrativeParts.push("وأكثر من تركوا بصمتهم في الألبومات: "+topContributors.slice(0,3).map(person=>person.name).join("، ")+".");
+    return J({year,albumCount:albums.length,mediaCount:media,photoCount:photos,videoCount:videos,albums:albums.slice(0,40),topContributors,activeMonths,occasionGroups,highlightAlbums,yearStory:narrativeParts.join(" "),truncated:albums.length>40||listed.list_complete===false});
   }
 
   // Private annual memory film: media is returned only to its authenticated owner.

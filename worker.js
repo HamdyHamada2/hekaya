@@ -1079,7 +1079,7 @@ async function route(req, env, ctx) {
         if (item.privacy && item.privacy !== "link") return E("private_album",403);
         if (item.shareTokenHash) {
           if (item.shareExpiresAt && item.shareExpiresAt <= now) return E("share_expired",410);
-          const suppliedShare = url.searchParams.get("share") || "";
+          const suppliedShare = req.headers.get("X-Hekaya-Share") || url.searchParams.get("share") || "";
           if (!suppliedShare || !safeEq(await sha256hex(suppliedShare), item.shareTokenHash)) return E("private_album",403);
         } else if (item.privacy === "link") {
           return E("private_album",403);
@@ -1125,7 +1125,7 @@ async function route(req, env, ctx) {
       ok:true,
       privacy:"link",
       expiresAt,
-      shareUrl:url.origin + "/stories?id=" + encodeURIComponent(x[1]) + "&share=" + encodeURIComponent(token)
+      shareUrl:url.origin + "/stories?id=" + encodeURIComponent(x[1]) + "#share=" + encodeURIComponent(token)
     });
   }
   if (p === "/api/my/memories/recap" && m === "GET") {

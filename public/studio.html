@@ -627,7 +627,7 @@ var P=["إنتِ البيت اللي قلبي بيرجعله","كل الطرق �
 var q=document.getElementById("q"),qi=0;q.textContent=P[0];
 setInterval(function(){q.style.opacity=0;setTimeout(function(){qi=(qi+1)%P.length;q.textContent=P[qi];q.style.opacity=1},500)},4000);
 // templates
-var T=[
+var localT=[
 {t:"عيد ميلاد",e:"🎂",a:"#ff6b8f",b:"#7b3fe4",m:"كل سنة وأنت طيب، ويا رب السنة دي تجيبلك كل اللي قلبك بيتمناه."},
 {t:"عيد الحب",e:"💞",a:"#d63a62",b:"#5b1a3a",m:"في زحمة الدنيا، إنت المكان الوحيد اللي قلبي بيهدى فيه."},
 {t:"ذكرى سنوية",e:"💗",a:"#8e4f88",b:"#3d244d",m:"كل سنة وإحنا بنختار بعض من جديد، ولسه في حكايات كتير مستنيانا."},
@@ -1600,7 +1600,10 @@ var T=[
 ["s2","story","رحلة وذكريات","أماكن عدّت علينا","من مكان لمكان، ومن ضحكة لذكرى، بنجمع لحظات تستاهل تفضل معانا.","Places and Memories","From one place to another, we collect moments worth keeping.","A Journey of Memories"],
 ["s3","story","رسالة للمستقبل","لسه في حكايات جاية","لما ترجع للصور دي بعد وقت، افتكر إن كل لحظة صغيرة كانت بتبني حكاية كبيرة.","A Note for the Future","When you look back at these photos, remember every little moment helped build a beautiful story.","A Note for the Future"]
 ];
+var T=localT.slice();
 var group={message:"الرسائل",card:"البطاقات",invite:"الدعوات",gift:"الهدايا",story:"القصص"};
+var groupEn={message:"Messages",card:"Cards",invite:"Invitations",gift:"Gift cards",story:"Stories"};
+async function loadRemoteTemplates(){try{var response=await fetch("/api/studio-templates",{credentials:"same-origin"});if(!response.ok)throw Error("templates");var payload=await response.json(),remote=Array.isArray(payload.templates)?payload.templates:[];T=localT.concat(remote.filter(function(t){return t&&/^[A-Za-z0-9_-]{16}$/.test(t.id)&&modes[t.mode]&&t.titleAr&&t.titleEn&&t.introAr&&t.introEn&&t.bodyAr&&t.bodyEn;}).map(function(t){return["server-"+t.id,t.mode,t.titleAr,t.introAr,t.bodyAr,t.introEn,t.bodyEn,t.titleEn,t.occasion||""]; }));templates();$("template-count").setAttribute("title",remote.length+" قالب من مكتبة الإدارة + "+localT.length+" قالب أساسي");}catch(e){T=localT.slice();templates();}}
 function note(v){$("status").textContent=v||"";}
 function read(k,d){try{var x=JSON.parse(localStorage.getItem(k)||"null");return x===null?d:x;}catch(e){return d;}}
 function id(){return "hkcs-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);}
@@ -1638,8 +1641,8 @@ function templates(){
  list.forEach(function(t){
   var c=node("article",undefined,"hkcs-template"),colors={message:["#805d3b","#322317"],card:["#6a4d32","#35251c"],invite:["#62513d","#261d18"],gift:["#76602f","#2c2113"],story:["#4b604a","#1e2b22"]}[t[1]];
   c.style.setProperty("--hk-a",colors[0]);c.style.setProperty("--hk-b",colors[1]);
-  var inf=node("div");inf.append(node("strong",t[2]),node("p",group[t[1]]+" · قالب قابل للتعديل"));
-  var act=node("div",undefined,"hkcs-template-actions"),use=node("button","استخدم القالب");use.onclick=function(){s.mode=t[1];s.title=t[s.lang==="en"?7:2];s.intro=t[s.lang==="en"?5:3];s.body=t[s.lang==="en"?6:4];apply(s);note("تم تطبيق قالب "+t[2]);};
+  var inf=node("div");inf.append(node("strong",s.lang==="en"?(t[7]||t[2]):t[2]),node("p",(s.lang==="en"?groupEn[t[1]]:group[t[1]])+" · "+(t[8]||"قالب قابل للتعديل")));
+  var act=node("div",undefined,"hkcs-template-actions"),use=node("button","استخدم القالب");use.onclick=function(){s.mode=t[1];s.title=t[s.lang==="en"?7:2];s.intro=t[s.lang==="en"?5:3];s.body=t[s.lang==="en"?6:4];apply(s);note((s.lang==="en"?"Template applied: ":"تم تطبيق قالب ")+(s.lang==="en"?(t[7]||t[2]):t[2]));};
   var f=node("button",fav.indexOf(t[0])>-1?"★":"☆");f.setAttribute("aria-pressed",String(fav.indexOf(t[0])>-1));f.onclick=function(){var a=read(FK,[]),n=a.indexOf(t[0]);if(n>-1)a.splice(n,1);else a.push(t[0]);try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){}templates();};
   act.append(use,f);c.append(inf,act);grid.append(c);
  });
@@ -1775,7 +1778,7 @@ $("share").onclick=share;$("export").onclick=exportHTML;$("print").onclick=print
 $("copy-shared").onclick=function(){document.body.classList.remove("hkcs-shared-view");$("shared-banner").hidden=true;history.replaceState(null,"",location.pathname+location.search);s.id=id();apply(s);saveDraft();note("بقت عندك نسخة قابلة للتعديل في الاستوديو.");};
 apply(base);
 var draft=read(DK,null);if(draft&&draft.version===1&&draft.title){apply(draft);note("رجّعنا آخر مسودة محفوظة تلقائيًا.");}
-loadShared();refreshCloud();
+loadShared();refreshCloud();loadRemoteTemplates();
 })();
 </script>
 </body>

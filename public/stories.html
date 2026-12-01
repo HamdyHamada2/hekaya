@@ -88,6 +88,7 @@
 .story-shared-comment-form,.story-shared-upload{display:grid;gap:11px;margin-top:14px}
 .story-shared-comment-form textarea{min-height:82px}
 .story-shared-comment-form textarea,.story-shared-comment-form select,.story-shared-upload input,.story-shared-upload textarea{width:100%;min-width:0;padding:11px;border:1px solid rgba(240,217,160,.2);border-radius:12px;background:rgba(10,9,11,.38);color:var(--tx);font:inherit}
+.story-contribution-preview{display:grid;gap:8px;padding:12px;border:1px solid rgba(240,217,160,.2);border-radius:14px;background:rgba(212,169,108,.055)}.story-contribution-preview[hidden]{display:none}.story-contribution-preview-media{width:100%;max-height:300px;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#09080a}.story-contribution-preview p{margin:0;overflow-wrap:anywhere}
 .story-shared-upload{padding-top:18px;border-top:1px solid rgba(240,217,160,.18)}
 html[data-hk-theme="light"] .story-contribution{background:radial-gradient(ellipse at 100% 0,rgba(195,153,83,.13),transparent 65%),linear-gradient(145deg,#fffdf8,#f4ecdf);border-color:rgba(126,94,56,.22)}
 html[data-hk-theme="light"] .story-contribution input,html[data-hk-theme="light"] .story-contribution textarea,html[data-hk-theme="light"] .story-contribution select{background:#fffaf2;color:#342a20;border-color:rgba(126,94,56,.22)}
@@ -252,9 +253,27 @@ async function showContributionInvite(id,token){
   const fileLabel=el("label","أضف صورة أو فيديو جديد"),fileInput=document.createElement("input");
   fileInput.type="file";fileInput.accept="image/*,video/mp4,video/webm";fileInput.required=true;fileLabel.append(fileInput);
   const hint=el("small","الصور تُضغط تلقائيًا، والفيديوهات MP4/WebM بحد أقصى 1.1 ميجابايت. الإضافة تحتاج موافقة صاحب الألبوم.","hint");
+  const preview=document.createElement("div");preview.className="story-contribution-preview";preview.hidden=true;
+  const previewMedia=document.createElement("div");previewMedia.className="story-contribution-preview-media";
+  const previewMeta=el("p",undefined,"hint");preview.append(previewMedia,previewMeta);
+  let previewUrl="";
+  fileInput.addEventListener("change",()=>{
+   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=""}
+   previewMedia.replaceChildren();preview.hidden=true;
+   const selected=fileInput.files&&fileInput.files[0];if(!selected)return;
+   const isImage=selected.type.startsWith("image/"),isVideo=["video/mp4","video/webm"].includes(selected.type);
+   if(!isImage&&!isVideo){fileInput.value="";status.textContent="اختار صورة أو فيديو MP4/WebM فقط.";return}
+   if(isVideo&&selected.size>1_100_000){fileInput.value="";status.textContent="حجم الفيديو أكبر من 1.1 ميجابايت.";return}
+   previewUrl=URL.createObjectURL(selected);
+   const media=document.createElement(isImage?"img":"video");media.src=previewUrl;media.className="story-contribution-preview-media";
+   if(isImage){media.alt="معاينة الذكرى قبل الإرسال"}else{media.controls=true;media.playsInline=true;media.preload="metadata"}
+   previewMedia.append(media);
+   previewMeta.textContent=selected.name+" · "+(selected.size/1024/1024).toFixed(2)+" MB · "+(isImage?"صورة":"فيديو");
+   preview.hidden=false;status.textContent="راجع المعاينة قبل إرسال الذكرى.";
+  });
   const submit=el("button","إرسال ذكرى للمراجعة ❤️","btn");submit.type="submit";
   const status=el("div",undefined,"story-contribution-status");status.setAttribute("role","status");
-  uploadForm.append(captionLabel,fileLabel,hint,submit,status);
+  uploadForm.append(captionLabel,fileLabel,preview,hint,submit,status);
   uploadForm.addEventListener("submit",async event=>{
    event.preventDefault();const file=fileInput.files&&fileInput.files[0];
    if(!file){status.textContent="اختار صورة أو فيديو الأول.";return}

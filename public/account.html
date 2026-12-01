@@ -156,6 +156,20 @@ html[data-hk-theme="light"] .memory-collaboration-control{background:rgba(157,11
 html[data-hk-theme="light"] .memory-collaboration-head select{background:#fffdf8;color:#342a20;border-color:rgba(126,94,56,.22)}
 html[data-hk-theme="light"] .memory-collaboration-link,html[data-hk-theme="light"] .memory-contribution{background:rgba(157,113,57,.035);border-color:rgba(126,94,56,.18)}
 @media(max-width:440px){.memory-collaboration-head{grid-template-columns:1fr}.memory-contribution-actions{display:grid}}
+
+/* Album community activity and owner moderation */
+.memory-community-owner{display:grid;gap:10px;margin-top:12px;padding:14px;border:1px solid rgba(240,217,160,.17);border-radius:16px;background:rgba(212,169,108,.035)}
+.memory-community-owner>strong{color:var(--gold);font-size:14px}
+.memory-community-stats{display:flex;flex-wrap:wrap;gap:7px}
+.memory-community-stats span{padding:5px 9px;border:1px solid rgba(240,217,160,.16);border-radius:999px;color:var(--mu);font-size:11px}
+.memory-community-comments{display:grid;gap:8px}
+.memory-community-comment{display:grid;gap:6px;padding:10px;border:1px solid rgba(240,217,160,.13);border-radius:12px;background:rgba(10,9,11,.15)}
+.memory-community-comment strong{color:var(--gold);font-size:13px}
+.memory-community-comment p{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.7}
+.memory-community-comment small{color:var(--mu);font-size:10px}
+.memory-community-comment button{justify-self:start;min-height:32px;padding:5px 10px;font-size:11px}
+html[data-hk-theme="light"] .memory-community-owner{background:rgba(157,113,57,.04);border-color:rgba(126,94,56,.2)}
+html[data-hk-theme="light"] .memory-community-stats span,html[data-hk-theme="light"] .memory-community-comment{border-color:rgba(126,94,56,.18);background:rgba(157,113,57,.03)}
 </style></head><body>
 <div id="hdr"></div>
 <main class="w">
@@ -843,7 +857,49 @@ async function loadOrders(){
      collaborationBox.append(heading,intro,controls,createInvite,stopInvite,inviteStatus,inviteLinkBox,pendingHeading,pendingList);
      refreshCollaboration();
    }
-   card.append(title,meta,row);if(privacyBox)card.append(privacyBox);if(collaborationBox)card.append(collaborationBox);box.append(card);
+   let communityOwnerBox=null;
+   if(item.remote&&item.kind==="album"){
+     communityOwnerBox=document.createElement("section");communityOwnerBox.className="memory-community-owner";
+     const communityHeading=document.createElement("strong");communityHeading.textContent="💬 مجتمع الذكريات ونشاط المشاركين";
+     const communityStatus=document.createElement("p");communityStatus.className="memory-collaboration-status";communityStatus.textContent="بنحمّل تعليقات وتفاعلات الألبوم…";
+     const communityStats=document.createElement("div");communityStats.className="memory-community-stats";
+     const communityComments=document.createElement("div");communityComments.className="memory-community-comments";
+     async function loadOwnerCommunity(){
+       communityComments.replaceChildren();communityStats.replaceChildren();communityStatus.textContent="بنحدّث النشاط…";
+       try{
+         const apiUrl="/api/my/moments/"+encodeURIComponent(item.id)+"/community";
+         const response=await fetch(apiUrl,{credentials:"same-origin",cache:"no-store"});
+         const data=await response.json();if(!response.ok)throw Error("تعذر تحميل نشاط الألبوم.");
+         const participants=Array.isArray(data.participants)?data.participants:[];
+         const comments=Array.isArray(data.comments)?data.comments:[];
+         const reactions=Array.isArray(data.reactions)?data.reactions:[];
+         [[ "المشاركون",participants.length ],[ "التعليقات",comments.length ],[ "التفاعلات",reactions.length ]].forEach(([label,value])=>{const chip=document.createElement("span");chip.textContent=label+": "+value;communityStats.append(chip)});
+         if(participants.length){const names=document.createElement("p");names.className="memory-collaboration-status";names.textContent="شاركوا: "+participants.map(person=>person.name||person).join("، ");communityComments.append(names)}
+         if(!comments.length){const empty=document.createElement("p");empty.className="memory-collaboration-status";empty.textContent="لسه مفيش تعليقات على الألبوم.";communityComments.append(empty)}
+         comments.slice().reverse().forEach(comment=>{
+           const card=document.createElement("article");card.className="memory-community-comment";
+           const author=document.createElement("strong");author.textContent=comment.participant||"مشارك";
+           const body=document.createElement("p");body.textContent=comment.text||"";
+           const date=document.createElement("small");date.textContent=comment.createdAt?new Date(comment.createdAt).toLocaleString("ar-EG"):"";
+           const remove=document.createElement("button");remove.type="button";remove.className="btn o";remove.textContent="حذف التعليق";
+           remove.onclick=async()=>{
+             if(!confirm("تحذف التعليق ده من الألبوم؟"))return;
+             remove.disabled=true;
+             try{
+               const deleted=await fetch(apiUrl+"/"+encodeURIComponent(comment.id),{method:"DELETE",headers:{"Content-Type":"application/json"},body:"{}",credentials:"same-origin"});
+               if(!deleted.ok)throw Error("تعذر حذف التعليق.");
+               card.remove();communityStatus.textContent="تم حذف التعليق.";
+             }catch(error){communityStatus.textContent=error.message||"حصل خطأ.";remove.disabled=false}
+           };
+           card.append(author,body,date,remove);communityComments.append(card);
+         });
+         communityStatus.textContent="النشاط محفوظ داخل الألبوم ومتاح لصاحبه.";
+       }catch(error){communityStatus.textContent=error.message||"تعذر تحميل نشاط الألبوم."}
+     }
+     communityOwnerBox.append(communityHeading,communityStatus,communityStats,communityComments);
+     loadOwnerCommunity();
+   }
+   card.append(title,meta,row);if(privacyBox)card.append(privacyBox);if(collaborationBox)card.append(collaborationBox);if(communityOwnerBox)card.append(communityOwnerBox);box.append(card);
  });
 })();
 </script></body></html>

@@ -1438,6 +1438,24 @@ async function route(req, env, ctx) {
     });
   }
 
+  // Owner-only custom album cover selection.
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/cover$/)) && m === "PUT") {
+    needUser(user);
+    const raw = await env.GIFTS.get("moment:" + x[1]);
+    if (!raw) return E("not_found",404);
+    const album = JSON.parse(raw);
+    if (album.userId !== user.id || album.kind !== "album") return E("forbidden",403);
+    const body = await readBody(req, 4000);
+    const items = Array.isArray(album.data?.items) ? album.data.items : [];
+    const index = body.coverIndex === null ? null : Number(body.coverIndex);
+    if (index !== null && (!Number.isInteger(index) || index < 0 || index >= items.length)) return E("bad_cover_index",400);
+    album.data = album.data || {};
+    album.data.coverIndex = index;
+    album.updatedAt = Date.now();
+    await env.GIFTS.put("moment:" + x[1], JSON.stringify(album));
+    return J({ok:true,coverIndex:index,coverUrl:index === null ? null : items[index]?.url || null});
+  }
+
   // Private memory timeline: return album metadata only, never media URLs.
   if (p === "/api/my/memories/timeline" && m === "GET") {
     needUser(user);
@@ -1465,6 +1483,8 @@ async function route(req, env, ctx) {
         mediaCount:items.length,
         photoCount:items.length-videoCount,
         videoCount,
+        coverIndex:Number.isInteger(album.data?.coverIndex) && album.data.coverIndex >= 0 && album.data.coverIndex < items.length ? album.data.coverIndex : null,
+        coverUrl:Number.isInteger(album.data?.coverIndex) && album.data.coverIndex >= 0 && album.data.coverIndex < items.length ? String(items[album.data.coverIndex]?.url || "") : "",
         highlights:items.slice(0,3).map(v=>String(v?.caption || "").slice(0,120)).filter(Boolean)
       });
     }

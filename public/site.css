@@ -458,3 +458,7 @@ button[aria-busy="true"]:after{content:"";width:15px;height:15px;border:2px soli
 :is(.err,.ok)[role="status"]:not(:empty){display:block;width:fit-content;max-width:100%;margin-top:8px;padding:7px 12px;border:1px solid rgba(255,138,128,.22);border-radius:12px;background:rgba(255,138,128,.055);line-height:1.65}
 .ok[role="status"]:not(:empty){border-color:rgba(111,207,151,.24);background:rgba(111,207,151,.055)}
 html[data-hk-theme="light"] :is(.err,.ok)[role="status"]:not(:empty){background:rgba(255,255,255,.72)}
+
+.home-product-placeholder{display:grid;place-items:center;width:100%;aspect-ratio:1/1;border-radius:13px;background:radial-gradient(circle at 50% 35%,rgba(212,169,108,.16),transparent 58%),linear-gradient(145deg,rgba(42,36,42,.85),rgba(25,23,27,.96));color:var(--gold);font-size:36px}
+html[data-hk-theme="light"] .home-product-placeholder{background:radial-gradient(circle at 50% 35%,rgba(195,153,83,.15),transparent 58%),linear-gradient(145deg,#fffdf8,#f4ecdf)}
+.home-event-saved{border-color:rgba(240,217,160,.52);box-shadow:inset 0 0 0 1px rgba(240,217,160,.07)}

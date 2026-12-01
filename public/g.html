@@ -75,6 +75,26 @@ html,body{margin:0;min-height:100%;background:#0e0c09}
 .gx-frame-soft{border:1px solid rgba(255,255,255,.34);border-radius:38px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 5px rgba(255,255,255,.07),0 24px 70px rgba(0,0,0,.2)}
 .gx-msg{font-size:clamp(19px,4vw,22px)}
 @media(prefers-reduced-motion:reduce){.gx-card{animation:none!important}}
+
+.gx-card{position:relative;isolation:isolate;overflow:hidden;animation:gx-cinema .95s cubic-bezier(.16,1,.3,1) both}
+.gx-card:before{content:"";position:absolute;inset:-45% -20%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(233,214,160,.15),transparent 58%);opacity:.9}
+.gx-title{animation:gx-title-in .85s .12s cubic-bezier(.16,1,.3,1) both;text-wrap:balance}
+.gx-gallery{animation:gx-content-in .8s .22s both}
+.gx-reveal-cta{min-height:48px;min-width:190px;letter-spacing:.1px;box-shadow:0 8px 30px rgba(201,164,92,.25);transition:transform .25s,box-shadow .25s}
+.gx-reveal-cta:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(201,164,92,.34)}
+.gx-sound{display:inline-block;margin:8px auto 4px;padding:7px 15px;border-radius:999px;border:1px solid rgba(233,214,160,.3);background:rgba(0,0,0,.16);color:#e9d6a0;font:600 13px Tajawal,Inter,sans-serif;cursor:pointer}
+.gx-sound[aria-pressed="true"]{background:rgba(201,164,92,.18);border-color:rgba(233,214,160,.65)}
+.gx-msg-visible{padding:12px 8px;border-radius:16px;background:rgba(255,255,255,.025)}
+.gx-revealed .gx-title{animation:gx-title-in .65s both}
+.gx-revealed .gx-msg-visible{animation:gx-letter-in 1s cubic-bezier(.16,1,.3,1) both}
+@keyframes gx-cinema{from{opacity:0;transform:translateY(24px) scale(.975);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes gx-title-in{from{opacity:0;transform:translateY(12px);letter-spacing:.08em}to{opacity:1;transform:none;letter-spacing:normal}}
+@keyframes gx-content-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes gx-letter-in{0%{opacity:0;transform:translateY(16px) scale(.985);filter:blur(3px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){
+.gx-card,.gx-title,.gx-gallery,.gx-revealed .gx-title,.gx-revealed .gx-msg-visible{animation:none!important;filter:none!important;transform:none!important}
+.gx-reveal-cta{transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -145,7 +165,31 @@ function hkMakeGift() {
       var font = d.font === "amiri" ? '"Amiri",serif' : d.font === "aref" ? '"Aref Ruqaa","Amiri",serif' : '"Tajawal",sans-serif';
       var card = el("div", "gx-card gx-frame-" + frame), m = el("div", "gx-msg");
       m.style.fontFamily = font;
-      card.appendChild(tx("h2", "", head(d)));
+      var giftTitle = tx("h2", "gx-title", head(d)); card.appendChild(giftTitle);
+      var soundOn = false, soundButton = tx("button", "gx-sound gx-sm", L === "ar" ? "♪ الصوت مغلق" : "♪ Sound off");
+      soundButton.type = "button"; soundButton.setAttribute("aria-pressed", "false");
+      function chime() {
+        if (!soundOn) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+          var ac = new AC(), now = ac.currentTime;
+          [523.25,659.25,783.99].forEach(function(freq,index){
+            var osc=ac.createOscillator(), gain=ac.createGain();
+            osc.type="sine"; osc.frequency.value=freq;
+            gain.gain.setValueAtTime(.0001,now+index*.12);
+            gain.gain.exponentialRampToValueAtTime(.075,now+index*.12+.035);
+            gain.gain.exponentialRampToValueAtTime(.0001,now+index*.12+.48);
+            osc.connect(gain);gain.connect(ac.destination);
+            osc.start(now+index*.12);osc.stop(now+index*.12+.5);
+          });
+          later(function(){ac.close();},1100);
+        } catch(e) {}
+      }
+      soundButton.addEventListener("click",function(){
+        soundOn=!soundOn;soundButton.setAttribute("aria-pressed",String(soundOn));
+        soundButton.textContent=L==="ar"?(soundOn?"♪ الصوت يعمل":"♪ الصوت مغلق"):(soundOn?"♪ Sound on":"♪ Sound off");
+      });
+      card.appendChild(soundButton);
       var photos = Array.isArray(d.photos) ? d.photos.filter(function (p) { return typeof p === "string" && IMG.test(p); }).slice(0, 4) : [];
       if (!photos.length && d.photo && IMG.test(d.photo)) photos = [d.photo];
       if (photos.length) {
@@ -184,8 +228,8 @@ function hkMakeGift() {
         m.hidden = true; m.setAttribute("aria-live", "polite");
         openMessage = tx("button", "gx-btn gx-sm gx-reveal-cta", S.revealMessage); openMessage.type = "button";
         openMessage.addEventListener("click", function () {
-          m.hidden = false; m.classList.add("gx-msg-visible"); openMessage.remove();
-          type(m, messageText);
+          m.hidden = false; m.classList.add("gx-msg-visible"); card.classList.add("gx-revealed"); openMessage.remove();
+          chime(); type(m, messageText);
         });
         card.appendChild(openMessage);
       }

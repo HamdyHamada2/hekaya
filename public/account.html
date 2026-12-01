@@ -663,8 +663,9 @@ async function loadOrders(){
    const row=document.createElement("div");row.className="row";
    if(item.kind==="future"&&!item.url){const note=document.createElement("span");note.className="mu";note.textContent="مفتاح الرسالة محفوظ على جهاز الإنشاء؛ استخدم الرابط الكامل الذي احتفظت به.";row.append(note)}else{const open=document.createElement("a");open.className="btn o";open.href=item.url||("/stories?id="+encodeURIComponent(item.id));open.textContent="فتح الحكاية";row.append(open)}
    if(item.remote){const del=document.createElement("button");del.type="button";del.className="btn o";del.textContent="حذف";del.onclick=async()=>{if(!confirm("تحب تحذف الحكاية دي نهائيًا؟"))return;del.disabled=true;try{const rr=await fetch("/api/my/moments/"+encodeURIComponent(item.id),{method:"DELETE",headers:{"Content-Type":"application/json"},body:"{}",credentials:"same-origin"});if(!rr.ok)throw Error("تعذر الحذف");card.remove()}catch(e){del.disabled=false;alert("ماقدرناش نحذف الحكاية دلوقتي.")}};row.append(del)}
+   let privacyBox=null;
    if(item.remote&&item.kind==="album"){
-     const privacyBox=document.createElement("section");privacyBox.className="memory-privacy-control";
+     privacyBox=document.createElement("section");privacyBox.className="memory-privacy-control";
      const privacyTitle=document.createElement("strong");privacyTitle.textContent="🔐 خصوصية الألبوم ومشاركة الرابط";
      const fields=document.createElement("div");fields.className="memory-privacy-fields";
      const privacyLabel=document.createElement("label");privacyLabel.textContent="مين يقدر يشوف الألبوم؟";
@@ -704,9 +705,8 @@ async function loadOrders(){
      privacySelect.addEventListener("change",()=>{expiryLabel.hidden=privacySelect.value!=="link";savePrivacy.textContent=privacySelect.value==="private"?"اجعل الألبوم خاصًا وألغِ الرابط":"إنشاء / تجديد رابط سري"});
      expiryLabel.hidden=privacySelect.value!=="link";
      privacyBox.append(privacyTitle,fields,savePrivacy,privacyStatus,shareActions);
-     card.append(privacyBox);
    }
-   card.append(title,meta,row);box.append(card);
+   card.append(title,meta,row);if(privacyBox)card.append(privacyBox);box.append(card);
  });
 })();
 </script></body></html>

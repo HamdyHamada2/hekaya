@@ -384,3 +384,5 @@ html[data-hk-theme="light"] .store-empty{background:radial-gradient(360px 140px 
 @media(max-width:859px){.hk-search-open{padding:7px 9px}.hk-search-open kbd{display:none}.hk-head-actions{margin-inline-start:auto}}
 @media(max-width:390px){.hk-search-label{display:none}.hk-search-open{width:36px;height:36px;justify-content:center;padding:0}}
 @media(prefers-reduced-motion:reduce){.hk-search-result,.hk-search-open{transition:none}}
+
+@media(min-width:860px) and (max-width:1120px){.hk-search-label,.hk-search-open kbd{display:none}.hk-search-open{width:36px;height:36px;justify-content:center;padding:0}}

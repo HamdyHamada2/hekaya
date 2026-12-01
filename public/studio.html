@@ -1896,7 +1896,7 @@ function queue(){clearTimeout(timer);note("بيتم حفظ التعديلات…
 function saveCopy(name){sync();var copyData=JSON.parse(JSON.stringify(s));delete copyData.cloudId;delete copyData.cloudUpdatedAt;var item={id:id(),name:(name||s.title||"تصميم جديد").slice(0,80),at:Date.now(),data:copyData},list=savedList();list.unshift(item);try{localStorage.setItem(CK,JSON.stringify(list.slice(0,20)));copies();note("اتحفظت نسخة مستقلة من التصميم ✓");}catch(e){note("تعذر حفظ النسخة؛ مساحة التخزين قد تكون ممتلئة.");}}
 function cloudPayload(source){
  var d=JSON.parse(JSON.stringify(source||sync()));
- delete d.cloudId;delete d.cloudUpdatedAt;delete d.cloudHold;
+ delete d.cloudId;delete d.cloudUpdatedAt;delete d.cloudHold;delete d.backgroundImage;
  d.slides=Array.isArray(d.slides)?d.slides.slice(0,6).map(function(x){return{caption:typeof x.caption==="string"?x.caption.slice(0,100):""};}):[];
  return{name:d.title||"تصميم حكاية",data:d};
 }
@@ -1955,7 +1955,7 @@ async function saveCloud(source,duplicate,silent){
   if(current){s.cloudId=item.id;s.cloudUpdatedAt=item.updatedAt||Date.now();cloudSyncHold=false;saveDraft();}
   renderCloud();
   if(!silent)note(duplicate?"اتحفظت نسخة جديدة على حسابك ✓":"اتحفظ التصميم على حسابك ✓");
-  if(current&&s.slides.some(function(x){return !!x.data;}))cloudStatus("اتحفظ التصميم على حسابك. صور القصة الأصلية لم تُرفع؛ فضلت على جهازك حفاظًا على خصوصيتها.");
+  if(current&&(s.backgroundImage||s.slides.some(function(x){return !!x.data;})))cloudStatus("اتحفظ التصميم على حسابك. صورة الخلفية وصور القصة الأصلية فضلت على جهازك حفاظًا على خصوصيتها.");
  }catch(e){
   if(e.status===401){cloudAuthenticated=false;renderCloud();if(!silent)note("انتهت جلسة الدخول. سجّل الدخول ثم أعد المزامنة.");}
   else if(e.status===409){if(!silent)note("وصلت للحد الأقصى وهو 50 تصميمًا في الحساب.");}
@@ -1980,7 +1980,7 @@ function printPDF(){var w=window.open("","_blank");if(!w){note("المتصفح �
 function b64(bytes){var a=new Uint8Array(bytes),v="";for(var i=0;i<a.length;i++)v+=String.fromCharCode(a[i]);return btoa(v).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function un64(v){v=v.replace(/-/g,"+").replace(/_/g,"/");while(v.length%4)v+="=";var x=atob(v),a=new Uint8Array(x.length);for(var i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a;}
 async function share(){
- sync();if(s.slides.some(function(x){return !!x.data;})){note("رابط المشاركة لا يحمل الصور لتجنب رابط ضخم. نزّل ملف HTML مستقل لمشاركة القصة بالصور.");return;}
+ sync();if(s.backgroundImage){note("الصورة الشخصية محفوظة على جهازك؛ نزّل التصميم كملف HTML لمشاركتها معه.");return;}if(s.slides.some(function(x){return !!x.data;})){note("رابط المشاركة لا يحمل الصور لتجنب رابط ضخم. نزّل ملف HTML مستقل لمشاركة القصة بالصور.");return;}
  if(!crypto||!crypto.subtle){note("المتصفح لا يدعم إنشاء رابط مشفّر. نزّل التصميم كملف HTML.");return;}
  try{var sharedData=JSON.parse(JSON.stringify(s));delete sharedData.cloudId;delete sharedData.cloudUpdatedAt;var payload=JSON.stringify(sharedData);if(payload.length>5200){note("التصميم طويل جدًا للرابط. نزّله كملف HTML.");return;}
   var key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]),iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(payload)),raw=await crypto.subtle.exportKey("raw",key);

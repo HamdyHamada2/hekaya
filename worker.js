@@ -1108,6 +1108,7 @@ async function route(req, env, ctx) {
       delete item.shareTokenHash;
       delete item.shareExpiresAt;
       await env.GIFTS.put("moment:" + x[1], JSON.stringify(item), {expirationTtl:365*86400});
+      await env.GIFTS.put("user-moment:" + user.id + ":" + x[1], JSON.stringify({id:item.id,kind:item.kind,title:item.title,owner:item.owner,createdAt:item.createdAt}), {expirationTtl:365*86400});
       return J({ok:true,privacy:"private",shareUrl:null,expiresAt:null});
     }
     if (body.privacy !== "link") return E("bad_input");
@@ -1119,6 +1120,7 @@ async function route(req, env, ctx) {
     item.shareTokenHash = await sha256hex(token);
     item.shareExpiresAt = expiresAt;
     await env.GIFTS.put("moment:" + x[1], JSON.stringify(item), {expirationTtl:365*86400});
+    await env.GIFTS.put("user-moment:" + user.id + ":" + x[1], JSON.stringify({id:item.id,kind:item.kind,title:item.title,owner:item.owner,createdAt:item.createdAt}), {expirationTtl:365*86400});
     return J({
       ok:true,
       privacy:"link",

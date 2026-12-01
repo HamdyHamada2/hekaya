@@ -331,6 +331,11 @@ html[data-hk-theme="light"] .hkcs-field input,html[data-hk-theme="light"] .hkcs-
 @media(max-width:560px){.hkcs-modebar{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hkcs-mode{min-height:88px}.hkcs-fields{grid-template-columns:1fr}.hkcs-field.full{grid-column:auto}.hkcs-controls{grid-template-columns:1fr 1fr}.hkcs-library{padding:13px}.hkcs-library-tools{grid-template-columns:1fr}.hkcs-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hkcs-template{min-height:175px;padding:10px}.hkcs-slide{grid-template-columns:48px minmax(0,1fr) auto}.hkcs-slide img{width:48px;height:48px}.hkcs-preview{min-height:360px;padding:22px 17px}}
 @media(prefers-reduced-motion:reduce){.hkcs-mode{transition:none}.hkcs-mode:hover{transform:none}}
 </style>
+<style id="hkcs-share-output-style">
+.hkcs-share-output{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end;margin-top:10px;padding:12px;border:1px dashed rgba(200,164,92,.28);border-radius:14px;background:rgba(200,164,92,.045)}
+.hkcs-share-output input{font-size:12px!important;letter-spacing:.01em}
+@media(max-width:560px){.hkcs-share-output{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="studio-page">
 <script src="/shell.js"></script>
@@ -395,7 +400,7 @@ html[data-hk-theme="light"] .hkcs-field input,html[data-hk-theme="light"] .hkcs-
 <label class="hkcs-field full">توقيعك<input id="hkcs-sign" maxlength="60" placeholder="بكل الحب، ..."></label>
 </div>
 <div class="hkcs-actions"><button class="btn" id="hkcs-save-draft" type="button">حفظ المسودة</button><button class="btn o" id="hkcs-save-copy" type="button">حفظ نسخة جديدة</button><button class="btn o" id="hkcs-share" type="button">رابط مشاركة مشفّر</button><button class="btn o" id="hkcs-export" type="button">تنزيل التصميم HTML</button><button class="btn o" id="hkcs-print" type="button">طباعة / PDF</button></div>
-<div class="hkcs-status" id="hkcs-status" role="status" aria-live="polite"></div></div>
+<div class="hkcs-status" id="hkcs-status" role="status" aria-live="polite"></div><div class="hkcs-share-output" id="hkcs-share-output" hidden><label class="hkcs-field">رابط المشاركة المشفّر<input id="hkcs-share-url" type="text" readonly dir="ltr" aria-label="رابط المشاركة المشفر"></label><button class="btn o" id="hkcs-copy-share-url" type="button">نسخ الرابط مرة أخرى</button></div></div>
 <div class="hkcs-preview-wrap"><div class="hkcs-preview-label"><span>المعاينة الحية</span><span id="hkcs-preview-mode">رسالة مميزة</span></div>
 <article class="hkcs-preview frame-classic theme-gold font-tajawal" id="hkcs-preview" lang="ar" dir="rtl" aria-live="polite"><div class="hkcs-mark">حِكَايَة حُب · HEKAYA</div><p class="hkcs-recipient">إلى شخص مميز</p><h3>لحظة من القلب</h3><p class="hkcs-intro">إلى شخص يجعل للحياة معنى أجمل</p><p class="hkcs-body">بعض اللحظات لا تحتاج إلى كلمات كثيرة.</p><div class="hkcs-sign">بكل الحب</div></article>
 <div class="hkcs-saved" id="hkcs-saved"><div class="hkcs-panel-head"><h3>تصميماتي ونسخي</h3><span>محفوظة على نفس الجهاز</span></div><div class="hkcs-saved-grid" id="hkcs-saved-grid"></div></div>
@@ -1642,7 +1647,7 @@ function copies(){
   var c=node("article",undefined,"hkcs-saved-card");c.append(node("strong",v.name||v.data.title),node("small",new Date(v.at||Date.now()).toLocaleString("ar-EG")));
   var a=node("div",undefined,"hkcs-actions"),open=node("button","فتح النسخة","btn o"),dup=node("button","نسخ منها","btn o"),del=node("button","حذف","btn o");
   open.onclick=function(){apply(v.data);note("تم فتح النسخة المحفوظة.");};
-  dup.onclick=function(){s=Object.assign({},v.data);saveCopy((v.name||s.title)+" — نسخة");};
+  dup.onclick=function(){apply(v.data);saveCopy((v.name||v.data.title)+" — نسخة");};
   del.onclick=function(){try{localStorage.setItem(CK,JSON.stringify(savedList().filter(function(x){return x.id!==v.id;})));copies();note("تم حذف النسخة.");}catch(e){note("تعذر حذف النسخة.");}};
   a.append(open,dup,del);c.append(a);host.append(c);
  });
@@ -1669,7 +1674,7 @@ async function share(){
  try{var payload=JSON.stringify(s);if(payload.length>5200){note("التصميم طويل جدًا للرابط. نزّله كملف HTML.");return;}
   var key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]),iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(payload)),raw=await crypto.subtle.exportKey("raw",key);
   var url=location.origin+location.pathname+location.search+"#hkcs="+b64(iv)+"."+b64(cipher)+"."+b64(raw);if(url.length>11000){note("الرابط أكبر من الحد المناسب للمشاركة. نزّل ملف HTML.");return;}
-  await navigator.clipboard.writeText(url);note("اتنسخ رابط المشاركة المشفّر ✓ أي شخص يملك الرابط الكامل يقدر يفتح التصميم.");
+  $("share-url").value=url;$("share-output").hidden=false;try{await navigator.clipboard.writeText(url);note("اتنسخ رابط المشاركة المشفّر ✓ الرابط ظاهر تحت الأزرار للرجوع إليه.");}catch(copyError){note("الرابط جاهز في الخانة أسفل الأزرار؛ اضغط عليه مطولًا لنسخه.");}
  }catch(e){note("تعذر النسخ. تأكد من صلاحية الحافظة أو استخدم تنزيل HTML.");}
 }
 async function loadShared(){
@@ -1690,7 +1695,7 @@ $("favorites").onclick=function(){showFav=!showFav;$("favorites").setAttribute("
 $("images").onchange=async function(){var files=Array.from($("images").files||[]);if(files.length+s.slides.length>6){note("الحد الأقصى 6 صور.");$("images").value="";return;}$("images").disabled=true;note("بنضغط الصور ونجهز القصة…");try{var added=await Promise.all(files.map(compress)),all=s.slides.concat(added),size=all.reduce(function(n,x){return n+x.data.length;},0);if(size>1400000)throw Error("إجمالي الصور كبير؛ قلّل العدد أو اختار صور أصغر.");s.slides=all;renderSlides();render();queue();note("اتضافت الصور للقصة ✓");}catch(e){note(e.message||"تعذر إضافة الصور.");}finally{$("images").disabled=false;$("images").value="";}};
 $("save-draft").onclick=function(){clearTimeout(timer);saveDraft();};
 $("save-copy").onclick=function(){var n=prompt("اكتب اسم النسخة الجديدة:",s.title+" — نسخة جديدة");if(n!==null)saveCopy(n.trim()||s.title+" — نسخة");};
-$("share").onclick=share;$("export").onclick=exportHTML;$("print").onclick=printPDF;
+$("share").onclick=share;$("export").onclick=exportHTML;$("print").onclick=printPDF;$("copy-share-url").onclick=async function(){var field=$("share-url");field.focus();field.select();try{await navigator.clipboard.writeText(field.value);note("تم نسخ رابط المشاركة ✓");}catch(e){try{document.execCommand("copy");note("تم نسخ الرابط؛ لو لم ينجح النسخ انسخه يدويًا.");}catch(x){note("الرابط محدد؛ انسخه يدويًا.");}}};
 $("copy-shared").onclick=function(){document.body.classList.remove("hkcs-shared-view");$("shared-banner").hidden=true;history.replaceState(null,"",location.pathname+location.search);s.id=id();apply(s);saveDraft();note("بقت عندك نسخة قابلة للتعديل في الاستوديو.");};
 apply(base);
 var draft=read(DK,null);if(draft&&draft.version===1&&draft.title){apply(draft);note("رجّعنا آخر مسودة محفوظة تلقائيًا.");}

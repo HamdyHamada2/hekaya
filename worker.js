@@ -472,6 +472,21 @@ async function route(req, env, ctx) {
   const user = await currentUser(req, env);
   let x;
 
+  // Public Creative Studio templates: only active, curated designs are exposed.
+  if (p === "/api/studio-templates" && m === "GET") {
+    const listed = await env.GIFTS.list({ prefix: "studio-template:", limit: 100 });
+    const templates = [];
+    for (const key of listed.keys) {
+      const raw = await env.GIFTS.get(key.name);
+      if (!raw) continue;
+      try {
+        const item = JSON.parse(raw);
+        if (item && item.active === true && item.data) templates.push({ id: item.id, ...item.data, sortOrder: item.sortOrder || 0, updatedAt: item.updatedAt || item.createdAt || 0 });
+      } catch {}
+    }
+    templates.sort((a, b) => (a.sortOrder - b.sortOrder) || (b.updatedAt - a.updatedAt));
+    return J({ templates: templates.slice(0, 100), truncated: listed.list_complete === false });
+  }
   if (p === "/api/config" && m === "GET") return J({ online: paymobReady(env), wa: env.WA_PHONE || "", mail: mailReady(env) });
   if (p === "/api/health" && m === "GET") {
     const tables = {};
@@ -1133,7 +1148,7 @@ async function route(req, env, ctx) {
   // ---- admin
   if (p.startsWith("/api/admin/")) {
     const employeePath = p === "/api/admin/employees" || /^\/api\/admin\/employees\/\d+$/.test(p);
-    const adminOnlyPath = employeePath || p === "/api/admin/activity";
+    const adminOnlyPath = employeePath || p === "/api/admin/activity" || p.startsWith("/api/admin/studio-templates");
     if (adminOnlyPath) needAdmin(user);
     else {
       const permissionByPath = (p === "/api/admin/stats" || p.startsWith("/api/admin/expenses") || p.startsWith("/api/admin/finance")) ? "analytics"
@@ -1146,6 +1161,59 @@ async function route(req, env, ctx) {
         : (p.startsWith("/api/admin/customers") || p.startsWith("/api/admin/guest-customers")) ? "customers" : null;
       if (user?.role === "admin") { /* full access */ }
       else if (!user || user.role !== "employee" || !permissionByPath || user.permissions?.[permissionByPath] !== true) return E(user ? "forbidden" : "unauthorized", user ? 403 : 401);
+    }
+    // Curated Creative Studio template management. Admin-only, stored independently in KV.
+    if (p === "/api/admin/studio-templates" && m === "GET") {
+      const listed = await env.GIFTS.list({ prefix: "studio-template:", limit: 100 });
+      const templates = [];
+      for (const key of listed.keys) {
+        const raw = await env.GIFTS.get(key.name);
+        if (!raw) continue;
+        try { const item = JSON.parse(raw); if (item && item.data) templates.push({ id: item.id, ...item.data, active: item.active === true, sortOrder: item.sortOrder || 0, createdAt: item.createdAt || 0, updatedAt: item.updatedAt || item.createdAt || 0 }); } catch {}
+      }
+      templates.sort((a, b) => (a.sortOrder - b.sortOrder) || (b.updatedAt - a.updatedAt));
+      return J({ templates, truncated: listed.list_complete === false });
+    }
+    if (p === "/api/admin/studio-templates" && m === "POST") {
+      const b = await readBody(req, 12_000), d = b.data || b;
+      const modes = ["message", "card", "invite", "gift", "story"];
+      const mode = modes.includes(d.mode) ? d.mode : null;
+      const titleAr = str(d.titleAr, 2, 80), titleEn = str(d.titleEn, 2, 80);
+      const introAr = str(d.introAr, 1, 160), introEn = str(d.introEn, 1, 160);
+      const bodyAr = str(d.bodyAr, 1, 1200), bodyEn = str(d.bodyEn, 1, 1200);
+      if (!mode || !titleAr || !titleEn || !introAr || !introEn || !bodyAr || !bodyEn) return E("bad_input");
+      const listed = await env.GIFTS.list({ prefix: "studio-template:", limit: 100 });
+      if (listed.keys.length >= 100) return E("template_limit", 409);
+      const id = newId(), now = Date.now();
+      const data = { mode, titleAr, titleEn, introAr, introEn, bodyAr, bodyEn, occasion: typeof d.occasion === "string" ? d.occasion.trim().slice(0, 60) : "" };
+      const item = { id, data, active: d.active !== false, sortOrder: Number.isInteger(d.sortOrder) ? Math.max(0, Math.min(9999, d.sortOrder)) : 100, createdAt: now, updatedAt: now, updatedBy: user.id };
+      await env.GIFTS.put("studio-template:" + id, JSON.stringify(item));
+      await auditActivity(env, user, "studio.template_created", "studio_template", id, { mode, active: item.active });
+      return J({ template: { id, ...data, active: item.active, sortOrder: item.sortOrder, createdAt: now, updatedAt: now } }, 201);
+    }
+    if ((x = p.match(/^\/api\/admin\/studio-templates\/([A-Za-z0-9_-]{16})$/))) {
+      const key = "studio-template:" + x[1], raw = await env.GIFTS.get(key);
+      if (!raw) return E("not_found", 404);
+      const previous = JSON.parse(raw);
+      if (m === "PUT") {
+        const b = await readBody(req, 12_000), d = b.data || b;
+        const modes = ["message", "card", "invite", "gift", "story"];
+        const mode = modes.includes(d.mode) ? d.mode : null;
+        const titleAr = str(d.titleAr, 2, 80), titleEn = str(d.titleEn, 2, 80);
+        const introAr = str(d.introAr, 1, 160), introEn = str(d.introEn, 1, 160);
+        const bodyAr = str(d.bodyAr, 1, 1200), bodyEn = str(d.bodyEn, 1, 1200);
+        if (!mode || !titleAr || !titleEn || !introAr || !introEn || !bodyAr || !bodyEn || typeof d.active !== "boolean") return E("bad_input");
+        const now = Date.now(), data = { mode, titleAr, titleEn, introAr, introEn, bodyAr, bodyEn, occasion: typeof d.occasion === "string" ? d.occasion.trim().slice(0, 60) : "" };
+        const item = { ...previous, data, active: d.active, sortOrder: Number.isInteger(d.sortOrder) ? Math.max(0, Math.min(9999, d.sortOrder)) : (previous.sortOrder || 100), updatedAt: now, updatedBy: user.id };
+        await env.GIFTS.put(key, JSON.stringify(item));
+        await auditActivity(env, user, "studio.template_updated", "studio_template", x[1], { active: item.active, mode });
+        return J({ template: { id: x[1], ...data, active: item.active, sortOrder: item.sortOrder, createdAt: item.createdAt, updatedAt: now } });
+      }
+      if (m === "DELETE") {
+        await env.GIFTS.delete(key);
+        await auditActivity(env, user, "studio.template_deleted", "studio_template", x[1], {});
+        return J({ ok: true });
+      }
     }
     if (p === "/api/admin/coupon-target-products" && m === "GET") {
       const rows=await env.DB.prepare("SELECT id,name,sku,category_id FROM products WHERE active=1 ORDER BY name COLLATE NOCASE,id LIMIT 500").all();

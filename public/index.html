@@ -354,52 +354,76 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
 <script>
 (function(){
   var els=document.querySelectorAll(".rv");
-  if(!("IntersectionObserver" in window)){els.forEach(function(e){e.classList.add("in")});return}
-  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});
-  els.forEach(function(e){io.observe(e)});
-  setTimeout(function(){els.forEach(function(e){e.classList.add("in")})},2500);
-  var mood=document.getElementById("homeMood"),hour=new Date().getHours();
-  function setMood(lang){if(!mood)return;var ar=hour<5?"في هدوء الليل، كلمة واحدة ممكن تبقى ذكرى.":hour<12?"صباح الحكايات الحلوة… ابدأ يومك بلفتة مختلفة.":hour<17?"في تفاصيل صغيرة، بتصنع يوم كامل.":hour<21?"خلّي مساء النهارده بداية حكاية جديدة.":"في حكايات تستاهل تتعاش من جديد.";var en=hour<5?"A quiet night can hold a beautiful message.":hour<12?"Good morning. Start the day with a thoughtful surprise.":hour<17?"Little details can make an entire day.":hour<21?"Let tonight begin a new story.":"Some stories deserve to be lived again.";mood.textContent=lang==="en"?en:ar;}setMood(window.HK?HK.lang:"ar");document.addEventListener("hk:lang",function(e){setMood(e.detail)});
-  var productsBox=document.getElementById("homeProducts");
+  if(!("IntersectionObserver" in window)){els.forEach(function(e){e.classList.add("in")});}
+  else{
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});
+    els.forEach(function(e){io.observe(e)});
+    setTimeout(function(){els.forEach(function(e){e.classList.add("in")})},2500);
+  }
+  var mood=document.getElementById("homeMood"),hour=new Date().getHours(),productsBox=document.getElementById("homeProducts"),loadedProducts=[];
+  function language(){return window.HK&&HK.lang==="en"?"en":"ar"}
+  var copy={
+    ar:{empty:"لسه بنجهّز اختيارات المتجر. تقدر تشوف كل المنتجات من هنا.",error:"تعذر تحميل المنتجات دلوقتي. افتح المتجر.",details:"اكتشف التفاصيل",view:"شوف الهدية ←",resumeTitle:"ذكرياتك لسه بتكبر",resumeCopy:"عندك {n} تجربة محفوظة على الجهاز ده.",resumeButton:"استكمل تجربتك",countdown:"افتح العد التنازلي ←"},
+    en:{empty:"We’re preparing our featured gifts. Explore the full store.",error:"Products couldn’t load right now. Open the store.",details:"Discover details",view:"View gift →",resumeTitle:"Your memories are growing",resumeCopy:"You have {n} experiences saved on this device.",resumeButton:"Continue your experience",countdown:"Open your countdown →"}
+  };
+  function setMood(lang){
+    if(!mood)return;
+    var ar=hour<5?"في هدوء الليل، كلمة واحدة ممكن تبقى ذكرى.":hour<12?"صباح الحكايات الحلوة… ابدأ يومك بلفتة مختلفة.":hour<17?"في تفاصيل صغيرة، بتصنع يوم كامل.":hour<21?"خلّي مساء النهارده بداية حكاية جديدة.":"في حكايات تستاهل تتعاش من جديد.";
+    var en=hour<5?"A quiet night can hold a beautiful message.":hour<12?"Good morning. Start the day with a thoughtful surprise.":hour<17?"Little details can make an entire day.":hour<21?"Let tonight begin a new story.":"Some stories deserve to be lived again.";
+    mood.textContent=lang==="en"?en:ar;
+  }
+  function renderProducts(){
+    if(!productsBox)return;
+    var lang=language(),t=copy[lang];productsBox.textContent="";
+    if(!loadedProducts.length){var empty=document.createElement("div");empty.className="home-products-empty";empty.textContent=t.empty;productsBox.appendChild(empty);return}
+    loadedProducts.forEach(function(p){
+      var card=document.createElement("a");card.className="home-product";card.href="/product/"+encodeURIComponent(p.slug||p.id);
+      if(p.image){var img=document.createElement("img");img.src=p.image;img.alt=p.name||(lang==="en"?"Hekaya gift":"هدية من حكاية حب");img.loading="lazy";card.appendChild(img)}
+      else{var placeholder=document.createElement("div");placeholder.className="home-product-placeholder";placeholder.textContent="✦";card.appendChild(placeholder)}
+      var title=document.createElement("strong");title.textContent=p.name||(lang==="en"?"Thoughtful gift":"هدية مميزة");
+      var price=document.createElement("span");price.textContent=(p.price!=null?Number(p.price).toLocaleString(lang==="en"?"en-US":"ar-EG")+(lang==="en"?" EGP":" ج.م"):t.details);
+      var go=document.createElement("small");go.textContent=t.view;card.append(title,price,go);productsBox.appendChild(card);
+    });
+  }
+  function renderSavedExperience(){
+    var eventsHost=document.getElementById("homeEvents"),resume=document.getElementById("home-resume");
+    if(!eventsHost)return;
+    var moments=[];try{var parsed=JSON.parse(localStorage.getItem("hk_moments")||"[]");if(Array.isArray(parsed))moments=parsed}catch(e){}
+    eventsHost.querySelectorAll(".home-event-saved").forEach(function(card){card.remove()});
+    var upcoming=moments.filter(function(m){return m&&m.kind==="countdown"&&m.data&&Number.isFinite(Date.parse(m.data.target))&&Date.parse(m.data.target)>Date.now()}).sort(function(a,b){return Date.parse(a.data.target)-Date.parse(b.data.target)});
+    if(upcoming.length){
+      var next=upcoming[0],lang=language(),eventCard=document.createElement("a");eventCard.className="home-event home-event-saved";eventCard.href="/stories?id="+encodeURIComponent(next.id||"");
+      var icon=document.createElement("span");icon.textContent="⏳";
+      var title=document.createElement("b");title.textContent=next.data.eventName||next.title||(lang==="en"?"Your upcoming occasion":"مناسبتك القادمة");
+      var date=document.createElement("small");date.textContent=new Date(next.data.target).toLocaleDateString(lang==="en"?"en-US":"ar-EG",{weekday:"long",day:"numeric",month:"long"});
+      var go=document.createElement("em");go.textContent=copy[lang].countdown;
+      eventCard.append(icon,title,date,go);eventsHost.insertBefore(eventCard,eventsHost.firstChild);
+    }
+    if(resume){
+      if(moments.length){
+        resume.hidden=false;
+        document.getElementById("homeResumeTitle").textContent=copy[language()].resumeTitle;
+        document.getElementById("homeResumeCopy").textContent=copy[language()].resumeCopy.replace("{n}",moments.length);
+        document.getElementById("homeResumeLink").textContent=copy[language()].resumeButton;
+        document.getElementById("homeResumeLink").href="/stories";
+      }else resume.hidden=true;
+    }
+  }
   if(productsBox){
     fetch("/api/products",{credentials:"same-origin"}).then(function(r){if(!r.ok)throw Error("products");return r.json()}).then(function(data){
       var products=Array.isArray(data)?data:(data.products||data.items||[]);
-      products=products.filter(function(p){return p&&p.active!==0&&(!p.stock_tracked||Number(p.stock_quantity)>0)}).sort(function(a,b){return Number(b.featured)-Number(a.featured)||Number(b.id)-Number(a.id)}).slice(0,4);
-      productsBox.textContent="";
-      if(!products.length){var empty=document.createElement("div");empty.className="home-products-empty";empty.textContent=(window.HK&&HK.lang==="en"?"We’re preparing our featured gifts. Explore the full store.":"لسه بنجهّز اختيارات المتجر. تقدر تشوف كل المنتجات من هنا.");productsBox.appendChild(empty);return}
-      products.forEach(function(p){
-        var card=document.createElement("a");card.className="home-product";card.href="/product/"+encodeURIComponent(p.slug||p.id);
-        if(p.image){var img=document.createElement("img");img.src=p.image;img.alt=p.name||"هدية من حكاية حب";img.loading="lazy";card.appendChild(img)}
-        var title=document.createElement("strong");title.textContent=p.name||"هدية مميزة";
-        var price=document.createElement("span");price.textContent=(p.price!=null?Number(p.price).toLocaleString(window.HK&&HK.lang==="en"?"en-US":"ar-EG")+(window.HK&&HK.lang==="en"?" EGP":" ج.م"):(window.HK&&HK.lang==="en"?"Discover details":"اكتشف التفاصيل"));
-        var go=document.createElement("small");go.textContent=(window.HK&&HK.lang==="en"?"View gift →":"شوف الهدية ←");
-        card.append(title,price,go);productsBox.appendChild(card);
-      });
-    }).catch(function(){productsBox.innerHTML='<div class="home-products-empty">تعذر تحميل المنتجات دلوقتي. <a href="/store">افتح المتجر</a></div>'});
-  }
-  var eventsHost=document.getElementById("homeEvents");
-  if(eventsHost){
-    try{
-      var savedEvents=JSON.parse(localStorage.getItem("hk_moments")||"[]");
-      var upcoming=Array.isArray(savedEvents)?savedEvents.filter(function(m){return m.kind==="countdown"&&m.data&&Date.parse(m.data.target)>Date.now()}).sort(function(a,b){return Date.parse(a.data.target)-Date.parse(b.data.target)}):[];
-      if(upcoming.length){
-        var next=upcoming[0],eventCard=document.createElement("a");eventCard.className="home-event home-event-saved";eventCard.href="/stories?id="+encodeURIComponent(next.id);
-        var icon=document.createElement("span");icon.textContent="⏳";
-        var title=document.createElement("b");title.textContent=next.data.eventName||next.title||"مناسبتك القادمة";
-        var date=document.createElement("small");date.textContent=new Date(next.data.target).toLocaleDateString(window.HK&&HK.lang==="en"?"en-US":"ar-EG",{weekday:"long",day:"numeric",month:"long"});
-        var go=document.createElement("em");go.textContent=window.HK&&HK.lang==="en"?"Open your countdown →":"افتح العد التنازلي ←";
-        eventCard.append(icon,title,date,go);eventsHost.insertBefore(eventCard,eventsHost.firstChild);
+      function available(p){
+        if(!p||p.active===0)return false;
+        if(!p.stock_tracked||Number(p.stock_quantity)>0)return true;
+        var variants=[];try{variants=typeof p.variants==="string"?JSON.parse(p.variants||"[]"):(p.variants||[])}catch(e){}
+        return Array.isArray(variants)&&variants.some(function(v){return !v.stock_tracked||Number(v.stock_quantity)>0});
       }
-    }catch(e){}
+      loadedProducts=products.filter(available).sort(function(a,b){return Number(b.featured)-Number(a.featured)||Number(b.id)-Number(a.id)}).slice(0,4);
+      renderProducts();
+    }).catch(function(){productsBox.textContent="";var empty=document.createElement("div");empty.className="home-products-empty";empty.textContent=copy[language()].error;productsBox.appendChild(empty)});
   }
-  var resume=document.getElementById("home-resume"),resumeTitle=document.getElementById("homeResumeTitle"),resumeCopy=document.getElementById("homeResumeCopy"),resumeLink=document.getElementById("homeResumeLink");
-  if(resume){
-    try{
-      var draft=JSON.parse(localStorage.getItem("hk_studio_builder_draft_v1")||"null"),moments=JSON.parse(localStorage.getItem("hk_moments")||"[]");
-      if(draft&&(draft.b_n||draft.b_m||draft.b_u)){resume.hidden=false;resumeTitle.textContent="مسودة هديتك لسه مستنياك";resumeCopy.textContent="كمّل كتابة الرسالة أو راجع اختياراتك في استوديو حكاية.";resumeLink.href="/studio";}
-      else if(Array.isArray(moments)&&moments.length){resume.hidden=false;resumeTitle.textContent="ذكرياتك لسه بتكبر";resumeCopy.textContent="عندك "+moments.length+" تجربة محفوظة على الجهاز ده.";resumeLink.href="/stories";}
-    }catch(e){}
-  }
+  renderSavedExperience();setMood(language());
+  document.addEventListener("hk:lang",function(e){var lang=e.detail==="en"?"en":"ar";setMood(lang);renderProducts();renderSavedExperience()});
 })();
 </script>
 </body>

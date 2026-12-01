@@ -2216,6 +2216,36 @@ async function route(req, env, ctx) {
         revenue: await c("SELECT COALESCE(SUM(total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=orders.id)),0) n FROM orders WHERE payment_status='paid' AND status!='cancelled'"),
       });
     }
+    if (p === "/api/admin/ai-business-insights" && m === "GET") {
+      await limit(env, "admin-ai-insights:" + user.id, 8, 3600);
+      const since = Date.now() - 30 * 86400_000;
+      const [period, statuses, inventory, best, coupons] = await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN payment_status='paid' AND status!='cancelled' THEN total-(SELECT COALESCE(SUM(r.amount),0) FROM order_refunds r WHERE r.order_id=orders.id) ELSE 0 END),0) AS revenue,COUNT(DISTINCT user_id) AS customers FROM orders WHERE created_at>=?").bind(since).first(),
+        env.DB.prepare("SELECT status,COUNT(*) AS count FROM orders GROUP BY status").all(),
+        env.DB.prepare("SELECT (SELECT COUNT(*) FROM products WHERE active=1 AND stock_tracked=1 AND stock_quantity=0)+(SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1 AND v.stock_quantity=0) AS out_count,(SELECT COUNT(*) FROM products WHERE active=1 AND stock_tracked=1 AND stock_quantity>0 AND stock_quantity<=low_stock_threshold)+(SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.active=1 AND p.active=1 AND v.stock_tracked=1 AND v.stock_quantity>0 AND v.stock_quantity<=v.low_stock_threshold) AS low_count").first(),
+        env.DB.prepare("SELECT p.name,SUM(-m.quantity) AS sold FROM inventory_movements m JOIN products p ON p.id=m.product_id WHERE m.movement_type='sale' AND m.created_at>=? GROUP BY m.product_id,p.name HAVING sold>0 ORDER BY sold DESC LIMIT 5").bind(since).all(),
+        env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(used_count),0) AS uses FROM coupons WHERE active=1").first()
+      ]);
+      const data={period_days:30,orders:period.orders||0,paid_revenue:period.revenue||0,distinct_customers:period.customers||0,statuses:statuses.results||[],inventory:{out_of_stock:inventory.out_count||0,low_stock:inventory.low_count||0},best_sellers:best.results||[],active_coupons:coupons.total||0,coupon_uses:coupons.uses||0};
+      const insights=[];
+      if(!data.orders)insights.push({title:"نشّط الطلبات الجديدة",detail:"لم تُسجل طلبات خلال آخر 30 يومًا. راجع ظهور المنتجات والعروض ورسائل العودة للعملاء.",priority:"high"});
+      else insights.push({title:"تابع أداء آخر 30 يومًا",detail:"تم تسجيل "+data.orders+" طلبًا وإيرادات مدفوعة قدرها "+Math.round(data.paid_revenue)+" جنيه. قارن الرقم بالفترة السابقة قبل زيادة الإنفاق الإعلاني.",priority:"normal"});
+      if(data.inventory.out_of_stock)insights.push({title:"عالج نفاد المخزون",detail:"هناك "+data.inventory.out_of_stock+" منتج أو تركيبة نافدة. راجع إعادة التوريد أو أخفِ الخيارات غير المتاحة.",priority:"high"});
+      if(data.inventory.low_stock)insights.push({title:"استعد لإعادة التوريد",detail:"هناك "+data.inventory.low_stock+" منتج أو تركيبة عند حد المخزون المنخفض.",priority:"medium"});
+      if(data.best_sellers.length)insights.push({title:"ادعم المنتجات الأكثر مبيعًا",detail:"الأكثر حركة: "+data.best_sellers.slice(0,3).map(x=>x.name+" ("+x.sold+")").join("، ")+". أبرزها في الصفحة الرئيسية وتأكد من توافر مخزونها.",priority:"normal"});
+      if(data.coupon_uses===0)insights.push({title:"راجع استراتيجية الكوبونات",detail:"لا توجد استخدامات مسجلة للكوبونات النشطة. اختبر عرضًا واضحًا بمدة محدودة وحد أدنى مناسب للطلب.",priority:"medium"});
+      let engine="rules";
+      if(env.OPENAI_API_KEY){
+        try{
+          const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4.1-mini",temperature:0.25,response_format:{type:"json_object"},messages:[
+            {role:"system",content:"أنت مستشار تشغيل لمتجر هدايا مصري. حلل الأرقام المجمعة فقط ولا تخترع بيانات. أعد JSON فقط بالشكل {insights:[{title,detail,priority}]}، من 3 إلى 5 توصيات عملية بالعربية المصرية المهذبة. priority واحدة من high,medium,normal. لا تذكر عملاء أو تطلب بيانات شخصية."},
+            {role:"user",content:JSON.stringify(data)}
+          ]})});
+          if(response.ok){const body=await response.json(),parsed=JSON.parse(body.choices?.[0]?.message?.content||"{}");if(Array.isArray(parsed.insights)&&parsed.insights.length){const clean=parsed.insights.slice(0,5).map(x=>({title:String(x.title||"توصية").slice(0,90),detail:String(x.detail||"").slice(0,320),priority:["high","medium","normal"].includes(x.priority)?x.priority:"normal"})).filter(x=>x.detail);if(clean.length){insights.splice(0,insights.length,...clean);engine="openai";}}}
+        }catch(e){console.error("business insight AI fallback",e)}
+      }
+      return J({data,insights,engine,generated_at:Date.now()});
+    }
     if (p === "/api/admin/products" && m === "GET") {
       const r = await env.DB.prepare("SELECT p.*,c.name AS category_name,(SELECT COUNT(*) FROM product_images i WHERE i.product_id=p.id) AS image_count FROM products p LEFT JOIN product_categories c ON c.id=p.category_id ORDER BY p.id DESC LIMIT 500").all();
       return J(r.results);

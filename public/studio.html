@@ -214,6 +214,21 @@ section{scroll-margin-top:90px}
 @media(max-width:600px){.studio-draft{padding:17px}.studio-draft-actions .btn{flex:1 1 135px}}
 html[data-hk-theme="light"] .studio-draft{background:linear-gradient(135deg,#fff9ed,#f5ecdc);border-color:rgba(126,94,56,.22)}
 </style>
+<style id="hekaya-studio-progress">
+.studio-progress{margin:0 0 16px;padding:20px 22px;border:1px solid rgba(200,164,92,.24);background:linear-gradient(145deg,rgba(200,164,92,.075),rgba(28,25,20,.9))}
+.studio-progress-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.studio-progress-top strong{color:var(--gold);font-size:19px}
+.studio-progress-top p{margin:4px 0 0;color:var(--mu);font-size:14px}
+#studioProgressCount{color:var(--gold);font-size:17px;white-space:nowrap}
+.studio-progress-track{height:7px;background:rgba(200,164,92,.13);border-radius:99px;overflow:hidden;margin:15px 0}
+.studio-progress-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9b7836,#f0dda9);transition:width .3s ease}
+.studio-progress-items{display:flex;flex-wrap:wrap;gap:8px}
+.studio-progress-items span{border:1px solid rgba(200,164,92,.18);border-radius:999px;padding:5px 11px;color:var(--mu);font-size:13px}
+.studio-progress-items span.is-done{color:var(--gold);border-color:rgba(200,164,92,.45);background:rgba(200,164,92,.08)}
+html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#fffaf0,#f5ecdc);border-color:rgba(126,94,56,.2)}
+@media(max-width:600px){.studio-progress{padding:17px}.studio-progress-items{gap:6px}.studio-progress-items span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.studio-progress-track i{transition:none}}
+</style>
 </head>
 <body class="studio-page">
 <script src="/shell.js"></script>
@@ -318,6 +333,15 @@ html[data-hk-theme="light"] .studio-draft{background:linear-gradient(135deg,#fff
 <section id="build">
 <h2>اصنع هديتك بنفسك 🎁</h2>
 <p class="sub">اكتب الرسالة وارفع صورة، وشوف الهدية قدامك، ثم حمّلها كملف جاهز للإرسال.</p>
+<div class="studio-progress card" id="studioProgress" aria-live="polite">
+  <div class="studio-progress-top"><div><strong>رحلة تجهيز هديتك</strong><p>تابع التفاصيل اللي خلصتها، وشوف إيه اللي ممكن يخلّي المفاجأة أميز.</p></div><b id="studioProgressCount">0 / 6</b></div>
+  <div class="studio-progress-track"><i id="studioProgressFill"></i></div>
+  <div class="studio-progress-items">
+    <span data-studio-check="b_n">○ اسم الشخص</span><span data-studio-check="b_m">○ الرسالة</span>
+    <span data-studio-check="b_f">○ الصورة</span><span data-studio-check="b_a">○ الموسيقى</span>
+    <span data-studio-check="b_p">○ كلمة السر</span><span data-studio-check="b_u">○ موعد المفاجأة</span>
+  </div>
+</div>
 <div class="studio-draft card" id="studioDraft">
   <div class="studio-draft-head"><div><strong>مسودتك محفوظة معاك ✨</strong><p>كمّل تصميم هديتك في أي وقت من نفس الجهاز. الحفظ لا يشمل كلمة السر أو الصور أو الملفات الصوتية.</p></div><span id="studioDraftState" role="status">جاهز للحفظ</span></div>
   <div class="studio-draft-actions"><button class="btn o" id="studioDraftSave" type="button">حفظ المسودة الآن</button><button class="btn o" id="studioDraftRestore" type="button">استعادة آخر مسودة</button><button class="btn o" id="studioDraftClear" type="button">مسح المسودة</button></div>
@@ -1260,6 +1284,38 @@ function saveFile(name,html,eid){
   if(restoreButton)restoreButton.addEventListener("click",restore);
   if(clearButton)clearButton.addEventListener("click",clearDraft);
   try{if(localStorage.getItem(KEY))setState("عندك مسودة سابقة");}catch(e){}
+})();
+
+
+// ===== Live gift readiness checklist =====
+(function(){
+  var checks=["b_n","b_m","b_f","b_a","b_p","b_u"];
+  var labels={"b_n":"اسم الشخص","b_m":"الرسالة","b_f":"الصورة","b_a":"الموسيقى","b_p":"كلمة السر","b_u":"موعد المفاجأة"};
+  function ready(id){
+    var el=document.getElementById(id);if(!el)return false;
+    if(id==="b_f"||id==="b_a")return !!(el.files&&el.files.length);
+    if(id==="b_p")return (el.value||"").trim().length>=6;
+    return !!(el.value||"").trim();
+  }
+  function refresh(){
+    var count=0;
+    checks.forEach(function(id){
+      var node=document.querySelector('[data-studio-check="'+id+'"]');
+      var ok=ready(id);if(ok)count++;
+      if(node){node.classList.toggle("is-done",ok);node.textContent=(ok?"✓ ":"○ ")+labels[id];}
+    });
+    var total=document.getElementById("studioProgressCount");
+    var fill=document.getElementById("studioProgressFill");
+    if(total)total.textContent=count+" / "+checks.length;
+    if(fill)fill.style.width=(count/checks.length*100)+"%";
+  }
+  checks.forEach(function(id){
+    var el=document.getElementById(id);
+    if(el){el.addEventListener("input",refresh);el.addEventListener("change",refresh);}
+  });
+  var record=document.getElementById("b_rec");
+  if(record)record.addEventListener("click",function(){setTimeout(refresh,100);});
+  refresh();
 })();
 
 </script>

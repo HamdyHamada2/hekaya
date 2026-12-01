@@ -990,12 +990,13 @@ async function route(req, env, ctx) {
       location: typeof d.location === "string" ? d.location.trim().slice(0, 180) : "",
       giftValue: typeof d.giftValue === "string" ? d.giftValue.trim().slice(0, 60) : "",
       giftCode: typeof d.giftCode === "string" ? d.giftCode.trim().slice(0, 80) : "",
-      font: ["tajawal", "amiri", "aref"].includes(d.font) ? d.font : "tajawal",
-      frame: ["classic", "ornate", "soft"].includes(d.frame) ? d.frame : "classic",
+      font: ["tajawal", "amiri", "aref", "cairo", "el-messiri", "noto-naskh"].includes(d.font) ? d.font : "tajawal",
+      background: ["velvet", "aurora", "stars", "petals", "geometry"].includes(d.background) ? d.background : "velvet",
+      frame: ["classic", "ornate", "soft", "royal", "floral", "minimal"].includes(d.frame) ? d.frame : "classic",
       theme: ["gold", "rose", "olive", "midnight"].includes(d.theme) ? d.theme : "gold",
       sign: typeof d.sign === "string" ? d.sign.trim().slice(0, 60) : "",
       slides: Array.isArray(d.slides) ? d.slides.slice(0, 6).map(v => ({ caption: typeof v?.caption === "string" ? v.caption.trim().slice(0, 100) : "" })) : [],
-      elements: Array.isArray(d.elements) ? d.elements.slice(0, 20).map(v => ({ id: typeof v?.id === "string" ? v.id.slice(0, 40) : "", type: ["text", "heart", "star", "flower", "divider"].includes(v?.type) ? v.type : "text", text: typeof v?.text === "string" ? v.text.trim().slice(0, 100) : "", x: Number.isFinite(v?.x) ? Math.max(5, Math.min(95, Math.round(v.x))) : 50, y: Number.isFinite(v?.y) ? Math.max(5, Math.min(95, Math.round(v.y))) : 50, size: Number.isFinite(v?.size) ? Math.max(12, Math.min(64, Math.round(v.size))) : 24, color: typeof v?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(v.color) ? v.color : "#e5c77d", rotation: Number.isFinite(v?.rotation) ? Math.max(-180, Math.min(180, Math.round(v.rotation))) : 0, font: ["tajawal", "amiri", "aref"].includes(v?.font) ? v.font : "tajawal" })) : []
+      elements: Array.isArray(d.elements) ? d.elements.slice(0, 20).map(v => ({ id: typeof v?.id === "string" ? v.id.slice(0, 40) : "", type: ["text", "heart", "star", "flower", "divider", "crown", "butterfly", "ring", "sparkle", "bow", "rose", "balloon", "dove"].includes(v?.type) ? v.type : "text", text: typeof v?.text === "string" ? v.text.trim().slice(0, 100) : "", x: Number.isFinite(v?.x) ? Math.max(5, Math.min(95, Math.round(v.x))) : 50, y: Number.isFinite(v?.y) ? Math.max(5, Math.min(95, Math.round(v.y))) : 50, size: Number.isFinite(v?.size) ? Math.max(12, Math.min(64, Math.round(v.size))) : 24, color: typeof v?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(v.color) ? v.color : "#e5c77d", rotation: Number.isFinite(v?.rotation) ? Math.max(-180, Math.min(180, Math.round(v.rotation))) : 0, font: ["tajawal", "amiri", "aref", "cairo", "el-messiri", "noto-naskh"].includes(v?.font) ? v.font : "tajawal" })) : []
     };
     if (!fields.title || JSON.stringify(fields).length > 12_000) return E("bad_input");
     const listed = await env.GIFTS.list({ prefix: "user-creative:" + user.id + ":", limit: 100 });
@@ -1027,12 +1028,13 @@ async function route(req, env, ctx) {
         location: typeof d.location === "string" ? d.location.trim().slice(0, 180) : "",
         giftValue: typeof d.giftValue === "string" ? d.giftValue.trim().slice(0, 60) : "",
         giftCode: typeof d.giftCode === "string" ? d.giftCode.trim().slice(0, 80) : "",
-        font: ["tajawal", "amiri", "aref"].includes(d.font) ? d.font : "tajawal",
-        frame: ["classic", "ornate", "soft"].includes(d.frame) ? d.frame : "classic",
+        font: ["tajawal", "amiri", "aref", "cairo", "el-messiri", "noto-naskh"].includes(d.font) ? d.font : "tajawal",
+      background: ["velvet", "aurora", "stars", "petals", "geometry"].includes(d.background) ? d.background : "velvet",
+        frame: ["classic", "ornate", "soft", "royal", "floral", "minimal"].includes(d.frame) ? d.frame : "classic",
         theme: ["gold", "rose", "olive", "midnight"].includes(d.theme) ? d.theme : "gold",
         sign: typeof d.sign === "string" ? d.sign.trim().slice(0, 60) : "",
         slides: Array.isArray(d.slides) ? d.slides.slice(0, 6).map(v => ({ caption: typeof v?.caption === "string" ? v.caption.trim().slice(0, 100) : "" })) : [],
-      elements: Array.isArray(d.elements) ? d.elements.slice(0, 20).map(v => ({ id: typeof v?.id === "string" ? v.id.slice(0, 40) : "", type: ["text", "heart", "star", "flower", "divider"].includes(v?.type) ? v.type : "text", text: typeof v?.text === "string" ? v.text.trim().slice(0, 100) : "", x: Number.isFinite(v?.x) ? Math.max(5, Math.min(95, Math.round(v.x))) : 50, y: Number.isFinite(v?.y) ? Math.max(5, Math.min(95, Math.round(v.y))) : 50, size: Number.isFinite(v?.size) ? Math.max(12, Math.min(64, Math.round(v.size))) : 24, color: typeof v?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(v.color) ? v.color : "#e5c77d", rotation: Number.isFinite(v?.rotation) ? Math.max(-180, Math.min(180, Math.round(v.rotation))) : 0, font: ["tajawal", "amiri", "aref"].includes(v?.font) ? v.font : "tajawal" })) : []
+      elements: Array.isArray(d.elements) ? d.elements.slice(0, 20).map(v => ({ id: typeof v?.id === "string" ? v.id.slice(0, 40) : "", type: ["text", "heart", "star", "flower", "divider", "crown", "butterfly", "ring", "sparkle", "bow", "rose", "balloon", "dove"].includes(v?.type) ? v.type : "text", text: typeof v?.text === "string" ? v.text.trim().slice(0, 100) : "", x: Number.isFinite(v?.x) ? Math.max(5, Math.min(95, Math.round(v.x))) : 50, y: Number.isFinite(v?.y) ? Math.max(5, Math.min(95, Math.round(v.y))) : 50, size: Number.isFinite(v?.size) ? Math.max(12, Math.min(64, Math.round(v.size))) : 24, color: typeof v?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(v.color) ? v.color : "#e5c77d", rotation: Number.isFinite(v?.rotation) ? Math.max(-180, Math.min(180, Math.round(v.rotation))) : 0, font: ["tajawal", "amiri", "aref", "cairo", "el-messiri", "noto-naskh"].includes(v?.font) ? v.font : "tajawal" })) : []
       };
       if (!fields.title || JSON.stringify(fields).length > 12_000) return E("bad_input");
       const now = Date.now(), item = { ...previous, name: title, data: fields, updatedAt: now };

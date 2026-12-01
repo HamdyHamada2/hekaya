@@ -1072,6 +1072,20 @@ async function route(req, env, ctx) {
     const raw = await env.GIFTS.get("moment:" + x[1]);
     if (!raw) return E("not_found",404);
     const item = JSON.parse(raw), now = Date.now();
+    if (item.kind === "album" && item.userId) {
+      const isOwner = user?.id === item.userId;
+      if (!isOwner) {
+        if (item.privacy === "private") return E("private_album",403);
+        if (item.privacy && item.privacy !== "link") return E("private_album",403);
+        if (item.shareTokenHash) {
+          if (item.shareExpiresAt && item.shareExpiresAt <= now) return E("share_expired",410);
+          const suppliedShare = url.searchParams.get("share") || "";
+          if (!suppliedShare || !safeEq(await sha256hex(suppliedShare), item.shareTokenHash)) return E("private_album",403);
+        } else if (item.privacy === "link") {
+          return E("private_album",403);
+        }
+      }
+    }
     if (item.kind === "future" && Date.parse(item.data.unlockAt) > now) return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,locked:true,unlockAt:item.data.unlockAt});
     if (item.kind === "daily") {
       const start = new Date(item.createdAt); start.setUTCHours(0,0,0,0);
@@ -1080,6 +1094,37 @@ async function route(req, env, ctx) {
       return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,day:day+1,total:item.data.items.length,reveal:item.data.items[Math.max(0,day)]});
     }
     return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data});
+  }
+  // Owner controls for private album access and expiring share links.
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/privacy$/)) && m === "PUT") {
+    needUser(user);
+    const raw = await env.GIFTS.get("moment:" + x[1]);
+    if (!raw) return E("not_found",404);
+    let item; try { item = JSON.parse(raw); } catch { return E("not_found",404); }
+    if (item.userId !== user.id || item.kind !== "album") return E("forbidden",403);
+    const body = await readBody(req, 4000);
+    if (body.privacy === "private") {
+      item.privacy = "private";
+      delete item.shareTokenHash;
+      delete item.shareExpiresAt;
+      await env.GIFTS.put("moment:" + x[1], JSON.stringify(item), {expirationTtl:365*86400});
+      return J({ok:true,privacy:"private",shareUrl:null,expiresAt:null});
+    }
+    if (body.privacy !== "link") return E("bad_input");
+    const requestedDays = Number(body.expiryDays || 30);
+    const expiryDays = [1,7,30,90,365].includes(requestedDays) ? requestedDays : 30;
+    const token = randToken();
+    const expiresAt = Date.now() + expiryDays * 86400_000;
+    item.privacy = "link";
+    item.shareTokenHash = await sha256hex(token);
+    item.shareExpiresAt = expiresAt;
+    await env.GIFTS.put("moment:" + x[1], JSON.stringify(item), {expirationTtl:365*86400});
+    return J({
+      ok:true,
+      privacy:"link",
+      expiresAt,
+      shareUrl:url.origin + "/stories?id=" + encodeURIComponent(x[1]) + "&share=" + encodeURIComponent(token)
+    });
   }
   if (p === "/api/my/memories/recap" && m === "GET") {
     needUser(user);
@@ -1207,7 +1252,16 @@ async function route(req, env, ctx) {
     for (const key of listed.keys) {
       const raw = await env.GIFTS.get(key.name);
       if (!raw) continue;
-      try { moments.push(JSON.parse(raw)); } catch {}
+      let meta; try { meta = JSON.parse(raw); } catch { continue; }
+      const momentRaw = await env.GIFTS.get("moment:" + meta.id);
+      if (!momentRaw) continue;
+      let item; try { item = JSON.parse(momentRaw); } catch { continue; }
+      if (item.userId !== user.id) continue;
+      moments.push({
+        ...meta,
+        privacy:item.kind === "album" ? (item.privacy === "private" ? "private" : "link") : null,
+        shareExpiresAt:Number(item.shareExpiresAt || 0) || null
+      });
     }
     moments.sort((a,b)=>b.createdAt-a.createdAt);
     return J({moments:moments.slice(0,100),truncated:listed.list_complete===false});

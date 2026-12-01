@@ -297,6 +297,30 @@ html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#
 .hkcs-template strong{font-size:15px}.hkcs-template p{margin:5px 0 0;color:rgba(255,255,255,.82);font-size:12px;line-height:1.7}
 .hkcs-template-actions{display:flex;gap:6px;align-items:center;justify-content:space-between}.hkcs-template-actions button{border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:7px 10px;background:rgba(0,0,0,.18);color:#fff;font:600 12px Tajawal;cursor:pointer}.hkcs-template-actions [aria-pressed=true]{color:#ffe4a0;border-color:#ffe4a0}
 .hkcs-template-empty{grid-column:1/-1;padding:18px;border:1px dashed rgba(200,164,92,.25);border-radius:14px;color:var(--mu);text-align:center}
+.hkcs-library-tools{grid-template-columns:minmax(0,1fr) minmax(145px,.45fr) auto}
+.hkcs-library-tools select{min-width:0;background:rgba(10,9,11,.62);border:1px solid rgba(225,198,145,.2);border-radius:12px;padding:10px;color:var(--tx);font:500 14px Tajawal}
+.hkcs-template{padding:9px;min-height:0;gap:9px}
+.hkcs-template-cover{position:relative;display:flex;min-height:142px;align-items:center;justify-content:center;overflow:hidden;border-radius:11px;padding:15px 12px;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.2),transparent 60%),linear-gradient(145deg,var(--hk-a),var(--hk-b));border:1px solid rgba(255,255,255,.2);isolation:isolate}
+.hkcs-template-cover:before,.hkcs-dialog-art:before{content:"";position:absolute;inset:8px;border:1px solid var(--hk-accent,rgba(229,199,125,.6));border-radius:8px;pointer-events:none}
+.hkcs-template-cover:after{content:"";position:absolute;width:125px;height:125px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-55px;top:-58px;box-shadow:0 0 0 9px rgba(255,255,255,.035),0 0 0 20px rgba(255,255,255,.025);z-index:-1}
+.hkcs-template-cover .cover-content{max-width:100%;display:grid;justify-items:center;gap:6px;color:#fff}
+.hkcs-template-cover .cover-mark{font-size:9px;letter-spacing:.18em;color:var(--hk-accent,#f1d99d)}
+.hkcs-template-cover .cover-symbol{font-size:22px;line-height:1.1;color:var(--hk-accent,#f1d99d)}
+.hkcs-template-cover strong{font-family:Amiri,serif;font-size:19px;line-height:1.45;overflow-wrap:anywhere}
+.hkcs-template-cover small{font-size:10px;line-height:1.6;color:rgba(255,255,255,.78);max-width:95%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hkcs-template .template-meta{padding:2px 3px}.hkcs-template .template-meta strong{font-size:14px}.hkcs-template .template-meta p{font-size:11px;margin:3px 0 0;color:var(--mu)}
+.hkcs-template-actions{justify-content:stretch}.hkcs-template-actions button{flex:1;min-width:0}.hkcs-template-actions .template-preview{background:rgba(255,255,255,.08)}
+.hkcs-template-dialog{width:min(560px,calc(100% - 24px));max-width:none;max-height:90vh;overflow:auto;padding:20px;border:1px solid rgba(200,164,92,.35);border-radius:22px;background:#191511;color:#f8edda;box-shadow:0 24px 90px rgba(0,0,0,.65)}
+.hkcs-template-dialog::backdrop{background:rgba(8,7,6,.78);backdrop-filter:blur(5px)}
+.hkcs-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.hkcs-dialog-head h3{margin:4px 0;color:var(--gold)}
+.hkcs-dialog-head button{border:1px solid rgba(200,164,92,.3);background:transparent;color:var(--tx);border-radius:10px;width:38px;height:38px;font-size:18px;cursor:pointer}
+.hkcs-dialog-art{--hk-a:#805d3b;--hk-b:#322317;--hk-accent:#e5c77d;position:relative;overflow:hidden;min-height:340px;padding:45px 26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;border-radius:16px;border:1px solid rgba(229,199,125,.4);background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.16),transparent 65%),linear-gradient(145deg,var(--hk-a),var(--hk-b));color:#fff}
+.hkcs-dialog-art .dialog-content{max-width:100%;display:grid;justify-items:center;gap:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hkcs-dialog-art .dialog-mark{font-size:11px;letter-spacing:.2em;color:var(--hk-accent)}.hkcs-dialog-art h4{font:700 clamp(25px,6vw,36px)/1.5 Amiri,serif;color:var(--hk-accent);margin:0}.hkcs-dialog-art .dialog-intro{font:500 16px/1.9 Tajawal;color:rgba(255,255,255,.86);margin:0}.hkcs-dialog-art .dialog-body{font:500 16px/2 Tajawal;color:#fff;margin:0}
+.hkcs-dialog-art .dialog-ornament{font-size:26px;color:var(--hk-accent);letter-spacing:.25em}
+.hkcs-dialog-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:15px}
+@media(max-width:560px){.hkcs-library-tools{grid-template-columns:1fr}.hkcs-template-cover{min-height:130px}.hkcs-template-dialog{padding:14px}.hkcs-dialog-art{min-height:300px;padding:35px 20px}}
+
 .hkcs-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start}
 .hkcs-panel{min-width:0;border:1px solid rgba(200,164,92,.19);border-radius:22px;padding:clamp(15px,2.5vw,24px);background:linear-gradient(150deg,rgba(35,30,25,.95),rgba(22,19,17,.98));box-shadow:0 15px 38px rgba(0,0,0,.13)}
 .hkcs-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.hkcs-panel-head h3{font-size:21px;margin:0;color:var(--gold)}.hkcs-panel-head span{font-size:12px;color:var(--mu)}
@@ -397,7 +421,12 @@ html[data-hk-theme="light"] .hkcs-field input,html[data-hk-theme="light"] .hkcs-
 <button class="hkcs-mode" data-hkcs-mode="story" type="button" aria-pressed="false"><i>📖</i><span>قصة بالصور</span></button>
 </div>
 <div class="hkcs-library"><div class="hkcs-library-head"><div><h3>مكتبة قوالب حكاية</h3><p>قوالب عربية وإنجليزية لمناسبات وأفكار مختلفة، ومفضّلتك بتفضل محفوظة على جهازك.</p></div><span id="hkcs-template-count" class="note" aria-live="polite"></span></div>
-<div class="hkcs-library-tools"><input id="hkcs-search" type="search" placeholder="ابحث عن قالب أو مناسبة..." aria-label="البحث في القوالب"><button class="btn o" id="hkcs-favorites" type="button" aria-pressed="false">☆ المفضلة فقط</button></div><div class="hkcs-template-grid" id="hkcs-template-grid"></div></div>
+<div class="hkcs-library-tools"><input id="hkcs-search" type="search" placeholder="ابحث عن قالب أو مناسبة..." aria-label="البحث في القوالب"><select id="hkcs-occasion-filter" aria-label="تصفية حسب المناسبة"><option value="">كل المناسبات</option><option value="حب">حب ورومانسية</option><option value="عيد ميلاد">عيد ميلاد</option><option value="تخرج">تخرج ونجاح</option><option value="ذكرى">ذكرى سنوية</option><option value="خطوبة">خطوبة وزواج</option><option value="شكر">شكر وامتنان</option><option value="اعتذار">اعتذار ومصالحة</option><option value="دعوة">دعوات</option></select><button class="btn o" id="hkcs-favorites" type="button" aria-pressed="false">☆ المفضلة فقط</button></div><div class="hkcs-template-grid" id="hkcs-template-grid"></div>
+<dialog class="hkcs-template-dialog" id="hkcs-template-dialog" aria-labelledby="hkcs-dialog-title">
+ <div class="hkcs-dialog-head"><div><span class="hkcs-kicker">HEKAYA DESIGN GALLERY</span><h3 id="hkcs-dialog-title">معاينة التصميم</h3></div><button type="button" id="hkcs-dialog-close" aria-label="إغلاق المعاينة">✕</button></div>
+ <article class="hkcs-dialog-art" id="hkcs-dialog-art" dir="rtl"></article>
+ <div class="hkcs-dialog-actions"><button type="button" class="btn o" id="hkcs-dialog-close-bottom">رجوع للمعرض</button><button type="button" class="btn" id="hkcs-dialog-use">استخدم التصميم ده ✨</button></div>
+</dialog></div>
 <div class="hkcs-workspace" id="hkcs-workspace">
 <div class="hkcs-panel hkcs-editor"><div class="hkcs-panel-head"><h3>تفاصيل تصميمك</h3><span>تعديلاتك تظهر فورًا</span></div>
 <div class="hkcs-fields">
@@ -1718,18 +1747,44 @@ function renderSlides(){
  });
 }
 function apply(data){selectedLayerId=null;s=Object.assign({},base,data||{});if(!Array.isArray(s.slides))s.slides=[];if(!Array.isArray(s.elements))s.elements=[];s.elements=s.elements.slice(0,20).map(function(v){return{id:typeof v.id==="string"?v.id.slice(0,40):id(),type:["text","heart","star","flower","divider"].includes(v.type)?v.type:"text",text:typeof v.text==="string"?v.text.slice(0,100):"",x:Number.isFinite(v.x)?Math.max(5,Math.min(95,v.x)):50,y:Number.isFinite(v.y)?Math.max(5,Math.min(95,v.y)):50,size:Number.isFinite(v.size)?Math.max(12,Math.min(64,v.size)):24,color:typeof v.color==="string"&&/^#[0-9a-fA-F]{6}$/.test(v.color)?v.color:"#e5c77d",rotation:Number.isFinite(v.rotation)?Math.max(-180,Math.min(180,v.rotation)):0,font:["tajawal","amiri","aref"].includes(v.font)?v.font:"tajawal"};});["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var key=k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k,x=$(k);if(x)x.value=s[key]||"";});modeUI();visibility();renderSlides();render();templates();copies();}
+var selectedGalleryTemplate=null;
+var galleryLooks=[
+ {a:"#805d3b",b:"#322317",accent:"#e9cd91",symbol:"✦"},
+ {a:"#713d4d",b:"#2e1824",accent:"#f3bdc8",symbol:"♡"},
+ {a:"#455c4c",b:"#1d2b23",accent:"#d9dba8",symbol:"❀"},
+ {a:"#514a70",b:"#211d35",accent:"#d7c9ff",symbol:"✧"},
+ {a:"#6a5636",b:"#292015",accent:"#f1d99d",symbol:"❦"}
+];
+function applyTemplate(t){
+ sync();s.mode=t[1];s.title=t[s.lang==="en"?7:2];s.intro=t[s.lang==="en"?5:3];s.body=t[s.lang==="en"?6:4];
+ var occasion=(t[8]||"").toLowerCase();
+ if(occasion.indexOf("حب")>-1||occasion.indexOf("love")>-1)s.theme="rose";
+ else if(occasion.indexOf("صداقة")>-1||occasion.indexOf("friend")>-1)s.theme="olive";
+ else s.theme="gold";
+ $("theme").value=s.theme;apply(s);note((s.lang==="en"?"Template applied: ":"تم تطبيق قالب ")+(s.lang==="en"?(t[7]||t[2]):t[2]));
+}
+function openTemplatePreview(t){
+ selectedGalleryTemplate=t;var index=Math.abs(String(t[0]).split("").reduce(function(a,c){return a+c.charCodeAt(0);},0))%galleryLooks.length,look=galleryLooks[index],art=$("template-dialog-art");
+ art.style.setProperty("--hk-a",look.a);art.style.setProperty("--hk-b",look.b);art.style.setProperty("--hk-accent",look.accent);art.textContent="";
+ var content=node("div",undefined,"dialog-content");content.append(node("div","H E K A Y A  ·  حكاية حب","dialog-mark"),node("div",look.symbol,"dialog-ornament"),node("h4",t[s.lang==="en"?7:2]||t[2]),node("p",t[s.lang==="en"?5:3]||t[3],"dialog-intro"),node("p",t[s.lang==="en"?6:4]||t[4],"dialog-body"),node("div",look.symbol+"  ✦  "+look.symbol,"dialog-ornament"));art.append(content);
+ $("template-dialog-title").textContent=s.lang==="en"?"Design preview":"معاينة "+t[2];
+ var dlg=$("template-dialog");if(typeof dlg.showModal==="function")dlg.showModal();else dlg.setAttribute("open","");
+}
+function closeTemplatePreview(){var dlg=$("template-dialog");if(typeof dlg.close==="function"&&dlg.open)dlg.close();else dlg.removeAttribute("open");}
 function templates(){
- var q=$("search").value.trim().toLocaleLowerCase(),fav=read(FK,[]),grid=$("template-grid");grid.textContent="";
- var list=T.filter(function(t){return t[1]===s.mode&&(!q||(t.join(" ").toLocaleLowerCase().indexOf(q)>-1))&&(!showFav||fav.indexOf(t[0])>-1);});
+ var q=$("search").value.trim().toLocaleLowerCase(),occasion=$("occasion-filter").value.toLocaleLowerCase(),fav=read(FK,[]),grid=$("template-grid");grid.textContent="";
+ var list=T.filter(function(t){var hay=t.join(" ").toLocaleLowerCase();return t[1]===s.mode&&(!q||hay.indexOf(q)>-1)&&(!occasion||hay.indexOf(occasion)>-1)&&(!showFav||fav.indexOf(t[0])>-1);});
  $("template-count").textContent=list.length+" قالب";
- if(!list.length){grid.append(node("div","مفيش قوالب مطابقة. غيّر البحث أو ألغِ فلتر المفضلة.","hkcs-template-empty"));return;}
- list.forEach(function(t){
-  var c=node("article",undefined,"hkcs-template"),colors={message:["#805d3b","#322317"],card:["#6a4d32","#35251c"],invite:["#62513d","#261d18"],gift:["#76602f","#2c2113"],story:["#4b604a","#1e2b22"]}[t[1]];
-  c.style.setProperty("--hk-a",colors[0]);c.style.setProperty("--hk-b",colors[1]);
-  var inf=node("div");inf.append(node("strong",s.lang==="en"?(t[7]||t[2]):t[2]),node("p",(s.lang==="en"?groupEn[t[1]]:group[t[1]])+" · "+(t[8]||"قالب قابل للتعديل")));
-  var act=node("div",undefined,"hkcs-template-actions"),use=node("button","استخدم القالب");use.onclick=function(){s.mode=t[1];s.title=t[s.lang==="en"?7:2];s.intro=t[s.lang==="en"?5:3];s.body=t[s.lang==="en"?6:4];apply(s);note((s.lang==="en"?"Template applied: ":"تم تطبيق قالب ")+(s.lang==="en"?(t[7]||t[2]):t[2]));};
-  var f=node("button",fav.indexOf(t[0])>-1?"★":"☆");f.setAttribute("aria-pressed",String(fav.indexOf(t[0])>-1));f.onclick=function(){var a=read(FK,[]),n=a.indexOf(t[0]);if(n>-1)a.splice(n,1);else a.push(t[0]);try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){}templates();};
-  act.append(use,f);c.append(inf,act);grid.append(c);
+ if(!list.length){grid.append(node("div","مفيش تصميمات مطابقة. جرّب مناسبة تانية أو ألغِ فلتر المفضلة.","hkcs-template-empty"));return;}
+ list.forEach(function(t,i){
+  var look=galleryLooks[(i+String(t[0]).length)%galleryLooks.length],c=node("article",undefined,"hkcs-template"),cover=node("div",undefined,"hkcs-template-cover");
+  cover.style.setProperty("--hk-a",look.a);cover.style.setProperty("--hk-b",look.b);cover.style.setProperty("--hk-accent",look.accent);
+  var coverContent=node("div",undefined,"cover-content");coverContent.append(node("span","H E K A Y A","cover-mark"),node("span",look.symbol,"cover-symbol"),node("strong",s.lang==="en"?(t[7]||t[2]):t[2]),node("small",s.lang==="en"?(t[5]||t[3]):t[3]));cover.append(coverContent);
+  var meta=node("div",undefined,"template-meta");meta.append(node("strong",s.lang==="en"?(t[7]||t[2]):t[2]),node("p",(s.lang==="en"?groupEn[t[1]]:group[t[1]])+" · "+(t[8]||"قالب قابل للتعديل")));
+  var act=node("div",undefined,"hkcs-template-actions"),preview=node("button","معاينة","template-preview");preview.type="button";preview.onclick=function(){openTemplatePreview(t);};
+  var use=node("button","استخدم");use.type="button";use.onclick=function(){applyTemplate(t);};
+  var f=node("button",fav.indexOf(t[0])>-1?"★":"☆");f.type="button";f.setAttribute("aria-label",fav.indexOf(t[0])>-1?"إزالة من المفضلة":"أضف للمفضلة");f.setAttribute("aria-pressed",String(fav.indexOf(t[0])>-1));f.onclick=function(){var a=read(FK,[]),n=a.indexOf(t[0]);if(n>-1)a.splice(n,1);else a.push(t[0]);try{localStorage.setItem(FK,JSON.stringify(a));templates();}catch(e){}};
+  act.append(preview,use,f);c.append(cover,meta,act);grid.append(c);
  });
 }
 function savedList(){var x=read(CK,[]);return Array.isArray(x)?x.filter(function(v){return v&&v.data;}).slice(0,20):[];}
@@ -1856,6 +1911,9 @@ function compress(file){
 root.querySelectorAll("[data-hkcs-mode]").forEach(function(b){b.onclick=function(){sync();s.mode=b.dataset.hkcsMode;modeUI();visibility();templates();render();queue();};});
 ["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var x=$(k);if(x){x.addEventListener("input",function(){sync();render();queue();});x.addEventListener("change",function(){sync();visibility();render();templates();queue();});}});
 $("search").addEventListener("input",templates);
+ $("occasion-filter").addEventListener("change",templates);
+ $("dialog-close").onclick=closeTemplatePreview;$("dialog-close-bottom").onclick=closeTemplatePreview;$("template-dialog-use").onclick=function(){if(selectedGalleryTemplate){applyTemplate(selectedGalleryTemplate);closeTemplatePreview();root.querySelector("#hkcs-workspace").scrollIntoView({behavior:"smooth",block:"start"});}};
+ $("template-dialog").addEventListener("click",function(ev){if(ev.target===$("template-dialog"))closeTemplatePreview();});
  $("add-text").onclick=function(){addLayer("text")};$("add-heart").onclick=function(){addLayer("heart")};$("add-star").onclick=function(){addLayer("star")};$("add-flower").onclick=function(){addLayer("flower")};$("add-divider").onclick=function(){addLayer("divider")};
  [["text","text"],["size","size"],["color","color"],["rotation","rotation"],["x","x"],["y","y"]].forEach(function(pair){var input=$("layer-"+pair[0]);input.addEventListener("input",function(){updateSelectedLayer(pair[1],input.value);});});
  $("layer-delete").onclick=function(){if(!selectedLayer())return;s.elements=s.elements.filter(function(item){return item.id!==selectedLayerId;});selectedLayerId=null;render();queue();note("تم حذف العنصر المحدد.");};

@@ -450,3 +450,7 @@ html[data-hk-theme="light"] .home-resume{background:radial-gradient(ellipse at 1
 @media(max-width:760px){.home-event-grid,.home-inspire-grid{grid-template-columns:1fr}.home-event,.home-inspire{min-height:0}.home-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-section-head{align-items:flex-start;flex-direction:column}.home-section-head>.btn{width:auto}.home-resume{align-items:stretch;flex-direction:column}.home-resume>.btn{width:100%}}
 @media(max-width:390px){.home-product-grid{gap:9px}.home-product{padding:9px}.home-product strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.home-event,.home-inspire,.home-product{transition:none}.home-event:hover,.home-inspire:hover,.home-product:hover{transform:none}}
+
+button[aria-busy="true"]{position:relative;pointer-events:none;opacity:.78}
+button[aria-busy="true"]:after{content:"";width:15px;height:15px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:hk-spin .7s linear infinite}
+@keyframes hk-spin{to{transform:rotate(360deg)}}

@@ -246,6 +246,7 @@ html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#
 #studio-template-library .stl-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #studio-template-library .stl-apply,#studio-template-library .stl-fav{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 11px;background:rgba(0,0,0,.16);color:#fff;font:600 12px Tajawal;cursor:pointer}
 #studio-template-library .stl-fav{font-size:17px;padding:3px 10px}
+#studio-template-library .stl-copy{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 10px;background:rgba(0,0,0,.16);color:#fff;font:600 12px Tajawal;cursor:pointer}
 #studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
 #studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
 @media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
@@ -1448,10 +1449,11 @@ function saveFile(name,html,eid){
       var copy=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("p"),sample=document.createElement("p");title.textContent=t.e+" "+t.t;desc.textContent=descriptions[row.i]||"تصميم خاص من حكاية حب";sample.className="stl-sample";sample.textContent=t.m;copy.append(title,desc,sample);
       var actions=document.createElement("div");actions.className="stl-actions";
       var apply=document.createElement("button");apply.type="button";apply.className="stl-apply";apply.textContent="استخدم القالب";
+      var copy=document.createElement("button");copy.type="button";copy.className="stl-copy";copy.textContent="نسخ الرسالة";copy.setAttribute("aria-label","نسخ رسالة "+t.t);copy.onclick=function(){var done=function(){copy.textContent="تم النسخ ✓";setTimeout(function(){copy.textContent="نسخ الرسالة"},1600)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.m).then(done).catch(function(){fallbackCopy()})}else fallbackCopy();function fallbackCopy(){var field=document.createElement("textarea");field.value=t.m;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();try{if(document.execCommand("copy"))done();else copy.textContent="انسخ يدويًا"}catch(e){copy.textContent="انسخ يدويًا"}document.body.removeChild(field)}};
       apply.onclick=function(){select.value=String(row.i);select.dispatchEvent(new Event("change",{bubbles:true}));message.value=t.m;message.dispatchEvent(new Event("input",{bubbles:true}));if(typeof window.prev==="function")window.prev();var preview=document.getElementById("b_pv");if(preview)preview.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"})};
       var fav=document.createElement("button");fav.type="button";fav.className="stl-fav";fav.textContent=favorites.indexOf(row.i)>-1?"★":"☆";fav.setAttribute("aria-label",favorites.indexOf(row.i)>-1?"إزالة من المفضلة":"إضافة للمفضلة");fav.setAttribute("aria-pressed",String(favorites.indexOf(row.i)>-1));
       fav.onclick=function(){var at=favorites.indexOf(row.i);if(at>-1)favorites.splice(at,1);else favorites.push(row.i);persist();render()};
-      actions.append(apply,fav);card.append(copy,actions);grid.appendChild(card);
+      actions.append(apply,copy,fav);card.append(copy,actions);grid.appendChild(card);
     });
   }
   search.addEventListener("input",function(){query=search.value.trim().toLocaleLowerCase();render()});

@@ -9,7 +9,11 @@
   <label>الترتيب<select id="productSort"><option value="featured">المميزة أولًا</option><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ-ي</option></select></label>
 </div>
 <div id="productCount" class="mu" aria-live="polite"></div>
-<div class="grid" id="grid">جاري التحميل…</div>
+<div class="grid" id="grid" aria-live="polite">
+  <div class="hk-skeleton-card"><div class="hk-skeleton hk-skeleton-media"></div><div class="hk-skeleton hk-skeleton-line"></div><div class="hk-skeleton hk-skeleton-line short"></div></div>
+  <div class="hk-skeleton-card"><div class="hk-skeleton hk-skeleton-media"></div><div class="hk-skeleton hk-skeleton-line"></div><div class="hk-skeleton hk-skeleton-line short"></div></div>
+  <div class="hk-skeleton-card"><div class="hk-skeleton hk-skeleton-media"></div><div class="hk-skeleton hk-skeleton-line"></div><div class="hk-skeleton hk-skeleton-line short"></div></div>
+</div>
 <hr>
 <div class="cart-launch"><h2>السلة</h2><button class="btn o" id="cartToggle" type="button">عرض السلة (<span id="cartCount">0</span>)</button></div>
 <div id="cartPanel" class="cart-panel" aria-label="سلة التسوق">

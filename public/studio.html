@@ -487,7 +487,19 @@ var T=[
 {t:"شكر وامتنان",e:"💐",a:"#bd8b42",b:"#69421e",m:"يمكن كلمة شكر متكفيش، بس فضلك عندي كبير."},
 {t:"تشجيع",e:"🌟",a:"#6955a7",b:"#27204c",m:"كل خطوة بتقربك من اللي تستحقه، كمل."},
 {t:"العيد",e:"🌙",a:"#27765c",b:"#153a36",m:"كل عيد وإنت بخير وراحة بال."},
-{t:"مولود جديد",e:"🍼",a:"#bd7595",b:"#643b65",m:"ألف مبروك أجمل وصول، ربنا يجعله من مواليد السعادة."}];
+{t:"مولود جديد",e:"🍼",a:"#bd7595",b:"#643b65",m:"ألف مبروك أجمل وصول، ربنا يجعله من مواليد السعادة."},
+{t:"أول لقاء",e:"☕",a:"#a97852",b:"#3c2a25",m:"من يومها وأنا عارف إن في تفاصيل صغيرة ممكن تغيّر العمر كله. أول لقاء كان بداية حكاية كبيرة."},
+{t:"حب من بعيد",e:"🌍",a:"#536c9b",b:"#202c4c",m:"المسافة بينا مش سهلة، بس كل يوم بيأكدلي إن قلبي اختارك مهما بعدت الأماكن."},
+{t:"وحشتني",e:"🌧️",a:"#687b91",b:"#29394e",m:"في حاجات كتير بتحصل في يومي، وأول ما أفتكرها بتمنى لو كنت جنبي أحكيهالك."},
+{t:"صباح الخير",e:"☀️",a:"#d49a45",b:"#744321",m:"صباحك راحة تشبه قلبك، ويوم مليان حاجات حلوة تليق بيك."},
+{t:"تصبح على خير",e:"🌙",a:"#555b91",b:"#22213f",m:"قبل ما تنام، افتكر إن في قلب بيتمنالك أحلام هادية وصباح أجمل."},
+{t:"أنا فخور بيك",e:"🏆",a:"#b58a43",b:"#49351d",m:"عارف قد إيه تعبت عشان توصل للحظة دي؟ أنا شايف مجهودك وفخور بيك من قلبي."},
+{t:"بداية جديدة",e:"🌱",a:"#668b67",b:"#243e32",m:"مش لازم كل حاجة تبدأ من غير خوف؛ المهم نبدأ وإحنا عندنا أمل وشجاعة."},
+{t:"سامحني",e:"🤍",a:"#8b8794",b:"#45404f",m:"أنا مش جاي أبرر، أنا جاي أقول إني فهمت زعلك وإن وجودك أغلى عندي من أي خلاف."},
+{t:"أنت مميز",e:"✨",a:"#9b7ac4",b:"#3c2b55",m:"وسط كل الناس، ليك مكان مش شبه حد. تفاصيلك الصغيرة هي اللي بتخلي وجودك مختلف."},
+{t:"ذكرى أول رسالة",e:"💬",a:"#b66c83",b:"#4a2942",m:"فاكر أول رسالة؟ يمكن كانت بسيطة، بس كانت أول سطر في حكاية لسه كل يوم بنكتب فيها."},
+{t:"من القلب",e:"💌",a:"#b47c66",b:"#59372f",m:"مش دايمًا بعرف أقول اللي جوايا، بس الحقيقة إن وجودك فارق معايا أكتر مما تتخيل."},
+{t:"رحلة وذكريات",e:"✈️",a:"#478b91",b:"#1f4149",m:"أحلى الأماكن مش على الخريطة؛ أحلى الأماكن هي اللي عشنا فيها لحظات سوا."}];
 var tg=document.getElementById("tg"),pv=document.getElementById("pv"),tm;
 T.forEach(function(o){var b=document.createElement("button");b.type="button";b.className="tc";b.setAttribute("aria-pressed","false");b.style.background="linear-gradient(135deg,"+o.a+","+o.b+")";b.innerHTML="<i>"+o.e+"</i>"+o.t;
 b.onclick=function(){[].forEach.call(tg.children,function(c){c.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true");pv.style.background="linear-gradient(135deg,"+o.a+","+o.b+")";pv.firstChild.textContent=o.e+" "+o.t;var p=pv.lastChild;p.textContent="";clearInterval(tm);var k=0;tm=setInterval(function(){p.textContent=o.m.slice(0,++k);if(k>=o.m.length)clearInterval(tm)},45)};tg.appendChild(b)});
@@ -628,7 +640,7 @@ g("b_dl").onclick=async function(){
   var nm=V("b_n"),ms=g("b_m").value.trim(),x=T[bt.value],pw=V("b_p");
   if(!nm||!ms){g("b_e").textContent="اكتب الاسم والرسالة أولًا.";return}
   var hh=pw?await sha(pw):"";
-  var html=giftHTML({title:"إلى "+nm+" "+x.e,msg:ms,photo:PH,a:x.a,b:x.b},hh);
+  var html=giftHTML({title:"إلى "+nm+" "+x.e,msg:ms,photo:PH,a:x.a,b:x.b,frame:(document.getElementById("b_frame")||{}).value||"gold",font:(document.getElementById("b_font")||{}).value||"tajawal"},hh);
   var dl=null;try{dl=window.claude&&await claude.use("downloads")}catch(e){}
   if(!dl){g("b_e").textContent="تحميل الملف غير متاح في هذا العرض. افتح الصفحة من Claude.";return}
   try{await dl.save({filename:"gift.html",data:html});g("b_e").textContent="تم حفظ الهدية. افتحها في المتصفح وابعتها لمن تحب."}
@@ -896,6 +908,11 @@ function treasureHTML(Q,F){
 #studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
 #studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
 @media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
+
+#studio-template-library .stl-sample{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.2);font-size:12px;line-height:1.65;color:rgba(255,255,255,.94);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#studio-template-library .stl-card{transition:transform .22s,border-color .22s,box-shadow .22s}
+#studio-template-library .stl-card:hover{transform:translateY(-3px);border-color:rgba(233,214,160,.62);box-shadow:0 12px 30px rgba(0,0,0,.2)}
+@media(prefers-reduced-motion:reduce){#studio-template-library .stl-card{transition:none}#studio-template-library .stl-card:hover{transform:none}}
 </style>
 
 <style id="studio-color-directions-style">
@@ -1411,7 +1428,9 @@ function saveFile(name,html,eid){
   if(!select||!message||!Array.isArray(window.T)||document.getElementById("studio-template-library"))return;
   var categories=[["all","الكل"],["romance","رومانسي"],["celebrate","احتفالات"],["family","العائلة"],["heart","مشاعر"],["saved","المفضلة"]];
   var group=["celebrate","romance","romance","celebrate","family","heart","celebrate","family","family","heart","heart","celebrate","family"];
+  group=group.concat(["romance","romance","romance","heart","heart","celebrate","heart","heart","heart","romance","romance","heart"]);
   var descriptions=["فرحة وبداية سنة جديدة","كلمات قريبة من القلب","احتفال بذكرياتكم","لحظة بداية العمر","امتنان وحنان","اعتذار وبداية أهدى","إنجاز يستحق الاحتفال","تقدير وسند","صداقة وذكريات","رسالة امتنان","تشجيع وأمل","تهنئة دافئة","استقبال حكاية جديدة"];
+  descriptions=descriptions.concat(["تفصيلة أول لقاء لا تُنسى","حب يتحدى المسافات","رسالة اشتياق من القلب","بداية يوم مليانة طاقة","كلمات دافئة قبل النوم","فخر بكل خطوة وإنجاز","فرصة لبداية أجمل","اعتذار صادق من غير تبرير","كلمات تبرز تفرّد الشخص","ذكرى أول رسالة بينكم","رسالة صادقة من القلب","ذكريات الرحلات واللحظات"]);
   var favKey="hk_studio_template_favorites_v1",favorites=[];
   try{var saved=JSON.parse(localStorage.getItem(favKey)||"[]");if(Array.isArray(saved))favorites=saved.filter(function(n){return Number.isInteger(n)&&n>=0&&n<window.T.length;})}catch(e){}
   var active="all",query="",host=document.createElement("section");host.id="studio-template-library";
@@ -1427,7 +1446,7 @@ function saveFile(name,html,eid){
     if(!rows.length){var empty=document.createElement("div");empty.className="stl-empty";empty.textContent="مفيش قوالب مطابقة. جرّب كلمة أو تصنيف تاني.";grid.appendChild(empty);return}
     rows.forEach(function(row){
       var t=row.t,card=document.createElement("article");card.className="stl-card";card.style.setProperty("--stl-bg","linear-gradient(145deg,"+t.a+","+t.b+")");
-      var copy=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("p");title.textContent=t.e+" "+t.t;desc.textContent=descriptions[row.i]||"تصميم خاص من حكاية حب";copy.append(title,desc);
+      var copy=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("p"),sample=document.createElement("p");title.textContent=t.e+" "+t.t;desc.textContent=descriptions[row.i]||"تصميم خاص من حكاية حب";sample.className="stl-sample";sample.textContent=t.m;copy.append(title,desc,sample);
       var actions=document.createElement("div");actions.className="stl-actions";
       var apply=document.createElement("button");apply.type="button";apply.className="stl-apply";apply.textContent="استخدم القالب";
       apply.onclick=function(){select.value=String(row.i);select.dispatchEvent(new Event("change",{bubbles:true}));message.value=t.m;message.dispatchEvent(new Event("input",{bubbles:true}));if(typeof window.prev==="function")window.prev();var preview=document.getElementById("b_pv");if(preview)preview.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"})};

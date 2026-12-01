@@ -173,6 +173,30 @@ html[data-hk-theme="light"] .memory-collaboration-link,html[data-hk-theme="light
 .memory-community-comment button{justify-self:start;min-height:32px;padding:5px 10px;font-size:11px}
 html[data-hk-theme="light"] .memory-community-owner{background:rgba(157,113,57,.04);border-color:rgba(126,94,56,.2)}
 html[data-hk-theme="light"] .memory-community-stats span,html[data-hk-theme="light"] .memory-community-comment{border-color:rgba(126,94,56,.18);background:rgba(157,113,57,.03)}
+
+/* Album memory tools — reorder and single-memory sharing */
+.memory-timeline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.memory-timeline-actions .btn{flex:1 1 180px}
+.memory-tools-dialog{width:min(94vw,760px);max-width:760px;max-height:min(88dvh,900px);padding:0;border:1px solid rgba(240,217,160,.25);border-radius:24px;background:#171419;color:var(--tx);box-shadow:0 28px 90px rgba(0,0,0,.55)}
+.memory-tools-dialog::backdrop{background:rgba(5,4,7,.78);backdrop-filter:blur(9px)}
+.memory-tools-shell{display:grid;gap:14px;padding:clamp(16px,3vw,25px)}
+.memory-tools-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.memory-tools-head h3{margin:0;color:var(--gold);font-size:22px}
+.memory-tools-head p{margin:5px 0 0;color:var(--mu);font-size:12px}
+.memory-tools-list{display:grid;gap:9px;max-height:54dvh;overflow:auto;padding:2px}
+.memory-tools-item{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid rgba(240,217,160,.15);border-radius:15px;background:rgba(255,255,255,.025)}
+.memory-tools-item[aria-grabbed="true"]{opacity:.55;border-style:dashed}
+.memory-tools-thumb{width:82px;height:68px;object-fit:cover;border-radius:10px;background:#09080a}
+.memory-tools-copy{min-width:0;display:grid;gap:5px}
+.memory-tools-copy strong{font-size:13px}
+.memory-tools-copy small{color:var(--mu);font-size:11px;overflow-wrap:anywhere}
+.memory-tools-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:end}
+.memory-tools-actions .btn{min-height:34px;padding:5px 9px;font-size:11px}
+.memory-tools-status{min-height:23px;color:var(--gold);font-size:12px}
+html[data-hk-theme="light"] .memory-tools-dialog{background:#fffdf8;color:#2c2521}
+html[data-hk-theme="light"] .memory-tools-item{background:rgba(157,113,57,.035);border-color:rgba(126,94,56,.17)}
+@media(max-width:520px){.memory-tools-item{grid-template-columns:64px minmax(0,1fr)}.memory-tools-thumb{width:64px;height:62px}.memory-tools-actions{grid-column:1/-1;justify-content:stretch}.memory-tools-actions .btn{flex:1}.memory-timeline-actions{display:grid}}
+@media(prefers-reduced-motion:no-preference){.memory-tools-item{transition:transform .16s,border-color .16s}.memory-tools-item.drag-over{transform:translateY(-2px);border-color:var(--gold)}}
 </style></head><body>
 <div id="hdr"></div>
 <main class="w">
@@ -666,6 +690,50 @@ async function loadOrders(){
    if(content!==undefined)node.textContent=content;
    return node;
  }
+
+ let albumToolsDialog=null,albumToolsList=null,albumToolsStatus=null,albumToolsSave=null,albumToolsCurrent=null,albumToolsAlbum=null;
+ function ensureAlbumToolsDialog(){
+   if(albumToolsDialog)return;
+   albumToolsDialog=document.createElement("dialog");albumToolsDialog.className="memory-tools-dialog";albumToolsDialog.setAttribute("aria-labelledby","memoryToolsTitle");
+   const shell=timelineNode("div","memory-tools-shell"),head=timelineNode("div","memory-tools-head"),headCopy=timelineNode("div",""),close=timelineNode("button","btn o","إغلاق");
+   const title=timelineNode("h3","","ترتيب ذكريات الألبوم"),subtitle=timelineNode("p","","اسحب الذكرى لترتيبها، أو استخدم أزرار التحريك. يمكنك إنشاء رابط خاص لكل ذكرى.");title.id="memoryToolsTitle";close.type="button";close.addEventListener("click",()=>albumToolsDialog.close());headCopy.append(title,subtitle);head.append(headCopy,close);
+   albumToolsList=timelineNode("div","memory-tools-list");albumToolsList.setAttribute("aria-label","ترتيب وسائط الألبوم");
+   albumToolsStatus=timelineNode("div","memory-tools-status");albumToolsStatus.setAttribute("role","status");
+   const footer=timelineNode("div","memory-timeline-actions"),cancel=timelineNode("button","btn o","إلغاء التغييرات");albumToolsSave=timelineNode("button","btn","حفظ الترتيب");cancel.type="button";albumToolsSave.type="button";cancel.addEventListener("click",()=>{if(albumToolsAlbum)renderAlbumToolsItems(albumToolsAlbum.data.items.map((item,index)=>({item,originalIndex:index})));albumToolsStatus.textContent="رجعنا للترتيب المحفوظ."});albumToolsSave.addEventListener("click",saveAlbumToolsOrder);footer.append(cancel,albumToolsSave);
+   shell.append(head,albumToolsList,albumToolsStatus,footer);albumToolsDialog.append(shell);document.body.append(albumToolsDialog);
+ }
+ function moveAlbumToolItem(from,to){if(!albumToolsCurrent||to<0||to>=albumToolsCurrent.length||from===to)return;const [moved]=albumToolsCurrent.splice(from,1);albumToolsCurrent.splice(to,0,moved);renderAlbumToolsItems(albumToolsCurrent)}
+ function renderAlbumToolsItems(entries){
+   albumToolsCurrent=entries.slice();albumToolsList.replaceChildren();
+   if(!albumToolsCurrent.length){albumToolsList.append(timelineNode("p","hint","الألبوم لا يحتوي على وسائط بعد."));albumToolsSave.disabled=true;return}
+   albumToolsSave.disabled=false;
+   let draggedIndex=-1;
+   albumToolsCurrent.forEach((entry,index)=>{
+     const item=entry.item||{},row=timelineNode("article","memory-tools-item"),isVideo=item.type==="video"||/^data:video\\//i.test(item.url||"")||/\\.(mp4|webm)(?:[?#]|$)/i.test(item.url||"");
+     row.draggable=true;row.dataset.index=String(index);row.setAttribute("aria-grabbed","false");
+     const media=document.createElement(isVideo?"video":"img");media.className="memory-tools-thumb";media.src=item.url||"";media.loading="lazy";if(isVideo){media.controls=true;media.muted=true;media.playsInline=true;media.preload="metadata"}else media.alt=item.caption||("الذكرى "+(index+1));
+     const copy=timelineNode("div","memory-tools-copy"),caption=timelineNode("strong","",item.caption||("ذكرى رقم "+(index+1))),meta=timelineNode("small","",(isVideo?"فيديو":"صورة")+" · الترتيب "+(index+1));copy.append(caption,meta);
+     const actions=timelineNode("div","memory-tools-actions"),up=timelineNode("button","btn o","↑"),down=timelineNode("button","btn o","↓"),share=timelineNode("button","btn o","رابط خاص");
+     up.type=down.type=share.type="button";up.title="تحريك لأعلى";down.title="تحريك لأسفل";up.disabled=index===0;down.disabled=index===albumToolsCurrent.length-1;up.addEventListener("click",()=>moveAlbumToolItem(index,index-1));down.addEventListener("click",()=>moveAlbumToolItem(index,index+1));
+     share.addEventListener("click",async()=>{share.disabled=true;albumToolsStatus.textContent="بنجهّز رابط الذكرى…";try{const response=await fetch("/api/my/moments/"+encodeURIComponent(albumToolsAlbum.id)+"/item-share",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({mediaIndex:entry.originalIndex,expiryDays:7})});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر إنشاء رابط المشاركة.");try{await navigator.clipboard.writeText(result.shareUrl);albumToolsStatus.textContent="اتنسخ رابط الذكرى الخاص لمدة 7 أيام ✅"}catch{window.prompt("انسخ رابط الذكرى الخاص:",result.shareUrl);albumToolsStatus.textContent="رابط المشاركة جاهز للنسخ."}}catch(error){albumToolsStatus.textContent=error.message||"حصل خطأ أثناء إنشاء الرابط."}finally{share.disabled=false}});
+     actions.append(up,down,share);row.append(media,copy,actions);
+     row.addEventListener("dragstart",event=>{draggedIndex=index;row.setAttribute("aria-grabbed","true");event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",String(index))});
+     row.addEventListener("dragend",()=>{draggedIndex=-1;row.setAttribute("aria-grabbed","false");albumToolsList.querySelectorAll(".drag-over").forEach(node=>node.classList.remove("drag-over"))});
+     row.addEventListener("dragover",event=>{event.preventDefault();row.classList.add("drag-over");event.dataTransfer.dropEffect="move"});
+     row.addEventListener("dragleave",()=>row.classList.remove("drag-over"));
+     row.addEventListener("drop",event=>{event.preventDefault();row.classList.remove("drag-over");const from=draggedIndex>=0?draggedIndex:Number(event.dataTransfer.getData("text/plain"));if(Number.isInteger(from))moveAlbumToolItem(from,index)});
+     albumToolsList.append(row);
+   });
+ }
+ async function openAlbumMemoryTools(album){
+   ensureAlbumToolsDialog();albumToolsStatus.textContent="بنحمّل محتويات الألبوم…";albumToolsList.replaceChildren();albumToolsSave.disabled=true;albumToolsAlbum=album;
+   if(!albumToolsDialog.open)albumToolsDialog.showModal();
+   try{const response=await fetch("/api/moments/"+encodeURIComponent(album.id),{credentials:"same-origin",cache:"no-store"}),data=await response.json();if(!response.ok)throw Error(data.error||"تعذر تحميل الألبوم.");if(data.kind!=="album"||!Array.isArray(data.data?.items))throw Error("الألبوم ده لا يحتوي على معرض وسائط.");albumToolsAlbum={id:album.id,title:data.title,data:data.data};renderAlbumToolsItems(data.data.items.map((item,index)=>({item,originalIndex:index})));albumToolsStatus.textContent="اسحب البطاقات لتغيير الترتيب، أو استخدم الأسهم. رابط المشاركة يعرض الذكرى المختارة فقط."}catch(error){albumToolsStatus.textContent=error.message||"حصل خطأ أثناء تحميل الألبوم."}
+ }
+ async function saveAlbumToolsOrder(){
+   if(!albumToolsAlbum||!albumToolsCurrent)return;albumToolsSave.disabled=true;albumToolsSave.textContent="بنحفظ الترتيب…";
+   try{const order=albumToolsCurrent.map(entry=>entry.originalIndex),response=await fetch("/api/my/moments/"+encodeURIComponent(albumToolsAlbum.id)+"/order",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({order})}),result=await response.json();if(!response.ok)throw Error(result.error||"تعذر حفظ ترتيب الذكريات.");albumToolsCurrent.forEach((entry,index)=>entry.originalIndex=index);albumToolsAlbum.data.items=albumToolsCurrent.map(entry=>entry.item);albumToolsAlbum.data.coverIndex=result.coverIndex;albumToolsStatus.textContent="تم حفظ ترتيب الذكريات وتحديث مواضع التعليقات والتفاعلات ✅";timelineRefresh.click()}catch(error){albumToolsStatus.textContent=error.message||"حصل خطأ أثناء حفظ الترتيب."}finally{albumToolsSave.disabled=false;albumToolsSave.textContent="حفظ الترتيب"}
+ }
  function renderMemoryTimeline(){
    const selectedYear=timelineSelect.value;
    const query=timelineSearch.value.trim().toLocaleLowerCase("ar-EG");
@@ -733,7 +801,8 @@ async function loadOrders(){
        }
        const open=timelineNode("a","btn o","افتح الألبوم");
        open.href="/stories?id="+encodeURIComponent(album.id);
-       card.append(open);group.append(card);
+       const manage=timelineNode("button","btn","ترتيب ومشاركة الذكريات");manage.type="button";manage.addEventListener("click",()=>openAlbumMemoryTools(album));
+       const actions=timelineNode("div","memory-timeline-actions");actions.append(open,manage);card.append(actions);group.append(card);
      });
      groupWrap.append(yearTitle,group);timelineList.append(groupWrap);
    });

@@ -450,7 +450,7 @@ async function loadOrders(){
    const heading=document.createElement("h2");heading.textContent=isEnd?"والحكاية لسه مكملة":"كل لحظة ليها حكاية";
    const paragraph=document.createElement("p");paragraph.textContent=isEnd?"دي كانت "+filmSlides.length+" لحظة من ذكرياتك. احتفظ بيها، لأن أجمل الحكايات لسه قدامك.":"بنرتّب ذكريات سنة "+yearSelect.value+" في رحلة صغيرة من الصور والكلمات والتفاصيل اللي تستاهل تفضل عايشة.";
    filmOpening.append(mark,heading,paragraph);
-   filmStart.hidden=isEnd?false:false;filmStart.textContent=isEnd?"شاهد الفيلم من البداية":"ابدأ الفيلم ✨";
+   filmStart.hidden=false;filmStart.textContent=isEnd?"شاهد الفيلم من البداية":"ابدأ الفيلم ✨";
    filmPrev.hidden=!isEnd;filmPlay.hidden=true;filmNext.hidden=!isEnd;filmNext.textContent="إغلاق الرحلة";
    filmCounter.textContent=isEnd?"نهاية الرحلة · "+filmSlides.length+" لحظة":"استعد لرحلة الذكريات";
    filmSlideTitle.textContent=isEnd?"ذكريات تستاهل تعيش":("حكايتك في سنة "+yearSelect.value);
@@ -504,7 +504,7 @@ async function loadOrders(){
  filmButton.addEventListener("click",openMemoryFilm);
  filmStart.addEventListener("click",()=>{filmPlaying=true;filmSoundOn=false;renderFilmSlide(0)});
  filmPrev.addEventListener("click",()=>{if(filmIndex<=0){filmIndex=-1;showFilmOpening(false)}else renderFilmSlide(filmIndex-1)});
- filmNext.addEventListener("click",()=>{if(filmIndex>=filmSlides.length-1){renderFilmSlide(filmSlides.length)}else renderFilmSlide(filmIndex+1)});
+ filmNext.addEventListener("click",()=>{if(filmIndex>=filmSlides.length){closeMemoryFilm();return}if(filmIndex>=filmSlides.length-1){renderFilmSlide(filmSlides.length)}else renderFilmSlide(filmIndex+1)});
  filmPlay.addEventListener("click",()=>{
    if(filmIndex>=filmSlides.length){filmPlaying=true;renderFilmSlide(0);return}
    filmPlaying=!filmPlaying;const media=filmMediaWrap.querySelector("video");
@@ -516,7 +516,7 @@ async function loadOrders(){
  function closeMemoryFilm(){stopFilmTimer();filmPlaying=false;stopFilmAudio();const media=filmMediaWrap.querySelector("video");if(media)media.pause();if(filmDialog.open)filmDialog.close();else filmDialog.removeAttribute("open")}
  filmClose.addEventListener("click",closeMemoryFilm);
  filmDialog.addEventListener("click",e=>{if(e.target===filmDialog)closeMemoryFilm()});
- filmDialog.addEventListener("cancel",()=>{stopFilmTimer();filmPlaying=false;stopFilmAudio()});
+ filmDialog.addEventListener("cancel",()=>{stopFilmTimer();filmPlaying=false;stopFilmAudio();const media=filmMediaWrap.querySelector("video");if(media)media.pause()});
 
  const labels={story:"حكايتنا",future:"رسالة للمستقبل",album:"ألبوم ذكرياتنا",vouchers:"كوبونات المشاعر",countdown:"عداد المناسبات",daily:"مفاجأة كل يوم"};
  let local=[];try{local=JSON.parse(localStorage.getItem("hk_moments")||"[]")}catch(e){}

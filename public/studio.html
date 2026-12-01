@@ -282,6 +282,55 @@ html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#
 @media(max-width:520px){.studio-gift-design .sgd-grid{grid-template-columns:1fr}}
 </style>
 
+<style id="hekaya-creative-suite-style">
+.hkcs{padding:clamp(40px,6vw,76px) 0;border-top:1px solid rgba(200,164,92,.12)}
+.hkcs-kicker{color:var(--gold);font-size:13px;letter-spacing:.12em;font-weight:700}
+.hkcs-heading{margin:10px 0 8px;font-size:clamp(30px,5vw,48px)}
+.hkcs-lead{max-width:780px;color:var(--mu);line-height:2;margin:0 0 22px}
+.hkcs-modebar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0}
+.hkcs-mode{min-height:96px;border:1px solid rgba(200,164,92,.2);border-radius:17px;padding:12px 8px;background:linear-gradient(145deg,rgba(200,164,92,.07),rgba(24,21,18,.9));color:var(--tx);font:600 14px Tajawal;display:grid;place-items:center;gap:5px;cursor:pointer;transition:transform .2s,border-color .2s}
+.hkcs-mode i{font-style:normal;font-size:25px}.hkcs-mode[aria-pressed=true]{border-color:var(--gold);background:rgba(200,164,92,.17);box-shadow:inset 0 0 0 1px rgba(200,164,92,.18)}.hkcs-mode:hover{transform:translateY(-2px)}
+.hkcs-library{margin:18px 0 22px;padding:18px;border:1px solid rgba(200,164,92,.2);border-radius:20px;background:linear-gradient(145deg,rgba(200,164,92,.055),rgba(24,21,18,.76))}
+.hkcs-library-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.hkcs-library-head h3{margin:0;color:var(--gold);font-size:20px}.hkcs-library-head p{margin:4px 0;color:var(--mu);font-size:13px}
+.hkcs-library-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:13px 0}.hkcs-template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.hkcs-template{border:1px solid rgba(200,164,92,.18);border-radius:16px;padding:13px;color:#fff;background:linear-gradient(145deg,var(--hk-a),var(--hk-b));display:flex;flex-direction:column;justify-content:space-between;min-height:155px;gap:10px}
+.hkcs-template strong{font-size:15px}.hkcs-template p{margin:5px 0 0;color:rgba(255,255,255,.82);font-size:12px;line-height:1.7}
+.hkcs-template-actions{display:flex;gap:6px;align-items:center;justify-content:space-between}.hkcs-template-actions button{border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:7px 10px;background:rgba(0,0,0,.18);color:#fff;font:600 12px Tajawal;cursor:pointer}.hkcs-template-actions [aria-pressed=true]{color:#ffe4a0;border-color:#ffe4a0}
+.hkcs-template-empty{grid-column:1/-1;padding:18px;border:1px dashed rgba(200,164,92,.25);border-radius:14px;color:var(--mu);text-align:center}
+.hkcs-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start}
+.hkcs-panel{min-width:0;border:1px solid rgba(200,164,92,.19);border-radius:22px;padding:clamp(15px,2.5vw,24px);background:linear-gradient(150deg,rgba(35,30,25,.95),rgba(22,19,17,.98));box-shadow:0 15px 38px rgba(0,0,0,.13)}
+.hkcs-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.hkcs-panel-head h3{font-size:21px;margin:0;color:var(--gold)}.hkcs-panel-head span{font-size:12px;color:var(--mu)}
+.hkcs-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hkcs-field{display:grid;gap:6px;min-width:0;color:var(--mu);font-size:13px}.hkcs-field.full{grid-column:1/-1}
+.hkcs-field input,.hkcs-field select,.hkcs-field textarea,.hkcs-slide input{width:100%;min-width:0;background:rgba(10,9,11,.62);border:1px solid rgba(225,198,145,.2);border-radius:12px;padding:11px 12px;color:var(--tx);font:500 15px Tajawal;min-height:44px}
+.hkcs-field textarea{min-height:116px;line-height:1.9;resize:vertical}.hkcs-field input:focus,.hkcs-field select:focus,.hkcs-field textarea:focus{outline:2px solid rgba(226,203,143,.55);outline-offset:1px}.hkcs-field small{font-size:11px;color:var(--mu);line-height:1.7}
+.hkcs-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:15px;padding-top:15px;border-top:1px solid rgba(200,164,92,.14)}
+.hkcs-story-tools{margin-top:13px;padding:13px;border:1px dashed rgba(200,164,92,.28);border-radius:15px}.hkcs-slide-list{display:grid;gap:8px;margin-top:10px}
+.hkcs-slide{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px;border:1px solid rgba(200,164,92,.16);border-radius:12px}.hkcs-slide img{width:58px;height:58px;object-fit:cover;border-radius:9px}.hkcs-slide input{font-size:13px;padding:8px}.hkcs-slide-actions{display:flex;gap:4px}.hkcs-slide-actions button{border:1px solid rgba(200,164,92,.22);border-radius:8px;background:transparent;color:var(--gold);padding:7px;cursor:pointer}
+.hkcs-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}.hkcs-actions .btn{font-size:14px;padding:9px 15px;min-height:42px}.hkcs-status{min-height:1.6em;color:var(--gold);font-size:13px;margin:9px 0 0}
+.hkcs-preview-wrap{position:sticky;top:16px}.hkcs-preview-label{display:flex;justify-content:space-between;color:var(--mu);font-size:12px;margin:0 0 10px}
+.hkcs-preview{--paper:#211b14;--ink:#f7eddc;--accent:#e5c77d;--muted:#d5c7ac;min-height:450px;border:1px solid rgba(200,164,92,.3);border-radius:25px;padding:clamp(20px,4vw,34px);background:radial-gradient(480px 240px at 50% 0%,rgba(226,203,143,.15),transparent 75%),linear-gradient(145deg,var(--paper),#15120f);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:13px;overflow:hidden;position:relative}
+.hkcs-preview:before{content:"";position:absolute;inset:12px;border:1px solid rgba(229,199,125,.28);border-radius:18px;pointer-events:none}
+.hkcs-preview.frame-ornate:before{inset:8px;border:3px double rgba(229,199,125,.7);outline:1px solid rgba(229,199,125,.25);outline-offset:-8px}
+.hkcs-preview.frame-soft{border-radius:38px}.hkcs-preview.frame-soft:before{border-radius:29px;border-color:rgba(255,255,255,.24)}
+.hkcs-preview.theme-rose{--paper:#34202a;--ink:#fff0f3;--accent:#f4b8c6;--muted:#efd2d9;background:linear-gradient(145deg,#34202a,#1b1419)}
+.hkcs-preview.theme-olive{--paper:#263027;--ink:#f1f4e9;--accent:#d5dba6;--muted:#d0d9c8;background:linear-gradient(145deg,#263027,#151b16)}
+.hkcs-preview.theme-midnight{--paper:#20243a;--ink:#f1efff;--accent:#c9c5ff;--muted:#d2d0e9;background:linear-gradient(145deg,#20243a,#111321)}
+.hkcs-preview .hkcs-mark{font-size:13px;letter-spacing:.2em;color:var(--accent);font-weight:700}.hkcs-preview h3{font-size:clamp(27px,4vw,38px);color:var(--accent);margin:0;line-height:1.5;overflow-wrap:anywhere}
+.hkcs-preview .hkcs-intro{font-size:17px;line-height:1.9;color:var(--muted);max-width:95%;margin:0;white-space:pre-wrap}.hkcs-preview .hkcs-body{font-size:clamp(17px,2.2vw,21px);line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;margin:0}
+.hkcs-preview .hkcs-recipient{font-size:13px;color:var(--muted);margin:0}.hkcs-preview .hkcs-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.hkcs-preview .hkcs-meta span{border:1px solid rgba(229,199,125,.35);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.hkcs-preview .hkcs-code{border:1px dashed rgba(229,199,125,.6);border-radius:12px;padding:12px 22px;color:var(--accent);font-size:20px;letter-spacing:.08em;direction:ltr;overflow-wrap:anywhere}
+.hkcs-gallery{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hkcs-gallery figure{margin:0;border:1px solid rgba(229,199,125,.25);border-radius:13px;padding:7px;background:rgba(0,0,0,.16)}.hkcs-gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}.hkcs-gallery figcaption{font-size:12px;color:var(--muted);margin-top:5px}
+.hkcs-preview .hkcs-sign{color:var(--accent);font-size:12px;letter-spacing:.12em;margin-top:8px}.hkcs-preview.font-amiri{font-family:Amiri,serif}.hkcs-preview.font-aref{font-family:"Aref Ruqaa",serif}
+.hkcs-saved{margin-top:22px}.hkcs-saved-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px}.hkcs-saved-card{padding:13px;border:1px solid rgba(200,164,92,.17);border-radius:14px;background:rgba(200,164,92,.045);min-width:0}.hkcs-saved-card strong{display:block;color:var(--gold);overflow-wrap:anywhere}.hkcs-saved-card small{display:block;color:var(--mu);margin:4px 0 10px}.hkcs-saved-card .hkcs-actions{margin-top:0}.hkcs-saved-card .btn{font-size:12px;padding:6px 10px;min-height:34px}
+.hkcs-shared-banner{padding:15px 17px;margin:0 0 15px;border:1px solid rgba(200,164,92,.3);border-radius:16px;background:rgba(200,164,92,.075)}.hkcs-shared-banner strong{color:var(--gold)}.hkcs-shared-banner p{font-size:13px;color:var(--mu);margin:5px 0}
+.hkcs-shared-view .hkcs-modebar,.hkcs-shared-view .hkcs-library,.hkcs-shared-view .hkcs-editor,.hkcs-shared-view .hkcs-saved{display:none!important}.hkcs-shared-view .hkcs-workspace{grid-template-columns:1fr}.hkcs-shared-view .hkcs-preview-wrap{position:static;max-width:760px;margin:0 auto;width:100%}.hkcs-shared-view .hkcs-preview{min-height:520px}
+html[data-hk-theme="light"] .hkcs-panel{background:linear-gradient(150deg,#fffdf8,#f4ecdf);border-color:rgba(126,94,56,.2)}
+html[data-hk-theme="light"] .hkcs-mode{background:linear-gradient(145deg,#fffaf0,#f4ecdf);color:#33291d}html[data-hk-theme="light"] .hkcs-library{background:linear-gradient(145deg,#fffaf0,#f6eedf)}
+html[data-hk-theme="light"] .hkcs-field input,html[data-hk-theme="light"] .hkcs-field select,html[data-hk-theme="light"] .hkcs-field textarea,html[data-hk-theme="light"] .hkcs-slide input{background:#fffdf9;color:#30271d;border-color:rgba(126,94,56,.25)}
+@media(max-width:850px){.hkcs-modebar{grid-template-columns:repeat(3,minmax(0,1fr))}.hkcs-workspace{grid-template-columns:1fr}.hkcs-preview-wrap{position:static}.hkcs-preview{min-height:390px}}
+@media(max-width:560px){.hkcs-modebar{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hkcs-mode{min-height:88px}.hkcs-fields{grid-template-columns:1fr}.hkcs-field.full{grid-column:auto}.hkcs-controls{grid-template-columns:1fr 1fr}.hkcs-library{padding:13px}.hkcs-library-tools{grid-template-columns:1fr}.hkcs-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hkcs-template{min-height:175px;padding:10px}.hkcs-slide{grid-template-columns:48px minmax(0,1fr) auto}.hkcs-slide img{width:48px;height:48px}.hkcs-preview{min-height:360px;padding:22px 17px}}
+@media(prefers-reduced-motion:reduce){.hkcs-mode{transition:none}.hkcs-mode:hover{transform:none}}
+</style>
 </head>
 <body class="studio-page">
 <script src="/shell.js"></script>
@@ -309,6 +358,48 @@ html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#
 </div>
 </header>
 
+
+<section class="hkcs" id="hkcs" aria-labelledby="hkcs-heading">
+<div class="hkcs-kicker">HEKAYA CREATIVE STUDIO · YOUR IDEAS, BEAUTIFULLY TOLD</div>
+<h2 class="hkcs-heading" id="hkcs-heading">استوديو حكاية الإبداعي ✨</h2>
+<p class="hkcs-lead">مساحة واحدة تصنع منها رسالة، بطاقة، دعوة، كارت هدية أو قصة مصوّرة. اختار القالب، عدّل التفاصيل، وشاهد تصميمك لحظة بلحظة قبل الحفظ أو المشاركة.</p>
+<div class="hkcs-shared-banner" id="hkcs-shared-banner" hidden><strong>وصلك تصميم من حكاية حب 💛</strong><p>التصميم اتفتح من رابط مشفّر. احتفظ بالرابط كاملًا؛ أي شخص يملكه يقدر يشوف التصميم.</p><button class="btn o" id="hkcs-copy-shared" type="button">استخدم نسخة في الاستوديو</button></div>
+<div class="hkcs-modebar" id="hkcs-modebar" role="group" aria-label="نوع التصميم">
+<button class="hkcs-mode" data-hkcs-mode="message" type="button" aria-pressed="true"><i>💌</i><span>رسالة مميزة</span></button>
+<button class="hkcs-mode" data-hkcs-mode="card" type="button" aria-pressed="false"><i>🎉</i><span>بطاقة مناسبة</span></button>
+<button class="hkcs-mode" data-hkcs-mode="invite" type="button" aria-pressed="false"><i>💍</i><span>دعوة إلكترونية</span></button>
+<button class="hkcs-mode" data-hkcs-mode="gift" type="button" aria-pressed="false"><i>🎁</i><span>كارت هدية</span></button>
+<button class="hkcs-mode" data-hkcs-mode="story" type="button" aria-pressed="false"><i>📖</i><span>قصة بالصور</span></button>
+</div>
+<div class="hkcs-library"><div class="hkcs-library-head"><div><h3>مكتبة قوالب حكاية</h3><p>قوالب عربية وإنجليزية لمناسبات وأفكار مختلفة، ومفضّلتك بتفضل محفوظة على جهازك.</p></div><span id="hkcs-template-count" class="note" aria-live="polite"></span></div>
+<div class="hkcs-library-tools"><input id="hkcs-search" type="search" placeholder="ابحث عن قالب أو مناسبة..." aria-label="البحث في القوالب"><button class="btn o" id="hkcs-favorites" type="button" aria-pressed="false">☆ المفضلة فقط</button></div><div class="hkcs-template-grid" id="hkcs-template-grid"></div></div>
+<div class="hkcs-workspace" id="hkcs-workspace">
+<div class="hkcs-panel hkcs-editor"><div class="hkcs-panel-head"><h3>تفاصيل تصميمك</h3><span>تعديلاتك تظهر فورًا</span></div>
+<div class="hkcs-fields">
+<label class="hkcs-field">عنوان التصميم<input id="hkcs-title" maxlength="90" value="لحظة من القلب"></label>
+<label class="hkcs-field">إلى / اسم الشخص<input id="hkcs-recipient" maxlength="60" placeholder="اسم الشخص أو أصحاب المناسبة"></label>
+<label class="hkcs-field full">عبارة البداية<input id="hkcs-intro" maxlength="160" value="إلى شخص يجعل للحياة معنى أجمل"></label>
+<label class="hkcs-field full">النص الرئيسي<textarea id="hkcs-body" maxlength="1800">بعض اللحظات لا تحتاج إلى كلمات كثيرة، يكفي أنها جمعتنا وخلّت للحكاية معنى.</textarea></label>
+<label class="hkcs-field">المناسبة<select id="hkcs-occasion"><option value="حب ورومانسية">حب ورومانسية</option><option value="عيد ميلاد">عيد ميلاد</option><option value="خطوبة وزواج">خطوبة وزواج</option><option value="تخرج ونجاح">تخرج ونجاح</option><option value="اعتذار ومصالحة">اعتذار ومصالحة</option><option value="شكر وامتنان">شكر وامتنان</option><option value="صداقة">صداقة</option><option value="مناسبة خاصة">مناسبة خاصة</option></select></label>
+<label class="hkcs-field" id="hkcs-date-field" hidden>التاريخ والوقت<input id="hkcs-date" type="datetime-local"></label>
+<label class="hkcs-field full" id="hkcs-location-field" hidden>المكان / رابط الحضور<input id="hkcs-location" maxlength="180" placeholder="اسم المكان أو رابط الاجتماع"></label>
+<label class="hkcs-field" id="hkcs-gift-value-field" hidden>قيمة الهدية<input id="hkcs-gift-value" maxlength="60" placeholder="مثال: 500 جنيه"></label>
+<label class="hkcs-field" id="hkcs-gift-code-field" hidden>كود الهدية<input id="hkcs-gift-code" maxlength="80" placeholder="اكتب كود الهدية أو القسيمة"></label>
+</div>
+<div class="hkcs-story-tools" id="hkcs-story-tools" hidden><label class="hkcs-field">صور القصة (حتى 6 صور)<input id="hkcs-images" type="file" accept="image/*" multiple><small>الصور بتتصغّر وتتضغط قبل حفظها على جهازك. تقدر تغيّر ترتيبها وتكتب تعليق لكل صورة.</small></label><div class="hkcs-slide-list" id="hkcs-slide-list"></div></div>
+<div class="hkcs-controls">
+<label class="hkcs-field">لغة التصميم<select id="hkcs-lang"><option value="ar">العربية · RTL</option><option value="en">English · LTR</option></select></label>
+<label class="hkcs-field">الخط<select id="hkcs-font"><option value="tajawal">Tajawal · عصري</option><option value="amiri">Amiri · كلاسيكي</option><option value="aref">Aref Ruqaa · فني</option></select></label>
+<label class="hkcs-field">الإطار<select id="hkcs-frame"><option value="classic">ذهبي كلاسيكي</option><option value="ornate">ملكي مزخرف</option><option value="soft">ناعم</option></select></label>
+<label class="hkcs-field">الخلفية<select id="hkcs-theme"><option value="gold">ذهبي فاخر</option><option value="rose">وردي هادئ</option><option value="olive">زيتوني أنيق</option><option value="midnight">ليلي</option></select></label>
+<label class="hkcs-field full">توقيعك<input id="hkcs-sign" maxlength="60" placeholder="بكل الحب، ..."></label>
+</div>
+<div class="hkcs-actions"><button class="btn" id="hkcs-save-draft" type="button">حفظ المسودة</button><button class="btn o" id="hkcs-save-copy" type="button">حفظ نسخة جديدة</button><button class="btn o" id="hkcs-share" type="button">رابط مشاركة مشفّر</button><button class="btn o" id="hkcs-export" type="button">تنزيل التصميم HTML</button><button class="btn o" id="hkcs-print" type="button">طباعة / PDF</button></div>
+<div class="hkcs-status" id="hkcs-status" role="status" aria-live="polite"></div></div>
+<div class="hkcs-preview-wrap"><div class="hkcs-preview-label"><span>المعاينة الحية</span><span id="hkcs-preview-mode">رسالة مميزة</span></div>
+<article class="hkcs-preview frame-classic theme-gold font-tajawal" id="hkcs-preview" lang="ar" dir="rtl" aria-live="polite"><div class="hkcs-mark">حِكَايَة حُب · HEKAYA</div><p class="hkcs-recipient">إلى شخص مميز</p><h3>لحظة من القلب</h3><p class="hkcs-intro">إلى شخص يجعل للحياة معنى أجمل</p><p class="hkcs-body">بعض اللحظات لا تحتاج إلى كلمات كثيرة.</p><div class="hkcs-sign">بكل الحب</div></article>
+<div class="hkcs-saved" id="hkcs-saved"><div class="hkcs-panel-head"><h3>تصميماتي ونسخي</h3><span>محفوظة على نفس الجهاز</span></div><div class="hkcs-saved-grid" id="hkcs-saved-grid"></div></div>
+</div></div></section>
 <section id="ai" class="ai">
 <h2>كاتب رسائل الحب ✨</h2>
 <p class="sub">قولنا مين الشخص وإيه اللي بينكم، وهنكتبلك رسالة تلمس القلب.</p>
@@ -1472,6 +1563,138 @@ function saveFile(name,html,eid){
  var frame=panel.querySelector("#b_frame"),font=panel.querySelector("#b_font");
  function paint(){preview.classList.remove("sgd-frame-gold","sgd-frame-ornate","sgd-frame-soft");preview.classList.add("sgd-frame-"+frame.value);var stack=font.value==="amiri"?"Amiri,serif":font.value==="aref"?"'Aref Ruqaa',serif":"Tajawal,sans-serif";var msg=document.getElementById("b_pm");if(msg)msg.style.fontFamily=stack;var title=document.getElementById("b_pt");if(title)title.style.fontFamily=stack;}
  frame.addEventListener("change",paint);font.addEventListener("change",paint);paint();
+})();
+</script>
+<script id="hekaya-creative-suite-script">
+(function(){
+"use strict";
+var root=document.getElementById("hkcs");if(!root||root.dataset.ready==="1")return;root.dataset.ready="1";
+var $=function(k){return document.getElementById("hkcs-"+k);},DK="hekaya_creative_studio_draft_v1",CK="hekaya_creative_studio_copies_v1",FK="hekaya_creative_studio_favs_v1",timer=null,showFav=false;
+var modes={message:"رسالة مميزة",card:"بطاقة مناسبة",invite:"دعوة إلكترونية",gift:"كارت هدية",story:"قصة بالصور"};
+var base={version:1,mode:"message",lang:"ar",title:"لحظة من القلب",recipient:"",intro:"إلى شخص يجعل للحياة معنى أجمل",body:"بعض اللحظات لا تحتاج إلى كلمات كثيرة، يكفي أنها جمعتنا وخلّت للحكاية معنى.",occasion:"حب ورومانسية",date:"",location:"",giftValue:"",giftCode:"",font:"tajawal",frame:"classic",theme:"gold",sign:"بكل الحب",slides:[]};
+var s=Object.assign({},base);
+var T=[
+["m1","message","رسالة من القلب","إلى أغلى الناس","وجودك في حياتي هو أجمل التفاصيل. في كل يوم أكتشف سببًا جديدًا يجعلني ممتنًا لأن حكايتنا جمعتنا.","To My Favorite Person","Your presence is one of the most beautiful parts of my life. Every day gives me another reason to be grateful our paths crossed."],
+["m2","message","رسالة اشتياق","وحشتني تفاصيلك","في غيابك، حتى الأشياء العادية بتفتقد معناها. مستني اللحظة اللي تجمعنا من جديد.","Missing You","Even ordinary moments feel different without you. I look forward to the moment our paths meet again."],
+["m3","message","اعتذار صادق","خلّينا نبدأ بهدوء","أنا آسف لو كلامي أو تصرفي وجعك. مكانتك عندي أكبر من أي خلاف، ونفسي نسمع بعض بقلب أهدى.","A Heartfelt Apology","I am sorry if my words or actions hurt you. You matter more than any disagreement."],
+["c1","card","عيد ميلاد","كل سنة وأنت حكاية جميلة","أتمنى لك سنة مليانة فرح وطمأنينة ونجاحات تشبه قلبك. تستاهل كل حاجة حلوة.","Happy Birthday","Wishing you a year filled with joy, peace, and beautiful achievements. You deserve every good thing."],
+["c2","card","تخرج ونجاح","خطوة تستحق الفخر","كل تعب عدى كان بيقربك من اللحظة دي. النهارده بداية جديدة، وبكرة أجمل بإذن الله.","A Well-Deserved Achievement","Every challenging step brought you closer to this moment. Today is a new beginning."],
+["c3","card","ذكرى سنوية","لسه الحكاية في أولها","كل سنة بتعدّي بتضيف فصل جديد لحكايتنا. ممتن لكل لحظة، ومتحمس لكل اللي جاي.","Another Chapter Together","Every year adds a new chapter to our story. I am grateful for every moment."],
+["c4","card","شكر وامتنان","شكرًا لأنك هنا","في ناس وجودها فرق حقيقي. شكرًا لطيبتك ووقفتك وكل تفصيلة جميلة بتعملها.","Thank You","Some people make a real difference just by being there. Thank you for your kindness."],
+["i1","invite","دعوة خطوبة","فرحتنا تكمل بوجودكم","يسعدنا دعوتكم لمشاركتنا بداية حكاية جديدة. حضوركم يضيف لفرحتنا معنى أجمل.","Engagement Invitation","We would love you to join us as we begin a beautiful new chapter."],
+["i2","invite","دعوة عيد ميلاد","مستنيينك تحتفل معانا","وجودك هو أحلى هدية. شاركنا يوم مليان ضحك وذكريات جميلة.","You Are Invited","Your presence is the best gift. Join us for a day filled with laughter and lovely memories."],
+["i3","invite","دعوة خاصة","موعدنا مع لحظة جميلة","يشرفنا وجودك ومشاركتك في مناسبة غالية علينا. تفاصيل اللقاء بالأسفل.","A Special Invitation","It would mean a lot to have you with us for a special occasion."],
+["g1","gift","كارت هدية","هدية صغيرة بمحبة كبيرة","اختار اللي يسعدك، وخلي اللحظة دي بداية لذكرى حلوة.","A Gift With Love","Choose something that makes you happy. Let this little gift become a lovely memory."],
+["g2","gift","قسيمة مفاجأة","مفاجأة مخصوص ليك","الكود ده معمول علشانك. استخدمه واستمتع بلحظتك.","A Little Surprise","This code was created just for you. Redeem it and enjoy your special moment."],
+["s1","story","حكايتنا في صور","فصول من حكايتنا","كل صورة بتحكي تفصيلة، وكل تفصيلة بتفكرنا إن أجمل الذكريات بنعيشها سوا.","Our Story in Pictures","Every photo holds a detail, and every detail reminds us that the best memories are the ones we create together."],
+["s2","story","رحلة وذكريات","أماكن عدّت علينا","من مكان لمكان، ومن ضحكة لذكرى، بنجمع لحظات تستاهل تفضل معانا.","Places and Memories","From one place to another, we collect moments worth keeping."],
+["s3","story","رسالة للمستقبل","لسه في حكايات جاية","لما ترجع للصور دي بعد وقت، افتكر إن كل لحظة صغيرة كانت بتبني حكاية كبيرة.","A Note for the Future","When you look back at these photos, remember every little moment helped build a beautiful story."]
+];
+var group={message:"الرسائل",card:"البطاقات",invite:"الدعوات",gift:"الهدايا",story:"القصص"};
+function note(v){$("status").textContent=v||"";}
+function read(k,d){try{var x=JSON.parse(localStorage.getItem(k)||"null");return x===null?d:x;}catch(e){return d;}}
+function id(){return "hkcs-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);}
+function node(tag,txt,cls){var n=document.createElement(tag);if(txt!==undefined)n.textContent=String(txt);if(cls)n.className=cls;return n;}
+function sync(){["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var x=$(k);if(x)s[k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k]=x.value;});return s;}
+function visibility(){ $("date-field").hidden=s.mode!=="invite";$("location-field").hidden=s.mode!=="invite";$("gift-value-field").hidden=s.mode!=="gift";$("gift-code-field").hidden=s.mode!=="gift";$("story-tools").hidden=s.mode!=="story"; }
+function modeUI(){root.querySelectorAll("[data-hkcs-mode]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.hkcsMode===s.mode));});$("preview-mode").textContent=modes[s.mode]||modes.message;}
+function render(){
+ var p=$("preview");p.className="hkcs-preview frame-"+s.frame+" theme-"+s.theme+" font-"+s.font;p.lang=s.lang==="en"?"en":"ar";p.dir=s.lang==="en"?"ltr":"rtl";p.textContent="";
+ p.append(node("div","حِكَايَة حُب · HEKAYA","hkcs-mark"));
+ if(s.recipient)p.append(node("p",(s.lang==="en"?"For ":"إلى ")+s.recipient,"hkcs-recipient"));
+ p.append(node("h3",s.title||" "),node("p",s.intro||"","hkcs-intro"),node("p",s.body||"","hkcs-body"));
+ if(s.mode==="invite"&&(s.date||s.location)){var meta=node("div",undefined,"hkcs-meta");if(s.date){var d=new Date(s.date);meta.append(node("span",isNaN(d.getTime())?s.date:d.toLocaleString(s.lang==="en"?"en-US":"ar-EG")));}if(s.location)meta.append(node("span",s.location));p.append(meta);}
+ if(s.mode==="gift"){if(s.giftValue)p.append(node("div",s.giftValue,"hkcs-code"));if(s.giftCode)p.append(node("p",(s.lang==="en"?"Gift code: ":"كود الهدية: ")+s.giftCode,"hkcs-recipient"));}
+ if(s.mode==="story"&&s.slides.length){var g=node("div",undefined,"hkcs-gallery");s.slides.forEach(function(x){var fig=node("figure"),im=document.createElement("img");im.src=x.data;im.alt=x.caption||"Hekaya memory";var cap=node("figcaption",x.caption||"");fig.append(im,cap);g.append(fig);});p.append(g);}
+ if(s.sign)p.append(node("div",s.sign,"hkcs-sign"));
+}
+function renderSlides(){
+ var host=$("slide-list");host.textContent="";
+ if(!s.slides.length){host.append(node("p","لسه مفيش صور مضافة للقصة.","note"));return;}
+ s.slides.forEach(function(x,i){
+  var row=node("div",undefined,"hkcs-slide"),im=document.createElement("img");im.src=x.data;im.alt=x.caption||"صورة القصة";
+  var inp=document.createElement("input");inp.type="text";inp.maxLength=100;inp.value=x.caption||"";inp.setAttribute("aria-label","تعليق الصورة رقم "+(i+1));inp.oninput=function(){s.slides[i].caption=inp.value;render();queue();};
+  var actions=node("div",undefined,"hkcs-slide-actions");
+  [["↑",-1],["↓",1],["×",0]].forEach(function(a){var b=node("button",a[0]);b.type="button";b.disabled=(a[1]<0&&i===0)||(a[1]>0&&i===s.slides.length-1);b.onclick=function(){if(a[1]===0)s.slides.splice(i,1);else{var j=i+a[1],tmp=s.slides[i];s.slides[i]=s.slides[j];s.slides[j]=tmp;}renderSlides();render();queue();};actions.append(b);});
+  row.append(im,inp,actions);host.append(row);
+ });
+}
+function apply(data){s=Object.assign({},base,data||{});if(!Array.isArray(s.slides))s.slides=[];["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var key=k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k,x=$(k);if(x)x.value=s[key]||"";});modeUI();visibility();renderSlides();render();templates();copies();}
+function templates(){
+ var q=$("search").value.trim().toLocaleLowerCase(),fav=read(FK,[]),grid=$("template-grid");grid.textContent="";
+ var list=T.filter(function(t){return t[1]===s.mode&&(!q||(t.join(" ").toLocaleLowerCase().indexOf(q)>-1))&&(!showFav||fav.indexOf(t[0])>-1);});
+ $("template-count").textContent=list.length+" قالب";
+ if(!list.length){grid.append(node("div","مفيش قوالب مطابقة. غيّر البحث أو ألغِ فلتر المفضلة.","hkcs-template-empty"));return;}
+ list.forEach(function(t){
+  var c=node("article",undefined,"hkcs-template"),colors={message:["#805d3b","#322317"],card:["#6a4d32","#35251c"],invite:["#62513d","#261d18"],gift:["#76602f","#2c2113"],story:["#4b604a","#1e2b22"]}[t[1]];
+  c.style.setProperty("--hk-a",colors[0]);c.style.setProperty("--hk-b",colors[1]);
+  var inf=node("div");inf.append(node("strong",t[2]),node("p",group[t[1]]+" · قالب قابل للتعديل"));
+  var act=node("div",undefined,"hkcs-template-actions"),use=node("button","استخدم القالب");use.onclick=function(){s.mode=t[1];s.title=t[2];s.intro=t[s.lang==="en"?5:3];s.body=t[s.lang==="en"?6:4];apply(s);note("تم تطبيق قالب "+t[2]);};
+  var f=node("button",fav.indexOf(t[0])>-1?"★":"☆");f.setAttribute("aria-pressed",String(fav.indexOf(t[0])>-1));f.onclick=function(){var a=read(FK,[]),n=a.indexOf(t[0]);if(n>-1)a.splice(n,1);else a.push(t[0]);try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){}templates();};
+  act.append(use,f);c.append(inf,act);grid.append(c);
+ });
+}
+function savedList(){var x=read(CK,[]);return Array.isArray(x)?x.filter(function(v){return v&&v.data;}).slice(0,20):[];}
+function copies(){
+ var host=$("saved-grid");host.textContent="";var list=savedList();
+ if(!list.length){host.append(node("p","لسه ماحفظتش نسخ. احفظ أول نسخة علشان ترجع لها في أي وقت.","note"));return;}
+ list.forEach(function(v){
+  var c=node("article",undefined,"hkcs-saved-card");c.append(node("strong",v.name||v.data.title),node("small",new Date(v.at||Date.now()).toLocaleString("ar-EG")));
+  var a=node("div",undefined,"hkcs-actions"),open=node("button","فتح النسخة","btn o"),dup=node("button","نسخ منها","btn o"),del=node("button","حذف","btn o");
+  open.onclick=function(){apply(v.data);note("تم فتح النسخة المحفوظة.");};
+  dup.onclick=function(){s=Object.assign({},v.data);saveCopy((v.name||s.title)+" — نسخة");};
+  del.onclick=function(){try{localStorage.setItem(CK,JSON.stringify(savedList().filter(function(x){return x.id!==v.id;})));copies();note("تم حذف النسخة.");}catch(e){note("تعذر حذف النسخة.");}};
+  a.append(open,dup,del);c.append(a);host.append(c);
+ });
+}
+function saveDraft(){sync();try{localStorage.setItem(DK,JSON.stringify(s));note("اتحفظت المسودة على الجهاز ✓");return true;}catch(e){note("مساحة التخزين غير كافية. قلّل الصور أو نزّل التصميم كملف.");return false;}}
+function queue(){clearTimeout(timer);note("بيتم حفظ التعديلات…");timer=setTimeout(saveDraft,700);}
+function saveCopy(name){sync();var item={id:id(),name:(name||s.title||"تصميم جديد").slice(0,80),at:Date.now(),data:JSON.parse(JSON.stringify(s))},list=savedList();list.unshift(item);try{localStorage.setItem(CK,JSON.stringify(list.slice(0,20)));copies();note("اتحفظت نسخة مستقلة من التصميم ✓");}catch(e){note("تعذر حفظ النسخة؛ مساحة التخزين قد تكون ممتلئة.");}}
+function esc(v){return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function standalone(){
+ sync();var dir=s.lang==="en"?"ltr":"rtl",lang=s.lang==="en"?"en":"ar",colors={gold:["#211b14","#f7eddc","#e5c77d"],rose:["#34202a","#fff0f3","#f4b8c6"],olive:["#263027","#f1f4e9","#d5dba6"],midnight:["#20243a","#f1efff","#c9c5ff"]}[s.theme]||["#211b14","#f7eddc","#e5c77d"];
+ var imgs=s.slides.map(function(x){return '<figure><img src="'+x.data+'" alt="'+esc(x.caption)+'"><figcaption>'+esc(x.caption)+'</figcaption></figure>';}).join("");
+ var info=(s.mode==="invite"?((s.date?'<span>'+esc(new Date(s.date).toLocaleString(lang==="en"?"en-US":"ar-EG"))+'</span>':"")+(s.location?'<span>'+esc(s.location)+'</span>':"")):"");
+ var gift=s.mode==="gift"?((s.giftValue?'<div class="code">'+esc(s.giftValue)+'</div>':"")+(s.giftCode?'<p>كود الهدية: '+esc(s.giftCode)+'</p>':"")):"";
+ var font=s.font==="amiri"?"Amiri,serif":s.font==="aref"?"'Aref Ruqaa',serif":"Tajawal,sans-serif";
+ return '<!doctype html><html lang="'+lang+'" dir="'+dir+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(s.title)+'</title><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:#111;color:'+colors[1]+';font-family:'+font+'}.paper{width:min(100%,760px);min-height:520px;padding:clamp(28px,7vw,66px);border:1px solid '+colors[2]+';border-radius:24px;background:linear-gradient(145deg,'+colors[0]+',#15120f);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}.mark,.sign{color:'+colors[2]+';font-size:13px}.paper h1{color:'+colors[2]+';font-size:clamp(30px,6vw,48px);margin:0;line-height:1.5}.paper p{white-space:pre-wrap;line-height:2;font-size:clamp(17px,3vw,22px);margin:0;max-width:100%;overflow-wrap:anywhere}.intro{color:'+colors[2]+';font-size:17px!important}.meta{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}.meta span{padding:6px 13px;border:1px solid '+colors[2]+'77;border-radius:99px;font-size:13px}.code{padding:13px 24px;border:1px dashed '+colors[2]+';border-radius:12px;color:'+colors[2]+';font-size:21px;direction:ltr}.gallery{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gallery figure{margin:0;border:1px solid '+colors[2]+'66;border-radius:13px;padding:8px}.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.gallery figcaption{font-size:13px;margin-top:7px}@media(max-width:480px){.gallery{grid-template-columns:1fr}}@media print{body{background:#fff;padding:0}.paper{width:100%;min-height:100vh;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main class="paper"><div class="mark">حِكَايَة حُب · HEKAYA</div>'+(s.recipient?'<p>'+esc(lang==="en"?"For ":"إلى ")+esc(s.recipient)+'</p>':"")+'<h1>'+esc(s.title)+'</h1><p class="intro">'+esc(s.intro)+'</p><p>'+esc(s.body)+'</p>'+(info?'<div class="meta">'+info+'</div>':"")+gift+(imgs?'<div class="gallery">'+imgs+'</div>':"")+'<div class="sign">'+esc(s.sign)+'</div></main></body></html>';
+}
+function exportHTML(){try{var url=URL.createObjectURL(new Blob([standalone()],{type:"text/html;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="hekaya-creative-design.html";document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},120000);note("ملف HTML مستقل جاهز؛ افتحه على الهاتف أو الكمبيوتر.");}catch(e){note("تعذر تجهيز ملف التصميم.");}}
+function printPDF(){var w=window.open("","_blank");if(!w){note("المتصفح منع النافذة. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.");return;}try{w.document.open();w.document.write(standalone());w.document.close();w.focus();setTimeout(function(){try{w.print();}catch(e){}},500);}catch(e){w.close();note("تعذرت تهيئة صفحة الطباعة.");}}
+function b64(bytes){var a=new Uint8Array(bytes),v="";for(var i=0;i<a.length;i++)v+=String.fromCharCode(a[i]);return btoa(v).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function un64(v){v=v.replace(/-/g,"+").replace(/_/g,"/");while(v.length%4)v+="=";var x=atob(v),a=new Uint8Array(x.length);for(var i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a;}
+async function share(){
+ sync();if(s.slides.length){note("رابط المشاركة لا يحمل الصور لتجنب رابط ضخم. نزّل ملف HTML مستقل لمشاركة القصة بالصور.");return;}
+ if(!crypto||!crypto.subtle){note("المتصفح لا يدعم إنشاء رابط مشفّر. نزّل التصميم كملف HTML.");return;}
+ try{var payload=JSON.stringify(s);if(payload.length>5200){note("التصميم طويل جدًا للرابط. نزّله كملف HTML.");return;}
+  var key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]),iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(payload)),raw=await crypto.subtle.exportKey("raw",key);
+  var url=location.origin+location.pathname+location.search+"#hkcs="+b64(iv)+"."+b64(cipher)+"."+b64(raw);if(url.length>11000){note("الرابط أكبر من الحد المناسب للمشاركة. نزّل ملف HTML.");return;}
+  await navigator.clipboard.writeText(url);note("اتنسخ رابط المشاركة المشفّر ✓ أي شخص يملك الرابط الكامل يقدر يفتح التصميم.");
+ }catch(e){note("تعذر النسخ. تأكد من صلاحية الحافظة أو استخدم تنزيل HTML.");}
+}
+async function loadShared(){
+ var h=location.hash||"";if(h.indexOf("#hkcs=")!==0)return;
+ try{var p=h.slice(6).split(".");if(p.length!==3)throw Error("link");var key=await crypto.subtle.importKey("raw",un64(p[2]),{name:"AES-GCM"},false,["decrypt"]),plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:un64(p[0])},key,un64(p[1])),data=JSON.parse(new TextDecoder().decode(plain));
+  if(!data||!modes[data.mode]||typeof data.title!=="string")throw Error("data");data.slides=[];apply(data);$("shared-banner").hidden=false;document.body.classList.add("hkcs-shared-view");root.scrollIntoView({behavior:"auto",block:"start"});note("تم فتح التصميم المشفّر بنجاح.");
+ }catch(e){note("الرابط غير صالح أو ناقص. لازم تفتح الرابط كاملًا.");}
+}
+function compress(file){
+ return new Promise(function(resolve,reject){if(!file.type||file.type.indexOf("image/")!==0){reject(Error("اختار ملفات صور فقط."));return;}if(file.size>12*1024*1024){reject(Error("الصورة أكبر من 12 ميجابايت."));return;}
+  var r=new FileReader();r.onerror=function(){reject(Error("تعذرت قراءة الصورة."));};r.onload=function(){var im=new Image();im.onerror=function(){reject(Error("إحدى الصور غير صالحة."));};im.onload=function(){var sc=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));var ctx=c.getContext("2d");if(!ctx){reject(Error("تعذر تجهيز الصورة."));return;}ctx.drawImage(im,0,0,c.width,c.height);c.toBlob(function(blob){if(!blob||blob.size>190000){reject(Error("إحدى الصور ما زالت كبيرة بعد الضغط."));return;}var fr=new FileReader();fr.onload=function(){resolve({data:fr.result,caption:file.name.replace(/\.[^.]+$/,"").slice(0,100)});};fr.onerror=function(){reject(Error("تعذر حفظ الصورة."));};fr.readAsDataURL(blob);},"image/jpeg",.68);};im.src=r.result;};r.readAsDataURL(file);
+ });
+}
+root.querySelectorAll("[data-hkcs-mode]").forEach(function(b){b.onclick=function(){sync();s.mode=b.dataset.hkcsMode;modeUI();visibility();templates();render();queue();};});
+["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var x=$(k);if(x){x.addEventListener("input",function(){sync();render();queue();});x.addEventListener("change",function(){sync();visibility();render();templates();queue();});}});
+$("search").addEventListener("input",templates);
+$("favorites").onclick=function(){showFav=!showFav;$("favorites").setAttribute("aria-pressed",String(showFav));$("favorites").textContent=showFav?"★ عرض كل القوالب":"☆ المفضلة فقط";templates();};
+$("images").onchange=async function(){var files=Array.from($("images").files||[]);if(files.length+s.slides.length>6){note("الحد الأقصى 6 صور.");$("images").value="";return;}$("images").disabled=true;note("بنضغط الصور ونجهز القصة…");try{var added=await Promise.all(files.map(compress)),all=s.slides.concat(added),size=all.reduce(function(n,x){return n+x.data.length;},0);if(size>1400000)throw Error("إجمالي الصور كبير؛ قلّل العدد أو اختار صور أصغر.");s.slides=all;renderSlides();render();queue();note("اتضافت الصور للقصة ✓");}catch(e){note(e.message||"تعذر إضافة الصور.");}finally{$("images").disabled=false;$("images").value="";}};
+$("save-draft").onclick=function(){clearTimeout(timer);saveDraft();};
+$("save-copy").onclick=function(){var n=prompt("اكتب اسم النسخة الجديدة:",s.title+" — نسخة جديدة");if(n!==null)saveCopy(n.trim()||s.title+" — نسخة");};
+$("share").onclick=share;$("export").onclick=exportHTML;$("print").onclick=printPDF;
+$("copy-shared").onclick=function(){document.body.classList.remove("hkcs-shared-view");$("shared-banner").hidden=true;history.replaceState(null,"",location.pathname+location.search);s.id=id();apply(s);saveDraft();note("بقت عندك نسخة قابلة للتعديل في الاستوديو.");};
+apply(base);
+var draft=read(DK,null);if(draft&&draft.version===1&&draft.title){apply(draft);note("رجّعنا آخر مسودة محفوظة تلقائيًا.");}
+loadShared();
 })();
 </script>
 </body>

@@ -114,6 +114,7 @@ html[data-hk-theme="light"] .memory-film-entry{background:radial-gradient(ellips
 .memory-timeline-card .btn{justify-self:start;min-height:36px;padding:7px 13px;font-size:12px}
 .memory-timeline-empty{padding:22px 12px;border:1px dashed rgba(240,217,160,.22);border-radius:15px;color:var(--mu);text-align:center;line-height:1.8}
 .memory-timeline-truncated{margin:0;color:var(--mu);font-size:11px;line-height:1.7}
+.memory-cover-preview{width:100%;max-height:190px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;border:1px solid rgba(240,217,160,.2);background:rgba(0,0,0,.12)}.memory-cover-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.memory-cover-tools select{min-width:0;min-height:42px;padding:8px 10px;border-radius:11px;border:1px solid rgba(240,217,160,.2);background:var(--bg);color:var(--tx)}.memory-cover-tools button{white-space:nowrap}@media(max-width:560px){.memory-cover-tools{grid-template-columns:1fr}.memory-cover-tools button{width:100%}}
 html[data-hk-theme="light"] .memory-timeline{background:radial-gradient(ellipse at 100% 0,rgba(195,153,83,.1),transparent 65%),#fffaf2;border-color:rgba(126,94,56,.2)}
 html[data-hk-theme="light"] .memory-timeline-filters select,html[data-hk-theme="light"] .memory-timeline-filters input{background:#fffdf8;color:#342a20;border-color:rgba(126,94,56,.22)}
 html[data-hk-theme="light"] .memory-timeline-card{background:linear-gradient(145deg,#fffdf8,#f4ecdf);border-color:rgba(126,94,56,.19)}
@@ -649,6 +650,30 @@ async function loadOrders(){
        const counts=[album.mediaCount+" وسائط",album.photoCount+" صور",album.videoCount+" فيديوهات"].join(" · ");
        const meta=timelineNode("p","",counts);
        card.append(top,title,meta);
+       if(album.mediaCount>0){
+         const coverTools=timelineNode("div","memory-cover-tools");
+         const coverSelect=document.createElement("select");
+         const automatic=document.createElement("option");automatic.value="";automatic.textContent="الغلاف التلقائي — أول ذكرى";coverSelect.append(automatic);
+         for(let index=0;index<Math.min(Number(album.mediaCount)||0,24);index++){const option=document.createElement("option");option.value=String(index);option.textContent="الذكرى رقم "+(index+1);coverSelect.append(option)}
+         coverSelect.value=Number.isInteger(album.coverIndex)?String(album.coverIndex):"";
+         const saveCover=timelineNode("button","btn o","حفظ الغلاف");
+         saveCover.type="button";
+         if(album.coverUrl){const preview=document.createElement("img");preview.className="memory-cover-preview";preview.src=album.coverUrl;preview.alt="غلاف ألبوم "+(album.title||"الذكريات");preview.loading="lazy";card.append(preview)}
+         saveCover.addEventListener("click",async()=>{
+           saveCover.disabled=true;saveCover.textContent="بنحفظ…";
+           try{
+             const response=await fetch("/api/my/moments/"+encodeURIComponent(album.id)+"/cover",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({coverIndex:coverSelect.value===""?null:Number(coverSelect.value)})});
+             const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر حفظ الغلاف");
+             album.coverIndex=result.coverIndex;album.coverUrl=result.coverUrl||"";
+             let preview=card.querySelector(".memory-cover-preview");
+             if(album.coverUrl){if(!preview){preview=document.createElement("img");preview.className="memory-cover-preview";preview.alt="غلاف ألبوم "+(album.title||"الذكريات");preview.loading="lazy";card.insertBefore(preview,coverTools)}preview.src=album.coverUrl}
+             else if(preview)preview.remove();
+             saveCover.textContent="تم حفظ الغلاف ✓";
+           }catch(error){saveCover.textContent=error.message||"حصل خطأ"}
+           finally{saveCover.disabled=false;setTimeout(()=>{if(saveCover.isConnected)saveCover.textContent="حفظ الغلاف"},1800)}
+         });
+         coverTools.append(coverSelect,saveCover);card.append(coverTools);
+       }
        if(Array.isArray(album.highlights)&&album.highlights.length){
          const note=timelineNode("p","","«"+album.highlights.slice(0,2).join("» · «")+"»");
          card.append(note);

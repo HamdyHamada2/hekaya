@@ -986,7 +986,7 @@ async function route(req, env, ctx) {
     if (listed.keys.length >= 50) return E("design_limit", 409);
     const id = newId(), now = Date.now();
     const item = { id, name: title, data: fields, userId: user.id, createdAt: now, updatedAt: now };
-    await env.GIFTS.put("user-creative:" + user.id + ":" + id, JSON.stringify(item), { expirationTtl: 365 * 86400 });
+    await env.GIFTS.put("user-creative:" + user.id + ":" + id, JSON.stringify(item));
     return J({ design: { id, name: item.name, data: item.data, createdAt: now, updatedAt: now } }, 201);
   }
   if ((x = p.match(/^\/api\/my\/creative-designs\/([A-Za-z0-9_-]{16})$/))) {
@@ -1019,7 +1019,7 @@ async function route(req, env, ctx) {
       };
       if (!fields.title || JSON.stringify(fields).length > 12_000) return E("bad_input");
       const now = Date.now(), item = { ...previous, name: title, data: fields, updatedAt: now };
-      await env.GIFTS.put(key, JSON.stringify(item), { expirationTtl: 365 * 86400 });
+      await env.GIFTS.put(key, JSON.stringify(item));
       return J({ design: { id: item.id, name: item.name, data: item.data, createdAt: item.createdAt, updatedAt: now } });
     }
     if (m === "DELETE") {

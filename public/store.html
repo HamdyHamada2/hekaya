@@ -3,6 +3,13 @@
 <main class="w">
 <h1>🛍️ المتجر</h1>
 <p class="mu">هدايا ومنتجات جاهزة للتوصيل. 🎡 عندك كوبون من <a href="/wheel">عجلة الحظ</a>؟ استخدمه في السلة.</p>
+<section class="gift-ai card" aria-labelledby="giftAiTitle">
+  <div class="gift-ai-copy"><span class="gift-ai-kicker">HEKAYA AI · GIFT FINDER</span><h2 id="giftAiTitle">مش عارف تختار هدية؟ خلّي حكاية تساعدك ✨</h2><p class="mu">احكيلنا عن الشخص والمناسبة واهتماماته، وهنرشحلك منتجات حقيقية متاحة من متجرنا ونوضح سبب كل ترشيح.</p></div>
+  <label>احكي لنا عايز هدية لمين؟<textarea id="giftAiPrompt" rows="2" maxlength="1200" placeholder="مثال: عايز هدية لخطيبتي، بتحب القراءة والحاجات الهادية، بمناسبة عيد ميلادها…"></textarea></label>
+  <div class="gift-ai-controls"><label>ميزانيتك (جنيه) <input id="giftAiBudget" type="number" min="50" max="100000" step="50" placeholder="مثلاً 1000"></label><button class="btn" id="giftAiSubmit" type="button">رشّحلي هدية بالذكاء الاصطناعي ✨</button></div>
+  <div id="giftAiStatus" class="mu" role="status" aria-live="polite"></div>
+  <div id="giftAiResults" class="gift-ai-results" hidden></div>
+</section>
 <div class="store-tools">
   <label class="store-search">ابحث عن منتج<input id="productSearch" type="search" placeholder="اكتب اسم المنتج أو وصفه أو كوده…" autocomplete="off"></label>
   <label>التصنيف<select id="categoryFilter"><option value="">كل المنتجات</option></select></label>
@@ -56,6 +63,7 @@
 .order-status .active{background:#c8a45c;color:#1d1810;border-color:#c8a45c}
 @media(prefers-reduced-motion:reduce){.cart-panel{transition:none}}
 
+.gift-ai{margin:22px 0;padding:clamp(18px,3vw,28px);border:1px solid rgba(229,199,127,.32);background:radial-gradient(ellipse at top right,rgba(206,166,91,.16),transparent 60%),linear-gradient(145deg,rgba(42,35,39,.96),rgba(21,19,23,.98));border-radius:24px}.gift-ai-kicker{font-size:11px;letter-spacing:2px;color:var(--gold)}.gift-ai h2{margin:7px 0;font-size:clamp(21px,3vw,28px)}.gift-ai textarea{width:100%;margin-top:7px;resize:vertical}.gift-ai-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}.gift-ai-controls label{display:grid;gap:6px;min-width:150px}.gift-ai-controls input{width:100%}.gift-ai-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}.gift-ai-product{padding:12px;border:1px solid rgba(229,199,127,.2);border-radius:17px;background:rgba(255,255,255,.035)}.gift-ai-product img{width:100%;height:150px;object-fit:cover;border-radius:12px}.gift-ai-product h3{font-size:17px}.gift-ai-product p{font-size:13px;line-height:1.7}.gift-ai-product .btn{width:100%;margin-top:8px}@media(max-width:560px){.gift-ai-controls{align-items:stretch}.gift-ai-controls label,.gift-ai-controls button{width:100%}}html[data-hk-theme="light"] .gift-ai{background:linear-gradient(145deg,#fffdf8,#f4ecdf);border-color:rgba(126,94,56,.24)}html[data-hk-theme="light"] .gift-ai-product{background:rgba(126,94,56,.045)}
 .store-tools{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(140px,1fr));gap:10px;margin:14px 0}.store-tools label{display:flex;flex-direction:column;gap:6px}.store-search{min-width:0}.store-tools input,.store-tools select{width:100%;min-width:0}@media(max-width:560px){.store-tools{grid-template-columns:1fr 1fr}.store-search{grid-column:1/-1}}.variant-palette{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}.variant-color-choice{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:58px;border:1px solid #ddd;border-radius:12px;padding:7px 5px;background:#fff;color:inherit;cursor:pointer;font:inherit;font-size:12px}.variant-color-choice.selected,.variant-size-choice.selected{border:2px solid #b58b35;box-shadow:0 0 0 2px #b58b3522}.variant-color-dot{width:30px;height:30px;border:1px solid #aaa;border-radius:50%;display:block}.variant-color-choice.unavailable,.variant-size-choice.unavailable{opacity:.42;text-decoration:line-through}.variant-color-choice.out,.variant-size-choice.out{opacity:.55}.variant-size-choice{border:1px solid #ddd;border-radius:10px;padding:9px 13px;background:#fff;color:inherit;cursor:pointer;font:inherit}.variant-options-title{font-weight:700;margin:12px 0 5px}
 /* Storefront — immersive catalog and clear variant selection */
 .store-tools{padding:16px;border:1px solid rgba(240,217,160,.16);border-radius:20px;background:linear-gradient(145deg,rgba(39,34,40,.78),rgba(24,22,27,.82));}
@@ -162,6 +170,27 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
   $("#productSearch").oninput=renderProducts;
   $("#productSort").onchange=renderProducts;
   renderProducts();
+  const giftAiButton=$("#giftAiSubmit"),giftAiStatus=$("#giftAiStatus"),giftAiResults=$("#giftAiResults");
+  giftAiButton.onclick=async()=>{
+    const prompt=$("#giftAiPrompt").value.trim(),budgetRaw=$("#giftAiBudget").value;
+    giftAiResults.hidden=true;giftAiResults.replaceChildren();
+    if(prompt.length<3){giftAiStatus.textContent="احكيلنا شوية تفاصيل أكتر عن الشخص أو المناسبة.";return}
+    giftAiButton.disabled=true;giftAiButton.textContent="بنختارلك أنسب الهدايا…";giftAiStatus.textContent="بنراجع المنتجات المتاحة والأسعار والمخزون.";
+    try{
+      const result=await api("/ai/gift-assistant","POST",{prompt,budget:budgetRaw?Number(budgetRaw):null});
+      giftAiStatus.textContent=result.message||result.intro+(result.engine==="ai"?" · مدعوم بالذكاء الاصطناعي":" · ترشيح ذكي من كتالوج المتجر");
+      if(!result.recommendations?.length)return;
+      result.recommendations.forEach(item=>{
+        const card=h("article",{class:"gift-ai-product"});
+        if(item.image)card.append(h("img",{src:item.image,alt:item.name,loading:"lazy"}));
+        card.append(h("h3",{},item.name),h("div",{class:"pr"},Number(item.price).toLocaleString("ar-EG")+" ج.م"),h("p",{class:"mu"},item.reason),h("a",{class:"btn o",href:"/product/"+(item.slug||item.id)},"تفاصيل المنتج"));
+        const add=h("button",{class:"btn",type:"button",onclick:()=>{const product=products.find(p=>Number(p.id)===Number(item.id));if(product)showProduct(product)}},"اختيار المنتج");
+        card.append(add);giftAiResults.append(card);
+      });
+      giftAiResults.hidden=false;
+    }catch(error){giftAiStatus.textContent=msg(error.message)||"حصلت مشكلة أثناء تجهيز الترشيحات."}
+    finally{giftAiButton.disabled=false;giftAiButton.textContent="رشّحلي هدية بالذكاء الاصطناعي ✨"}
+  };
   const items=()=>Object.entries(cart).map(([key,qty])=>{const p=productForKey(key),v=variantForKey(p,key);return {id:p.id,...(v?{variant_id:v.id}:{}),qty}});
   function subtotal(){return Object.entries(cart).reduce((sum,[key,q])=>{const p=productForKey(key),v=variantForKey(p,key);return sum+priceFor(p,v)*q},0)}
   function renderCart(){

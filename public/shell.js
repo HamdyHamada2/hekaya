@@ -8,7 +8,7 @@
       meta_title: "حكاية حب | هدايا رقمية فاخرة", meta_desc: "اصنع هدية رقمية مشفّرة بكلمة سر: رسالتك وصورك وصوتك وموسيقاك في رابط واحد تتفتح بلحظة سينمائية.",
       h_kicker: "هدايا رقمية فاخرة", h_title: "اصنع لحظة، مش رسالة",
       h_lead: "هدية مشفّرة بكلمة سر بتتفتح بلحظة سينمائية: رسالتك وصورك وصوتك وموسيقاك، في رابط واحد تبعته لمن تحب.",
-      h_cta1: "اصنع هديتك", h_cta2: "شوف الأفكار", h_t1: "تشفير AES داخل جهازك", h_t2: "تبدأ من غير حساب", h_t3: "يفتح على أي متصفح",
+      h_cta1: "اصنع لحظتك", h_cta2: "شوف الأفكار", h_t1: "تشفير AES داخل جهازك", h_t2: "تبدأ من غير حساب", h_t3: "يفتح على أي متصفح",
       how_title: "إزاي بتشتغل؟", how_sub: "ثلاث خطوات وهديتك جاهزة.",
       s1_t: "اكتب وأضف", s1_d: "رسالة، صورة، تسجيل بصوتك، وموسيقى.", s2_t: "اقفلها بكلمة سر", s2_d: "الهدية بتتشفّر قبل ما تخرج من جهازك.", s3_t: "ابعتها وشوف اللحظة", s3_d: "رابط أو ملف أو كود QR.",
       ideas_title: "لكل مناسبة حكاية", ideas_sub: "اختار مناسبة وابدأ.",
@@ -37,7 +37,7 @@
       meta_title: "Hekaya Hob | Luxury digital gifts", meta_desc: "Create an encrypted, password-protected digital gift: your words, photos, voice and music in one link that opens like a movie moment.",
       h_kicker: "Luxury digital gifts", h_title: "Create a moment, not a message",
       h_lead: "An encrypted, password-protected gift that opens like a movie moment: your words, photos, voice and music in one link to send to someone you love.",
-      h_cta1: "Create your gift", h_cta2: "Explore ideas", h_t1: "AES encryption on your device", h_t2: "Start without an account", h_t3: "Opens in any browser",
+      h_cta1: "Create your moment", h_cta2: "Explore ideas", h_t1: "AES encryption on your device", h_t2: "Start without an account", h_t3: "Opens in any browser",
       how_title: "How it works", how_sub: "Three steps and your gift is ready.",
       s1_t: "Write & add", s1_d: "A message, a photo, your own voice and music.", s2_t: "Lock it with a password", s2_d: "The gift is encrypted before it leaves your device.", s3_t: "Send it and watch the moment", s3_d: "A link, a file or a QR code.",
       ideas_title: "A story for every occasion", ideas_sub: "Pick an occasion and begin.",
@@ -249,7 +249,14 @@
       "/quiz": ["وقتكم مع بعض", "كل سؤال يقرّب المسافات", "ابدأوا لعبة خفيفة، اكتشفوا إجابات بعض، واصنعوا ذكرى جديدة."],
       "/stories": ["مساحة الذكريات", "احفظوا التفاصيل اللي تستاهل", "من أول حكاية لرسالة المستقبل وألبوم الصور، اجمعوا لحظاتكم في مكان واحد."]
     };
-    const data = intros[path], main = document.querySelector("main.w,main");
+    const enIntros = {
+      "/store": ["A world of thoughtful gifts", "Find a gift worthy of your story", "Explore selected products, compare details and add your personal touch."],
+      "/account": ["Your private space", "All your Hekaya moments in one place", "Follow gifts, orders and memories, then return to your latest experience."],
+      "/studio": ["Your creative space", "Turn a feeling into a design", "Write, personalize, explore templates and preview before sharing."],
+      "/quiz": ["Your time together", "Every question brings you closer", "Play, discover each other’s answers and create a new memory."],
+      "/stories": ["A space for memories", "Keep the details worth remembering", "Bring your story, future letters and photo albums together."]
+    };
+    const data = lang === "en" ? (enIntros[path] || intros[path]) : intros[path], main = document.querySelector("main.w,main");
     if (data && main && !main.querySelector(":scope > .hk-page-intro")) {
       const first = main.firstElementChild;
       const ownHero = first && ["hero","story-hero","quiz-hero","studio-hero"].some(c => first.classList.contains(c));

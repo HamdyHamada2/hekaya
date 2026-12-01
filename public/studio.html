@@ -230,28 +230,6 @@ html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#
 @media(prefers-reduced-motion:reduce){.studio-progress-track i{transition:none}}
 </style>
 
-<style id="studio-template-library-style">
-#studio-template-library{margin:18px 0 8px;padding:20px;border:1px solid rgba(200,164,92,.24);border-radius:22px;background:linear-gradient(145deg,rgba(200,164,92,.07),rgba(28,25,20,.72))}
-#studio-template-library .stl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-#studio-template-library h3{margin:0;color:var(--gold);font-size:20px}
-#studio-template-library .stl-head p{margin:4px 0 12px;color:var(--mu);font-size:14px}
-#studio-template-library .stl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:12px 0}
-#studio-template-library .stl-filters{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 10px;scrollbar-width:thin}
-#studio-template-library .stl-filter{flex:none;border:1px solid rgba(200,164,92,.22);border-radius:999px;padding:7px 13px;background:transparent;color:var(--mu);font:600 13px Tajawal;cursor:pointer}
-#studio-template-library .stl-filter[aria-pressed=true]{background:rgba(200,164,92,.16);border-color:var(--gold);color:var(--gold)}
-#studio-template-library .stl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
-#studio-template-library .stl-card{position:relative;overflow:hidden;min-height:158px;border:1px solid rgba(200,164,92,.18);border-radius:17px;padding:14px;background:var(--stl-bg);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
-#studio-template-library .stl-card strong{font-size:16px}
-#studio-template-library .stl-card p{margin:5px 0 0;font-size:12px;line-height:1.6;color:rgba(255,255,255,.82)}
-#studio-template-library .stl-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#studio-template-library .stl-apply,#studio-template-library .stl-fav{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 11px;background:rgba(0,0,0,.16);color:#fff;font:600 12px Tajawal;cursor:pointer}
-#studio-template-library .stl-fav{font-size:17px;padding:3px 10px}
-#studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
-#studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
-#studio-template-library input{min-width:0}
-html[data-hk-theme="light"] #studio-template-library{background:linear-gradient(145deg,#fffaf0,#f5ecdc);border-color:rgba(126,94,56,.2)}
-@media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
-</style>
 </head>
 <body class="studio-page">
 <script src="/shell.js"></script>
@@ -588,50 +566,6 @@ function giftHTML(D,H){
   var body='<div class="c"><div id="g"><h1>🔒 هدية خاصة</h1><p>اكتب كلمة السر</p><input id="p" type="password"><br><button id="b">افتح</button><p id="e"></p></div><div id="r" hidden><h1 id="t"></h1><img id="i" hidden alt=""><div id="m"></div></div></div>';
   var data="var D="+JSON.stringify(D).replace(/</g,"\\u003c")+",H="+JSON.stringify(H)+";("+giftRuntime.toString()+")()";
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>هدية لك</title><style>'+css+'</style></head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt>
-<script id="studio-template-library">
-(function(){
-  var select=document.getElementById("b_t"),message=document.getElementById("b_m"),host=document.getElementById("studio-template-library");
-  if(!select||!message||!Array.isArray(window.T)||host)return;
-  var categories=[["all","الكل"],["romance","رومانسي"],["celebrate","احتفالات"],["family","العائلة"],["heart","مشاعر"],["saved","المفضلة"]];
-  var group=["celebrate","romance","romance","celebrate","family","heart","celebrate","family","family","heart","heart","celebrate","family"];
-  var descriptions=["فرحة وبداية سنة جديدة","كلمات قريبة من القلب","احتفال بذكرياتكم","لحظة بداية العمر","امتنان وحنان","اعتذار وبداية أهدى","إنجاز يستحق الاحتفال","تقدير وسند","صداقة وذكريات","رسالة امتنان","تشجيع وأمل","تهنئة دافئة","استقبال حكاية جديدة"];
-  var favKey="hk_studio_template_favorites_v1",favorites=[];
-  try{var saved=JSON.parse(localStorage.getItem(favKey)||"[]");if(Array.isArray(saved))favorites=saved.filter(function(n){return Number.isInteger(n)&&n>=0&&n<window.T.length;})}catch(e){}
-  var active="all",query="";
-  host=document.createElement("section");host.id="studio-template-library";
-  host.innerHTML='<div class="stl-head"><div><h3>مكتبة التصاميم ✨</h3><p>اختار روح الهدية المناسبة، وطبّق القالب على المعاينة فورًا. تقدر تحفظ قوالبك المفضلة.</p></div><span class="note" id="stl-count" aria-live="polite"></span></div><div class="stl-tools"><input id="stl-search" type="search" placeholder="ابحث عن مناسبة أو قالب..." aria-label="ابحث عن قالب"><button class="btn o" id="stl-favorites" type="button">☆ عرض المفضلة</button></div><div class="stl-filters" role="group" aria-label="تصنيفات القوالب"></div><div class="stl-grid" id="stl-grid"></div>';
-  select.parentNode.insertAdjacentElement("afterend",host);
-  var filters=host.querySelector(".stl-filters"),grid=host.querySelector("#stl-grid"),search=host.querySelector("#stl-search"),favBtn=host.querySelector("#stl-favorites"),count=host.querySelector("#stl-count");
-  function persist(){try{localStorage.setItem(favKey,JSON.stringify(favorites));}catch(e){}}
-  function renderFilters(){
-    filters.textContent="";
-    categories.forEach(function(item){var b=document.createElement("button");b.type="button";b.className="stl-filter";b.textContent=item[1];b.setAttribute("aria-pressed",String(active===item[0]));b.onclick=function(){active=item[0];renderFilters();render()};filters.appendChild(b)});
-  }
-  function render(){
-    grid.textContent="";
-    var rows=window.T.map(function(t,i){return{t:t,i:i}}).filter(function(x){
-      var text=(x.t.t+" "+descriptions[x.i]+" "+x.t.m).toLocaleLowerCase();
-      return (active==="all"||(active==="saved"?favorites.indexOf(x.i)>-1:group[x.i]===active))&&(!query||text.indexOf(query)>-1);
-    });
-    count.textContent=rows.length+" قالب";
-    if(!rows.length){var empty=document.createElement("div");empty.className="stl-empty";empty.textContent="مفيش قوالب مطابقة. جرّب كلمة أو تصنيف تاني.";grid.appendChild(empty);return}
-    rows.forEach(function(row){
-      var t=row.t,card=document.createElement("article");card.className="stl-card";card.style.setProperty("--stl-bg","linear-gradient(145deg,"+t.a+","+t.b+")");
-      var copy=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("p");
-      title.textContent=t.e+" "+t.t;desc.textContent=descriptions[row.i]||"تصميم خاص من حكاية حب";copy.append(title,desc);
-      var actions=document.createElement("div");actions.className="stl-actions";
-      var apply=document.createElement("button");apply.type="button";apply.className="stl-apply";apply.textContent="استخدم القالب";
-      apply.onclick=function(){select.value=String(row.i);select.dispatchEvent(new Event("change",{bubbles:true}));message.value=t.m;message.dispatchEvent(new Event("input",{bubbles:true}));if(typeof window.prev==="function")window.prev();document.getElementById("b_pv").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});};
-      var fav=document.createElement("button");fav.type="button";fav.className="stl-fav";fav.textContent=favorites.indexOf(row.i)>-1?"★":"☆";fav.setAttribute("aria-label",favorites.indexOf(row.i)>-1?"إزالة من المفضلة":"إضافة للمفضلة");fav.setAttribute("aria-pressed",String(favorites.indexOf(row.i)>-1));
-      fav.onclick=function(){var at=favorites.indexOf(row.i);if(at>-1)favorites.splice(at,1);else favorites.push(row.i);persist();render();};
-      actions.append(apply,fav);card.append(copy,actions);grid.appendChild(card);
-    });
-  }
-  search.addEventListener("input",function(){query=search.value.trim().toLocaleLowerCase();render()});
-  favBtn.onclick=function(){active=active==="saved"?"all":"saved";favBtn.textContent=active==="saved"?"عرض كل القوالب":"☆ عرض المفضلة";renderFilters();render()};
-  renderFilters();render();
-})();
-</script>
 </body></html>';
 }
 var bt=g("b_t");
@@ -905,7 +839,28 @@ function treasureHTML(Q,F){
   var body='<div class="c"><div id="pz"><h1>🗝️ لعبة الكنز</h1><p id="qn"></p><h2 id="qq"></h2><input id="a" autocomplete="off"><br><button id="go">جاوب</button><p id="er" role="status"></p><ul id="rv"></ul></div><div id="fin" hidden><h1 id="t"></h1><img id="ph" hidden alt=""><div id="m"></div></div></div>';
   var j=function(v){return JSON.stringify(v).replace(/</g,"\\u003c")};
   var data="var Q="+j(Q)+",F="+j(F)+";var norm="+norm.toString()+";("+trRuntime.toString()+")()";
-  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لعبة الكنز</title><style>'+css+'</style></head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لعبة الكنز</title><style>'+css+'</style>
+<style id="studio-template-library-style">
+#studio-template-library{margin:18px 0 8px;padding:20px;border:1px solid rgba(200,164,92,.24);border-radius:22px;background:linear-gradient(145deg,rgba(200,164,92,.07),rgba(28,25,20,.72))}
+#studio-template-library .stl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#studio-template-library h3{margin:0;color:var(--gold);font-size:20px}
+#studio-template-library .stl-head p{margin:4px 0 12px;color:var(--mu);font-size:14px}
+#studio-template-library .stl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:12px 0}
+#studio-template-library .stl-filters{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 10px;scrollbar-width:thin}
+#studio-template-library .stl-filter{flex:none;border:1px solid rgba(200,164,92,.22);border-radius:999px;padding:7px 13px;background:transparent;color:var(--mu);font:600 13px Tajawal;cursor:pointer}
+#studio-template-library .stl-filter[aria-pressed=true]{background:rgba(200,164,92,.16);border-color:var(--gold);color:var(--gold)}
+#studio-template-library .stl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+#studio-template-library .stl-card{position:relative;overflow:hidden;min-height:158px;border:1px solid rgba(200,164,92,.18);border-radius:17px;padding:14px;background:var(--stl-bg);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+#studio-template-library .stl-card strong{font-size:16px}
+#studio-template-library .stl-card p{margin:5px 0 0;font-size:12px;line-height:1.6;color:rgba(255,255,255,.82)}
+#studio-template-library .stl-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#studio-template-library .stl-apply,#studio-template-library .stl-fav{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 11px;background:rgba(0,0,0,.16);color:#fff;font:600 12px Tajawal;cursor:pointer}
+#studio-template-library .stl-fav{font-size:17px;padding:3px 10px}
+#studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
+#studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
+@media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
+</style>
+</head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
 }
 g("t_dl").onclick=async function(){
   var nm=V("t_n"),ms=g("t_m").value.trim(),st=[];
@@ -1386,6 +1341,43 @@ function saveFile(name,html,eid){
   refresh();
 })();
 
+</script>
+
+<script id="studio-template-library">
+(function(){
+  var select=document.getElementById("b_t"),message=document.getElementById("b_m");
+  if(!select||!message||!Array.isArray(window.T)||document.getElementById("studio-template-library"))return;
+  var categories=[["all","الكل"],["romance","رومانسي"],["celebrate","احتفالات"],["family","العائلة"],["heart","مشاعر"],["saved","المفضلة"]];
+  var group=["celebrate","romance","romance","celebrate","family","heart","celebrate","family","family","heart","heart","celebrate","family"];
+  var descriptions=["فرحة وبداية سنة جديدة","كلمات قريبة من القلب","احتفال بذكرياتكم","لحظة بداية العمر","امتنان وحنان","اعتذار وبداية أهدى","إنجاز يستحق الاحتفال","تقدير وسند","صداقة وذكريات","رسالة امتنان","تشجيع وأمل","تهنئة دافئة","استقبال حكاية جديدة"];
+  var favKey="hk_studio_template_favorites_v1",favorites=[];
+  try{var saved=JSON.parse(localStorage.getItem(favKey)||"[]");if(Array.isArray(saved))favorites=saved.filter(function(n){return Number.isInteger(n)&&n>=0&&n<window.T.length;})}catch(e){}
+  var active="all",query="",host=document.createElement("section");host.id="studio-template-library";
+  host.innerHTML='<div class="stl-head"><div><h3>مكتبة التصاميم ✨</h3><p>اختار روح الهدية المناسبة، وطبّق القالب على المعاينة فورًا. تقدر تحفظ قوالبك المفضلة.</p></div><span id="stl-count" aria-live="polite"></span></div><div class="stl-tools"><input id="stl-search" type="search" placeholder="ابحث عن مناسبة أو قالب..." aria-label="ابحث عن قالب"><button class="btn o" id="stl-favorites" type="button">☆ عرض المفضلة</button></div><div class="stl-filters" role="group" aria-label="تصنيفات القوالب"></div><div class="stl-grid" id="stl-grid"></div>';
+  select.parentNode.insertAdjacentElement("afterend",host);
+  var filters=host.querySelector(".stl-filters"),grid=host.querySelector("#stl-grid"),search=host.querySelector("#stl-search"),favBtn=host.querySelector("#stl-favorites"),count=host.querySelector("#stl-count");
+  function persist(){try{localStorage.setItem(favKey,JSON.stringify(favorites));}catch(e){}}
+  function renderFilters(){filters.textContent="";categories.forEach(function(item){var b=document.createElement("button");b.type="button";b.className="stl-filter";b.textContent=item[1];b.setAttribute("aria-pressed",String(active===item[0]));b.onclick=function(){active=item[0];renderFilters();render()};filters.appendChild(b)})}
+  function render(){
+    grid.textContent="";
+    var rows=window.T.map(function(t,i){return{t:t,i:i}}).filter(function(x){var text=(x.t.t+" "+descriptions[x.i]+" "+x.t.m).toLocaleLowerCase();return(active==="all"||(active==="saved"?favorites.indexOf(x.i)>-1:group[x.i]===active))&&(!query||text.indexOf(query)>-1)});
+    count.textContent=rows.length+" قالب";
+    if(!rows.length){var empty=document.createElement("div");empty.className="stl-empty";empty.textContent="مفيش قوالب مطابقة. جرّب كلمة أو تصنيف تاني.";grid.appendChild(empty);return}
+    rows.forEach(function(row){
+      var t=row.t,card=document.createElement("article");card.className="stl-card";card.style.setProperty("--stl-bg","linear-gradient(145deg,"+t.a+","+t.b+")");
+      var copy=document.createElement("div"),title=document.createElement("strong"),desc=document.createElement("p");title.textContent=t.e+" "+t.t;desc.textContent=descriptions[row.i]||"تصميم خاص من حكاية حب";copy.append(title,desc);
+      var actions=document.createElement("div");actions.className="stl-actions";
+      var apply=document.createElement("button");apply.type="button";apply.className="stl-apply";apply.textContent="استخدم القالب";
+      apply.onclick=function(){select.value=String(row.i);select.dispatchEvent(new Event("change",{bubbles:true}));message.value=t.m;message.dispatchEvent(new Event("input",{bubbles:true}));if(typeof window.prev==="function")window.prev();var preview=document.getElementById("b_pv");if(preview)preview.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"})};
+      var fav=document.createElement("button");fav.type="button";fav.className="stl-fav";fav.textContent=favorites.indexOf(row.i)>-1?"★":"☆";fav.setAttribute("aria-label",favorites.indexOf(row.i)>-1?"إزالة من المفضلة":"إضافة للمفضلة");fav.setAttribute("aria-pressed",String(favorites.indexOf(row.i)>-1));
+      fav.onclick=function(){var at=favorites.indexOf(row.i);if(at>-1)favorites.splice(at,1);else favorites.push(row.i);persist();render()};
+      actions.append(apply,fav);card.append(copy,actions);grid.appendChild(card);
+    });
+  }
+  search.addEventListener("input",function(){query=search.value.trim().toLocaleLowerCase();render()});
+  favBtn.onclick=function(){active=active==="saved"?"all":"saved";favBtn.textContent=active==="saved"?"عرض كل القوالب":"☆ عرض المفضلة";renderFilters();render()};
+  renderFilters();render();
+})();
 </script>
 </body>
 </html>

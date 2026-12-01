@@ -150,6 +150,39 @@ details p{line-height:1.85}
 }
 @media(prefers-reduced-motion:reduce){.stage svg{animation:none}}
 
+
+/* Hekaya journey gateway — editorial cards, clear routes and responsive hierarchy */
+#start-journey{position:relative;margin:8px 0 12px;padding:clamp(26px,4vw,42px);border:1px solid rgba(240,217,160,.17);border-radius:30px;background:radial-gradient(ellipse at 8% 0%,rgba(200,164,92,.11),transparent 42%),linear-gradient(145deg,rgba(35,30,32,.82),rgba(22,20,24,.72));overflow:hidden}
+#start-journey:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 15%,rgba(240,217,160,.025),transparent 72%)}
+.journey-heading{position:relative;max-width:760px;margin-bottom:24px}
+.journey-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.04em}
+.journey-kicker:before{content:"";width:22px;height:1px;background:var(--gold);opacity:.7}
+.journey-heading h2{margin:8px 0 5px;font-size:clamp(27px,4.4vw,40px);line-height:1.35}
+.journey-heading .sub{margin:0;line-height:1.85}
+.journey-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.journey-card{position:relative;display:flex;min-width:0;min-height:225px;flex-direction:column;align-items:flex-start;gap:9px;padding:18px;border:1px solid rgba(240,217,160,.15);border-radius:21px;background:linear-gradient(145deg,rgba(47,40,42,.88),rgba(25,22,27,.96));color:var(--tx);text-decoration:none;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+.journey-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 100% 0,rgba(240,217,160,.09),transparent 55%);opacity:.7}
+.journey-card:hover{transform:translateY(-4px);border-color:rgba(240,217,160,.46);box-shadow:0 17px 36px rgba(0,0,0,.22)}
+.journey-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.journey-card-top{position:relative;z-index:1;display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px}
+.journey-card-top i{font-style:normal;color:var(--gold);font-size:19px}
+.journey-card-top small{padding:4px 8px;border:1px solid rgba(240,217,160,.17);border-radius:999px;color:var(--mu);font-size:10px;line-height:1.4}
+.journey-symbol{position:relative;z-index:1;display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(240,217,160,.2);border-radius:15px;background:rgba(240,217,160,.06);font-size:25px}
+.journey-card>strong{position:relative;z-index:1;color:var(--gold);font:700 clamp(18px,2vw,22px) Amiri,"Playfair Display",serif;line-height:1.4}
+html[lang=en] .journey-card>strong{font-family:"Playfair Display",Georgia,serif}
+.journey-card>span:not(.journey-card-top):not(.journey-symbol):not(.journey-link){position:relative;z-index:1;color:var(--mu);font-size:13px;line-height:1.75}
+.journey-link{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:7px;color:var(--gold);font-size:13px;font-weight:700}
+.journey-link b{font-size:18px;transition:transform .2s}
+.journey-card:hover .journey-link b{transform:translateX(-4px)}
+html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
+.journey-primary{border-color:rgba(240,217,160,.35);background:radial-gradient(ellipse at 85% 0,rgba(200,164,92,.18),transparent 62%),linear-gradient(145deg,rgba(57,43,34,.96),rgba(27,23,26,.98))}
+.journey-foot{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:19px;padding-top:17px;border-top:1px solid rgba(240,217,160,.12);color:var(--mu);font-size:13px}
+.journey-foot a{color:var(--gold);font-weight:700;text-decoration:none}
+.journey-foot a:hover{text-decoration:underline;text-underline-offset:4px}
+@media(min-width:760px){.journey-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.journey-card{min-height:270px;padding:20px}}
+@media(max-width:420px){#start-journey{padding:20px 14px;border-radius:23px}.journey-grid{gap:9px}.journey-card{min-height:226px;padding:13px 11px;border-radius:17px}.journey-card-top small{font-size:9px;padding:3px 6px}.journey-symbol{width:42px;height:42px;font-size:22px}.journey-card>strong{font-size:17px}.journey-card>span:not(.journey-card-top):not(.journey-symbol):not(.journey-link){font-size:12px;line-height:1.65}.journey-link{font-size:11px;gap:4px}}
+@media(prefers-reduced-motion:reduce){.journey-card,.journey-link b{transition:none}.journey-card:hover{transform:none}}
+
 </style>
 </head>
 <body data-i18n-page>
@@ -186,6 +219,49 @@ details p{line-height:1.85}
       <g class="bow"><ellipse cx="128" cy="124" rx="20" ry="11" fill="url(#gold)" transform="rotate(-18 128 124)"/><ellipse cx="172" cy="124" rx="20" ry="11" fill="url(#gold)" transform="rotate(18 172 124)"/><circle cx="150" cy="126" r="8" fill="#9c7d3e"/></g>
       <circle class="sp" cx="46" cy="96" r="4" style="animation-delay:.2s"/><circle class="sp" cx="262" cy="74" r="5" style="animation-delay:1.1s"/><circle class="sp" cx="238" cy="190" r="3" style="animation-delay:.7s"/><circle class="sp" cx="30" cy="180" r="3.5" style="animation-delay:1.8s"/><circle class="sp" cx="110" cy="40" r="3" style="animation-delay:2.2s"/><circle class="sp" cx="196" cy="34" r="4" style="animation-delay:1.4s"/>
     </svg>
+  </div>
+</section>
+
+
+<section class="sec rv" id="start-journey">
+  <div class="journey-heading">
+    <span class="journey-kicker" data-i18n="journey_kicker">عالمك يبدأ من هنا</span>
+    <h2 data-i18n="journey_title">إيه الحكاية اللي عايز تعيشها النهارده؟</h2>
+    <p class="sub" data-i18n="journey_sub">اختار تجربتك، وإحنا نوصّلك للمكان اللي يحوّل فكرتك للحظة تستاهل تفضل.</p>
+  </div>
+  <div class="journey-grid">
+    <a class="journey-card journey-primary" href="/create">
+      <span class="journey-card-top"><i>✧</i><small data-i18n="journey_badge_create">الأكثر تميزًا</small></span>
+      <span class="journey-symbol">🎁</span>
+      <strong data-i18n="journey_create_t">اصنع هدية لا تتنسي</strong>
+      <span data-i18n="journey_create_d">رسالة وصور وصوت ومفاجأة بتصميمك، في تجربة واحدة.</span>
+      <span class="journey-link" data-i18n="journey_create_go">ابدأ صناعة هديتك <b>←</b></span>
+    </a>
+    <a class="journey-card" href="/stories">
+      <span class="journey-card-top"><i>♡</i><small data-i18n="journey_badge_memory">لحظاتكم الخاصة</small></span>
+      <span class="journey-symbol">📖</span>
+      <strong data-i18n="journey_memory_t">احفظ حكايتكم</strong>
+      <span data-i18n="journey_memory_d">اجمع الصور والرسائل والتواريخ في مساحة واحدة ترجعولها.</span>
+      <span class="journey-link" data-i18n="journey_memory_go">ادخل عالم الذكريات <b>←</b></span>
+    </a>
+    <a class="journey-card" href="/store">
+      <span class="journey-card-top"><i>✦</i><small data-i18n="journey_badge_store">هدايا على أرض الواقع</small></span>
+      <span class="journey-symbol">🛍️</span>
+      <strong data-i18n="journey_store_t">اختار هدية من المتجر</strong>
+      <span data-i18n="journey_store_d">اكتشف منتجات وهدايا تقدر تضيف لها لمستك الشخصية.</span>
+      <span class="journey-link" data-i18n="journey_store_go">اكتشف المتجر <b>←</b></span>
+    </a>
+    <a class="journey-card" href="/quiz">
+      <span class="journey-card-top"><i>❋</i><small data-i18n="journey_badge_play">شاركوا اللحظة</small></span>
+      <span class="journey-symbol">💞</span>
+      <strong data-i18n="journey_play_t">العبوا واكتشفوا بعض</strong>
+      <span data-i18n="journey_play_d">أسئلة وتحديات لطيفة تقرّب المسافات وتخلق ذكريات جديدة.</span>
+      <span class="journey-link" data-i18n="journey_play_go">ابدأوا اللعب <b>←</b></span>
+    </a>
+  </div>
+  <div class="journey-foot">
+    <span data-i18n="journey_foot">مش عارف تبدأ منين؟</span>
+    <a href="/studio" data-i18n="journey_foot_link">استكشف أدوات حكاية حب واكتشف فكرتك <b>↗</b></a>
   </div>
 </section>
 

@@ -344,3 +344,10 @@ html[data-hk-theme="light"] .story-page .story-privacy-note{border-color:rgba(12
 html[data-hk-theme="light"] .story-page .story-next-steps{background:radial-gradient(460px 180px at 100% 0,rgba(195,153,83,.13),transparent 72%),linear-gradient(145deg,#fffdf8,#f4eadb);border-color:rgba(126,94,56,.22)}
 html[data-hk-theme="light"] .store-empty{background:radial-gradient(360px 140px at 50% 0,rgba(195,153,83,.12),transparent 78%),linear-gradient(145deg,#fffdf8,#f4ecdf);border-color:rgba(126,94,56,.25)}
 @media(max-width:600px){.story-page .story-next-actions{display:grid}.story-page .story-next-actions .btn{width:100%}}
+
+/* Six-item mobile navigation: keep Store visible and comfortably tappable */
+@media(max-width:859px){
+  .hk-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hk-tabs a{font-size:10.5px;gap:3px;padding:8px 1px 7px;white-space:nowrap}
+  .hk-tabs svg{width:21px;height:21px}
+}

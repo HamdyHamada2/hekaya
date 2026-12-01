@@ -126,7 +126,14 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     const price=p=>p.variantList.length?Math.min(...p.variantList.map(v=>v.price==null?p.price:v.price)):p.price;
     visible.sort((a,b)=>sort==="price-low"?price(a)-price(b):sort==="price-high"?price(b)-price(a):sort==="name"?a.name.localeCompare(b.name,"ar"):sort==="newest"?b.id-a.id:(Number(b.featured)-Number(a.featured)||b.id-a.id));
     $("#productCount").textContent="عرض "+visible.length+" من "+products.length+" منتج";
-    if(!visible.length){grid.textContent=query?"مش لاقيين منتجات مطابقة للبحث. جرّب كلمة تانية.":"مفيش منتجات في التصنيف ده حاليًا.";return}
+    if(!visible.length){
+      const empty=h("div",{class:"card store-empty"});
+      empty.append(h("span",{class:"store-empty-icon"},"✦"),
+        h("h3",{},query?"ملقيناش المنتج ده":"مفيش منتجات في التصنيف ده"),
+        h("p",{class:"mu"},query?"جرّب كلمة أقصر أو امسح البحث عشان تشوف كل الهدايا.":"اختار تصنيف تاني أو اعرض كل المنتجات."),
+        h("button",{class:"btn o",type:"button",onclick:()=>{$("#productSearch").value="";categorySelect.value="";renderProducts()}},"عرض كل الهدايا"));
+      grid.append(empty);return
+    }
     visible.forEach(p=>{
       const hasVariants=p.variantList.length>0;
       const available=hasVariants?p.variantList.some(v=>maxFor(p,v)>0):maxFor(p,null)>0;

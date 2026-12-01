@@ -103,7 +103,7 @@
       const tw = el("meta"); tw.name = "twitter:card"; tw.content = "summary"; head.appendChild(tw);
     }
     if ("serviceWorker" in navigator && location.protocol === "https:") {
-      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}), { once: true });
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=8", { updateViaCache: "none" }).catch(() => {}), { once: true });
     }
     top = el("header", "hk-top"); tabs = el("nav", "hk-tabs"); foot = el("footer", "hk-footer");
     tabs.setAttribute("aria-label", "Main");

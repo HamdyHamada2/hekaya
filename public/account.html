@@ -122,7 +122,7 @@ html[data-hk-theme="light"] #panel .card .card{background:rgba(157,113,57,.035);
     <div class="err" id="pw_msg" role="status"></div>
   </form>
   <h2 style="margin-top:24px">هداياي</h2><div id="gifts" class="mu">جاري التحميل…</div>
-  <section class="card" style="margin-top:20px"><h2>حكاياتي وذكرياتي</h2><p class="mu">كل الحكايات والرسائل والألبومات اللي صنعتها من حسابك، في مكان واحد.</p><div id="myMoments" class="mu">جاري تحميل حكاياتك…</div><a class="btn o" href="/stories">اصنع حكاية جديدة</a></section><h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
+  <section class="card" style="margin-top:20px"><h2>حكاياتي وذكرياتي</h2><p class="mu">كل الحكايات والرسائل والألبومات اللي صنعتها من حسابك، في مكان واحد.</p><div id="annualMemoryBox" class="card" style="margin:14px 0;padding:16px;background:linear-gradient(145deg,rgba(212,169,108,.10),rgba(20,18,16,.4));border:1px solid rgba(212,169,108,.25)"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>🎞️ صندوق الذكريات السنوي</b><p class="mu">استرجع ألبوماتك وأجمل لحظات كل سنة.</p></div><select id="memoryYear" aria-label="سنة الذكريات" style="max-width:120px"></select></div><button id="loadMemoryYear" class="btn o" type="button">افتح صندوق السنة</button><div id="annualMemoryResult" class="mu" style="margin-top:12px">جاري تجهيز صندوق الذكريات…</div></div><div id="myMoments" class="mu">جاري تحميل حكاياتك…</div><a class="btn o" href="/stories">اصنع حكاية جديدة</a></section><h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px">تقييمات مشترياتي</h2><div id="myReviews" class="mu">جاري تحميل التقييمات…</div>
 </div>
 </main>
@@ -346,6 +346,24 @@ async function loadOrders(){
 <script>
 (async function(){
  const box=document.getElementById("myMoments");if(!box)return;
+ const yearSelect=document.getElementById("memoryYear"),yearButton=document.getElementById("loadMemoryYear"),yearResult=document.getElementById("annualMemoryResult");
+ const thisYear=new Date().getFullYear();for(let y=thisYear;y>=thisYear-8;y--){const o=document.createElement("option");o.value=String(y);o.textContent=String(y);yearSelect.append(o);}
+ async function loadAnnualRecap(){
+   const year=yearSelect.value;yearButton.disabled=true;yearResult.textContent="بنلمّ لحظات السنة…";
+   try{
+     const response=await fetch("/api/my/memories/recap?year="+encodeURIComponent(year),{credentials:"same-origin"}),data=await response.json();
+     if(!response.ok)throw Error(data.error||"تعذر تحميل صندوق الذكريات.");
+     yearResult.textContent="";
+     const stats=document.createElement("div");stats.className="row";stats.style.flexWrap="wrap";
+     [["الألبومات",data.albumCount],["الصور",data.photoCount],["الفيديوهات",data.videoCount],["كل اللحظات",data.mediaCount]].forEach(([label,value])=>{const tile=document.createElement("div");tile.className="card";tile.style.cssText="flex:1;min-width:100px;text-align:center;padding:12px;background:rgba(212,169,108,.07)";const strong=document.createElement("b");strong.textContent=String(value);strong.style.cssText="display:block;font-size:25px;color:var(--gold)";const small=document.createElement("span");small.textContent=label;small.className="mu";tile.append(strong,small);stats.append(tile)});
+     yearResult.append(stats);
+     if(!data.albumCount){const empty=document.createElement("p");empty.className="mu";empty.textContent="السنة دي لسه مستنية أول ذكرى ليك. ابدأ ألبوم جديد وخلي اللحظة تعيش ❤️";yearResult.append(empty);}
+     (data.albums||[]).forEach(album=>{const card=document.createElement("div");card.className="card";card.style.margin="10px 0";const title=document.createElement("b");title.textContent=album.title||"ألبوم ذكريات";const meta=document.createElement("p");meta.className="mu";meta.textContent=new Date(album.createdAt).toLocaleDateString("ar-EG")+" · "+album.mediaCount+" وسائط · "+album.photoCount+" صور · "+album.videoCount+" فيديو";const link=document.createElement("a");link.className="btn o";link.href="/stories?id="+encodeURIComponent(album.id);link.textContent="استرجع الألبوم";card.append(title,meta,link);if(Array.isArray(album.highlights)&&album.highlights.length){const caption=document.createElement("p");caption.className="mu";caption.textContent="من لحظاته: "+album.highlights.filter(Boolean).join(" · ");card.append(caption)}yearResult.append(card)});
+     if(data.truncated){const note=document.createElement("p");note.className="mu";note.textContent="نعرض أحدث 40 ألبومًا في الصندوق؛ باقي ألبومات السنة ما زالت محفوظة.";yearResult.append(note);}
+   }catch(e){yearResult.textContent="صندوق الذكريات متاح بعد تسجيل الدخول، أو حاول مرة تانية.";}
+   finally{yearButton.disabled=false;}
+ }
+ yearButton.addEventListener("click",loadAnnualRecap);loadAnnualRecap();
  const labels={story:"حكايتنا",future:"رسالة للمستقبل",album:"ألبوم ذكرياتنا",vouchers:"كوبونات المشاعر",countdown:"عداد المناسبات",daily:"مفاجأة كل يوم"};
  let local=[];try{local=JSON.parse(localStorage.getItem("hk_moments")||"[]")}catch(e){}
  let remote=[];try{const r=await fetch("/api/my/moments",{credentials:"same-origin"});if(r.ok){const d=await r.json();remote=d.moments||[]}}catch(e){}
@@ -355,7 +373,7 @@ async function loadOrders(){
  all.forEach(item=>{
    const card=document.createElement("div");card.className="card";card.style.margin="12px 0";
    const title=document.createElement("b");title.textContent=item.title||labels[item.kind]||"حكاية جديدة";
-   const meta=document.createElement("p");meta.className="mu";meta.textContent=(labels[item.kind]||"حكاية")+" · "+(item.createdAt?new Date(item.createdAt).toLocaleDateString("ar-EG"):"محفوظة على الجهاز");
+   const meta=document.createElement("p");meta.className="mu";meta.textContent=(item.kind==="album"?"📸 ألبوم مستقل · ": "")+(labels[item.kind]||"حكاية")+" · "+(item.createdAt?new Date(item.createdAt).toLocaleDateString("ar-EG"):"محفوظة على الجهاز");
    const row=document.createElement("div");row.className="row";
    if(item.kind==="future"&&!item.url){const note=document.createElement("span");note.className="mu";note.textContent="مفتاح الرسالة محفوظ على جهاز الإنشاء؛ استخدم الرابط الكامل الذي احتفظت به.";row.append(note)}else{const open=document.createElement("a");open.className="btn o";open.href=item.url||("/stories?id="+encodeURIComponent(item.id));open.textContent="فتح الحكاية";row.append(open)}
    if(item.remote){const del=document.createElement("button");del.type="button";del.className="btn o";del.textContent="حذف";del.onclick=async()=>{if(!confirm("تحب تحذف الحكاية دي نهائيًا؟"))return;del.disabled=true;try{const rr=await fetch("/api/my/moments/"+encodeURIComponent(item.id),{method:"DELETE",headers:{"Content-Type":"application/json"},body:"{}",credentials:"same-origin"});if(!rr.ok)throw Error("تعذر الحذف");card.remove()}catch(e){del.disabled=false;alert("ماقدرناش نحذف الحكاية دلوقتي.")}};row.append(del)}

@@ -1104,6 +1104,60 @@ async function route(req, env, ctx) {
     return J({year,albumCount:albums.length,mediaCount:media,photoCount:photos,videoCount:videos,albums:albums.slice(0,40),truncated:albums.length>40||listed.list_complete===false});
   }
 
+  // Private annual memory film: media is returned only to its authenticated owner.
+  if (p === "/api/my/memories/film" && m === "GET") {
+    needUser(user);
+    const year = Number(url.searchParams.get("year") || new Date().getFullYear());
+    if (!Number.isInteger(year) || year < 2000 || year > 2200) return E("bad_input");
+    const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});
+    const albums = [];
+    for (const key of listed.keys) {
+      const metaRaw = await env.GIFTS.get(key.name);
+      if (!metaRaw) continue;
+      let meta; try { meta = JSON.parse(metaRaw); } catch { continue; }
+      if (meta.kind !== "album" || !/^[A-Za-z0-9_-]{16}$/.test(meta.id || "")) continue;
+      const raw = await env.GIFTS.get("moment:" + meta.id);
+      if (!raw) continue;
+      let album; try { album = JSON.parse(raw); } catch { continue; }
+      if (album.userId !== user.id || album.kind !== "album") continue;
+      const memoryYear = Number(album.data?.year || new Date(meta.createdAt).getFullYear());
+      if (memoryYear !== year) continue;
+      albums.push({id:meta.id,title:String(album.title || "ألبوم ذكريات").slice(0,90),createdAt:Number(album.createdAt || meta.createdAt || 0),data:album.data || {}});
+    }
+    albums.sort((a,b)=>a.createdAt-b.createdAt);
+    const slides = [];
+    let mediaChars = 0, omittedCount = 0;
+    for (const album of albums) {
+      const items = Array.isArray(album.data.items) ? album.data.items : [];
+      const audioUrl = typeof album.data.audioUrl === "string" && /^https:\/\//i.test(album.data.audioUrl) ? album.data.audioUrl.slice(0,1000) : "";
+      for (const item of items) {
+        const mediaUrl = typeof item?.url === "string" ? item.url : "";
+        const isVideo = item?.type === "video" || /^data:video\//i.test(mediaUrl) || /\.(mp4|webm)(?:[?#]|$)/i.test(mediaUrl);
+        const allowedMedia = /^https:\/\//i.test(mediaUrl) || (!isVideo && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl)) || (isVideo && /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl));
+        if (!allowedMedia || mediaUrl.length > 1800000) { omittedCount++; continue; }
+        if (slides.length >= 30 || mediaChars + mediaUrl.length > 2500000) { omittedCount++; continue; }
+        mediaChars += mediaUrl.length;
+        slides.push({
+          id:album.id,
+          albumTitle:album.title,
+          createdAt:album.createdAt,
+          caption:String(item.caption || "لحظة تستحق الحفظ").slice(0,120),
+          type:isVideo ? "video" : "image",
+          url:mediaUrl,
+          audioUrl
+        });
+      }
+    }
+    return J({
+      year,
+      albumCount:albums.length,
+      slideCount:slides.length,
+      slides,
+      omittedCount,
+      truncated:omittedCount>0 || listed.list_complete===false
+    });
+  }
+
   if (p === "/api/my/moments" && m === "GET") {
     needUser(user);
     const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});

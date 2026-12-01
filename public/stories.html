@@ -71,7 +71,15 @@
 <a class="type" href="/quiz" style="text-decoration:none"><i>💞</i><b>لعبة اعرفني</b><span>اختبروا قد إيه عارفين بعض.</span></a></div>
 <form class="panel" id="form"><h2 id="heading">🧵 اصنعوا حكايتكم</h2><div class="two"><label class="field">عنوان الحكاية<input id="title" maxlength="90" required placeholder="حكايتنا من أول يوم"></label><label class="field">اسم صاحب الحكاية<input id="owner" maxlength="40" required placeholder="اسمك أو اسمكم"></label></div><div id="fields"></div><p class="hint">الرابط غير قابل للتخمين بسهولة وصالح لمدة سنة. تجنبوا مشاركة بيانات أو صور خاصة.</p><p class="hint story-privacy-note">🔐 روابط الحكايات المحفوظة في «حكاياتي» تظهر على نفس الجهاز والمتصفح فقط.</p><button class="btn lg" id="submit">اصنع الرابط وشارك الحكاية ✨</button><div class="status" id="status"></div></form>
 <section class="panel hidden" id="created"><h2>حكايتكم جاهزة ❤️</h2><div class="share" id="url"></div><p class="hint" id="secretNote" hidden>مهم: مفتاح الرسالة موجود في آخر الرابط. احتفظ بالرابط كاملًا؛ لو فقدت الجزء بعد علامة # مش هتقدر تفك تشفير الرسالة.</p><div class="actions"><button class="btn" id="copy">نسخ الرابط</button><a class="btn o" id="open" target="_blank" rel="noopener">معاينة</a><a class="btn o" id="wa" target="_blank" rel="noopener">واتساب</a></div></section></div>
-<section id="viewer" class="hidden"></section><section class="panel" id="mine"><h2>الحكايات اللي صنعتها من الجهاز ده</h2><div id="mineList" class="hint">لسه مفيش روابط محفوظة هنا.</div></section></main>
+<section id="viewer" class="hidden"></section><section class="panel" id="mine"><h2>الحكايات اللي صنعتها من الجهاز ده</h2><div id="mineList" class="hint">لسه مفيش روابط محفوظة هنا.</div></section>
+<section class="story-next-steps">
+  <div class="story-next-copy"><span class="hint">والحكاية لسه مكملة</span><h2>خلّي المفاجأة أكبر من مجرد ذكرى</h2><p>حوّل الكلمات لهدية رقمية، أو اختار هدية جاهزة توصل لحد البيت.</p></div>
+  <div class="story-next-actions">
+    <a class="btn" href="/create">اصنع هدية رقمية 🎁</a>
+    <a class="btn o" href="/store">اكتشف هدايا المتجر 🛍️</a>
+    <a class="btn o" href="/studio#phrases">اختار رسالة من المكتبة 💌</a>
+  </div>
+</section></main>
 <script src="/shell.js"></script><script>
 (()=>{const $=s=>document.querySelector(s),params=new URLSearchParams(location.search);let kind="story",share="";
 const defs={

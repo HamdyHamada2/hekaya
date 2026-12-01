@@ -240,6 +240,45 @@
     const ti = document.querySelector("title[data-i18n]"); if (ti) document.title = t(ti.getAttribute("data-i18n"));
   }
 
+  function installPageExperience() {
+    document.body.classList.add("hk-page-enter");
+    const intros = {
+      "/store": ["عالم الهدايا المختارة", "اختار هدية تليق بالحكاية", "اكتشف منتجات مختارة، وقارن التفاصيل، واجعل كل هدية تحمل لمستك."],
+      "/account": ["مساحتك الخاصة", "كل حكاياتك في مكان واحد", "تابع هداياك وطلباتك وذكرياتك، وارجع بسهولة لآخر تجربة بدأتها."],
+      "/studio": ["مساحة الإبداع", "حوّل إحساسك إلى تصميم", "اكتب، خصّص، جرّب القوالب، وشاهد فكرتك قبل ما تشاركها."],
+      "/quiz": ["وقتكم مع بعض", "كل سؤال يقرّب المسافات", "ابدأوا لعبة خفيفة، اكتشفوا إجابات بعض، واصنعوا ذكرى جديدة."],
+      "/stories": ["مساحة الذكريات", "احفظوا التفاصيل اللي تستاهل", "من أول حكاية لرسالة المستقبل وألبوم الصور، اجمعوا لحظاتكم في مكان واحد."]
+    };
+    const data = intros[path], main = document.querySelector("main.w,main");
+    if (data && main && !main.querySelector(":scope > .hk-page-intro")) {
+      const first = main.firstElementChild;
+      const ownHero = first && ["hero","story-hero","quiz-hero","studio-hero"].some(c => first.classList.contains(c));
+      if (!ownHero) {
+        const intro = el("section","hk-page-intro");
+        intro.innerHTML = "<small></small><strong></strong><span></span>";
+        intro.querySelector("small").textContent = data[0];
+        intro.querySelector("strong").textContent = data[1];
+        intro.querySelector("span").textContent = data[2];
+        main.insertBefore(intro, first || null);
+      }
+    }
+    const region = el("div","hk-toast-region");
+    region.setAttribute("aria-live","polite");
+    region.setAttribute("aria-atomic","true");
+    document.body.appendChild(region);
+    window.HK.notify = function(message, kind) {
+      const toast = el("div","hk-toast");
+      toast.dataset.kind = kind === "error" ? "error" : kind === "success" ? "success" : "info";
+      toast.textContent = String(message || "");
+      region.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add("is-visible"));
+      window.setTimeout(() => {
+        toast.classList.remove("is-visible");
+        window.setTimeout(() => toast.remove(),240);
+      },3200);
+    };
+  }
+
   window.HK = {
     t, get lang() { return lang; },
     setLang(l) {
@@ -261,7 +300,7 @@
   }
   function init() {
     if (!document.body.hasAttribute("data-i18n-page")) lang = "ar";
-    applyTheme(); build(); render(); apply(); inited = true; syncUserNav();
+    applyTheme(); build(); render(); apply(); inited = true; installPageExperience(); syncUserNav();
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) window.setInterval(rotateNote, 6500);
     const updateScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;

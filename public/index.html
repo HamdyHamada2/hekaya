@@ -360,7 +360,7 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
     els.forEach(function(e){io.observe(e)});
     setTimeout(function(){els.forEach(function(e){e.classList.add("in")})},2500);
   }
-  var mood=document.getElementById("homeMood"),hour=new Date().getHours(),productsBox=document.getElementById("homeProducts"),loadedProducts=[];
+  var mood=document.getElementById("homeMood"),hour=new Date().getHours(),productsBox=document.getElementById("homeProducts"),loadedProducts=[],productsFailed=false;
   function language(){return window.HK&&HK.lang==="en"?"en":"ar"}
   var copy={
     ar:{empty:"لسه بنجهّز اختيارات المتجر. تقدر تشوف كل المنتجات من هنا.",error:"تعذر تحميل المنتجات دلوقتي. افتح المتجر.",details:"اكتشف التفاصيل",view:"شوف الهدية ←",resumeTitle:"ذكرياتك لسه بتكبر",resumeCopy:"عندك {n} تجربة محفوظة على الجهاز ده.",resumeButton:"استكمل تجربتك",countdown:"افتح العد التنازلي ←"},
@@ -375,7 +375,7 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
   function renderProducts(){
     if(!productsBox)return;
     var lang=language(),t=copy[lang];productsBox.textContent="";
-    if(!loadedProducts.length){var empty=document.createElement("div");empty.className="home-products-empty";empty.textContent=t.empty;productsBox.appendChild(empty);return}
+    if(productsFailed||!loadedProducts.length){var empty=document.createElement("div");empty.className="home-products-empty";empty.textContent=productsFailed?t.error:t.empty;productsBox.appendChild(empty);return}
     loadedProducts.forEach(function(p){
       var card=document.createElement("a");card.className="home-product";card.href="/product/"+encodeURIComponent(p.slug||p.id);
       if(p.image){var img=document.createElement("img");img.src=p.image;img.alt=p.name||(lang==="en"?"Hekaya gift":"هدية من حكاية حب");img.loading="lazy";card.appendChild(img)}
@@ -420,7 +420,7 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
       }
       loadedProducts=products.filter(available).sort(function(a,b){return Number(b.featured)-Number(a.featured)||Number(b.id)-Number(a.id)}).slice(0,4);
       renderProducts();
-    }).catch(function(){productsBox.textContent="";var empty=document.createElement("div");empty.className="home-products-empty";empty.textContent=copy[language()].error;productsBox.appendChild(empty)});
+    }).catch(function(){productsFailed=true;renderProducts()});
   }
   renderSavedExperience();setMood(language());
   document.addEventListener("hk:lang",function(e){var lang=e.detail==="en"?"en":"ar";setMood(lang);renderProducts();renderSavedExperience()});

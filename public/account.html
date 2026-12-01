@@ -553,7 +553,7 @@ async function loadOrders(){
    filmMediaWrap.append(media);
    filmCounter.textContent="اللحظة "+(filmIndex+1)+" من "+filmSlides.length;
    filmSlideTitle.textContent=slide.albumTitle||"ألبوم ذكريات";
-   filmCaption.textContent=slide.caption||"لحظة تستحق الحفظ ❤️";
+   filmCaption.textContent=(slide.contributorName?"مساهمة من "+slide.contributorName+" · ":"")+(slide.caption||"لحظة تستحق الحفظ ❤️");
    filmStart.hidden=true;filmPrev.hidden=false;filmPlay.hidden=false;filmNext.hidden=false;filmSound.hidden=!slide.audioUrl;filmNext.textContent=filmIndex===filmSlides.length-1?"النهاية":"التالي";
    filmPlay.textContent=filmPlaying?"إيقاف مؤقت":"متابعة الفيلم";
    updateFilmProgress();updateFilmAudio(slide);

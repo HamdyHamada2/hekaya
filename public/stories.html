@@ -13,6 +13,52 @@
 .field input[type=file]{padding:10px}
 @media(max-width:600px){.types{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.type{padding:13px;min-height:138px}.type b{font-size:16px}.type span{font-size:12px}.story-hero{border-radius:20px}.panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){.type{transition:none}}
+
+/* Story studio: guided creation flow and immersive memory viewer */
+.story-hero{text-align:center;min-height:230px;display:grid;align-content:center;justify-items:center;gap:12px}
+.story-hero:after{content:"✦  ✧  ✦";display:block;color:rgba(240,217,160,.52);letter-spacing:12px;font-size:15px}
+.story-hero .hint{font-size:11px;font-weight:700;letter-spacing:.22em}
+.story-hero h1{font-size:clamp(36px,7vw,60px);margin:0;line-height:1.25}
+.story-hero p{font-size:clamp(15px,2vw,18px);line-height:1.9}
+#creator>h2{font-size:clamp(25px,4vw,34px);margin-bottom:18px}
+.types{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:20px 0 26px}
+.type{position:relative;min-height:160px;align-content:start;padding:20px;border-radius:20px;text-decoration:none;overflow:hidden}
+.type:after{content:"";position:absolute;inset:auto -25% -70% -25%;height:100%;background:radial-gradient(ellipse,rgba(240,217,160,.11),transparent 68%);opacity:0;transition:opacity .25s}
+.type:hover:after,.type.active:after{opacity:1}
+.type.active{background:linear-gradient(145deg,rgba(64,49,39,.8),rgba(28,24,29,.98));box-shadow:0 0 0 1px rgba(240,217,160,.08),0 16px 36px rgba(0,0,0,.18)}
+.type i{width:52px;height:52px;border-radius:17px;font-size:29px}
+.type b{font-size:19px}
+.type span{font-size:14px;line-height:1.65}
+.panel{border-radius:24px;padding:clamp(18px,3vw,30px);background:linear-gradient(145deg,rgba(36,31,37,.94),rgba(23,21,25,.98));border-color:rgba(240,217,160,.16)}
+.panel h2{font-size:clamp(24px,4vw,32px)}
+.field{margin:15px 0;gap:9px}
+.field input,.field textarea{border-radius:14px}
+.field textarea{line-height:1.8}
+.field small{font-weight:400}
+#submit{width:100%;margin-top:10px}
+.status{padding-top:7px}
+#created{box-shadow:0 20px 54px rgba(0,0,0,.18)}
+.share{border-color:rgba(240,217,160,.22);background:rgba(10,9,11,.45);font-size:14px}
+.actions>*{flex:1 1 145px}
+#viewer .panel{padding:clamp(22px,4vw,38px);min-height:240px}
+#viewer h1{font-size:clamp(32px,6vw,48px);color:var(--gold)}
+.timeline{margin-inline:8px 0;padding-inline-start:20px}
+.timeline .item{position:relative;border-color:rgba(240,217,160,.15);border-radius:16px;padding:17px}
+.timeline .item:before{content:"";position:absolute;inset-inline-start:-27px;top:22px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px rgba(240,217,160,.1)}
+.album{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.album .item{margin:0;padding:9px;border-radius:17px}
+.album img{border-radius:12px}
+.voucher{min-height:110px;border-radius:18px;background:linear-gradient(145deg,rgba(240,217,160,.08),rgba(240,217,160,.02));font-weight:700;transition:transform .2s,border-color .2s}
+.voucher:not(:disabled):hover{transform:translateY(-2px);border-color:var(--rose)}
+.countdown{gap:10px}
+.countdown div{border:1px solid rgba(240,217,160,.15);border-radius:16px;background:rgba(10,9,11,.3)}
+.countdown b{font-size:clamp(24px,5vw,36px)}
+.locked{border-color:rgba(240,217,160,.2);background:rgba(240,217,160,.035);border-radius:20px}
+@media(min-width:720px){.types{grid-template-columns:repeat(3,minmax(0,1fr))}.album{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1050px){.types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.story-hero{min-height:205px;margin-top:16px;padding:28px 16px}.types{gap:9px}.type{min-height:145px;padding:14px}.type i{width:44px;height:44px;font-size:25px}.type b{font-size:16px}.type span{font-size:12px}.album{gap:9px}.album .item{padding:7px}.panel{border-radius:19px}}
+@media(prefers-reduced-motion:reduce){.type:after,.voucher{transition:none}}
+
 </style></head><body><div id="hdr"></div><main class="w">
 <header class="hero"><div class="hint">HEKAYA · OUR LITTLE UNIVERSE</div><h1>كل حكاية تستاهل تعيش ✨</h1><p>مساحة تجمع تفاصيلكم ورسائلكم واللحظات اللي بتحبوا تفتكروها. اصنعوا حاجة تخصكم وشاركوها برابط واحد.</p></header>
 <div id="creator"><h2>اختاروا الحكاية اللي عايزين تصنعوها</h2><div class="types" id="types">

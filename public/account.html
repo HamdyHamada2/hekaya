@@ -49,6 +49,48 @@
 html[data-hk-theme="light"] #auth{background:linear-gradient(145deg,#fffdf8,#f5eee4);border-color:rgba(126,94,56,.2)}
 html[data-hk-theme="light"] #hello{background:radial-gradient(ellipse at 12% 0%,rgba(212,169,108,.2),transparent 48%),linear-gradient(125deg,#fffaf1,#eee4d6)}
 html[data-hk-theme="light"] #panel .card .card{background:rgba(157,113,57,.035);border-color:rgba(126,94,56,.15)}
+
+/* Hekaya Memories — cinematic annual film viewer */
+.memory-film-entry{display:grid;gap:8px;margin:15px 0 4px;padding:15px;border:1px solid rgba(240,217,160,.2);border-radius:17px;background:radial-gradient(ellipse at 100% 0,rgba(212,169,108,.13),transparent 70%),rgba(12,11,14,.2)}
+.memory-film-entry .btn{width:100%;min-height:48px;font-weight:800}
+.memory-film-entry small{color:var(--mu);line-height:1.7}
+.memory-film-dialog{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#100f12;color:#f7f0e4;overflow:auto}
+.memory-film-dialog::backdrop{background:rgba(4,3,5,.88);backdrop-filter:blur(12px)}
+.memory-film-dialog[open]{display:flex;align-items:stretch;justify-content:center}
+.memory-film-shell{display:flex;flex-direction:column;gap:14px;width:min(100%,1100px);min-height:100%;padding:clamp(14px,3vw,28px);margin:auto}
+.memory-film-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.memory-film-brand{display:grid;gap:3px}
+.memory-film-brand small{color:#d9bc7c;font:700 10px Inter,sans-serif;letter-spacing:.2em}
+.memory-film-brand strong{font:700 clamp(20px,4vw,28px) Amiri,serif;color:#f0d9a0}
+.memory-film-close{flex:none;width:42px;height:42px;border:1px solid rgba(240,217,160,.25);border-radius:50%;background:rgba(255,255,255,.04);color:#f7f0e4;font-size:25px;cursor:pointer}
+.memory-film-progress{height:3px;border-radius:99px;background:rgba(240,217,160,.15);overflow:hidden}
+.memory-film-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#9b7836,#f0d9a0);transition:width .35s ease}
+.memory-film-stage{position:relative;display:grid;place-items:center;flex:1;min-height:240px;max-height:62vh;overflow:hidden;border:1px solid rgba(240,217,160,.19);border-radius:24px;background:radial-gradient(ellipse at 50% 15%,rgba(212,169,108,.18),transparent 60%),linear-gradient(145deg,#282127,#141216);box-shadow:0 24px 70px rgba(0,0,0,.36)}
+.memory-film-opening{display:grid;justify-items:center;gap:12px;padding:28px;text-align:center}
+.memory-film-opening .mark{font-size:34px;color:#f0d9a0}
+.memory-film-opening h2{margin:0;color:#f0d9a0;font:700 clamp(28px,6vw,52px) Amiri,serif}
+.memory-film-opening p{max-width:560px;margin:0;color:#d5c9b7;line-height:1.9}
+.memory-film-media{display:grid;place-items:center;width:100%;height:100%;min-height:240px;animation:memory-film-reveal .55s ease both}
+.memory-film-media img,.memory-film-media video{display:block;width:100%;height:100%;max-height:62vh;object-fit:contain;background:#09080a}
+.memory-film-media video{max-height:58vh}
+@keyframes memory-film-reveal{from{opacity:.45;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
+.memory-film-copy{display:grid;gap:4px;text-align:center;min-height:62px}
+.memory-film-copy small{color:#d9bc7c;font-weight:700}
+.memory-film-copy h3{margin:0;color:#f0d9a0;font:700 clamp(20px,3vw,27px) Amiri,serif}
+.memory-film-copy p{margin:0;color:#e6ddcf;line-height:1.75}
+.memory-film-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px}
+.memory-film-controls .btn{min-width:112px}
+.memory-film-controls button:disabled{opacity:.4}
+.memory-film-note{margin:0;text-align:center;color:#aa9d8e;font-size:12px;line-height:1.6}
+html[data-hk-theme="light"] .memory-film-entry{background:radial-gradient(ellipse at 100% 0,rgba(195,153,83,.12),transparent 70%),#fffaf2;border-color:rgba(126,94,56,.22)}
+@media(max-width:600px){
+ .memory-film-shell{gap:11px;padding:12px}
+ .memory-film-stage{min-height:230px;max-height:56vh;border-radius:17px}
+ .memory-film-media img,.memory-film-media video{max-height:56vh}
+ .memory-film-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .memory-film-controls .btn,.memory-film-controls button{width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.memory-film-progress span,.memory-film-media{transition:none;animation:none}}
 </style></head><body>
 <div id="hdr"></div>
 <main class="w">
@@ -122,7 +164,7 @@ html[data-hk-theme="light"] #panel .card .card{background:rgba(157,113,57,.035);
     <div class="err" id="pw_msg" role="status"></div>
   </form>
   <h2 style="margin-top:24px">هداياي</h2><div id="gifts" class="mu">جاري التحميل…</div>
-  <section class="card" style="margin-top:20px"><h2>حكاياتي وذكرياتي</h2><p class="mu">كل الحكايات والرسائل والألبومات اللي صنعتها من حسابك، في مكان واحد.</p><div id="annualMemoryBox" class="card" style="margin:14px 0;padding:16px;background:linear-gradient(145deg,rgba(212,169,108,.10),rgba(20,18,16,.4));border:1px solid rgba(212,169,108,.25)"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>🎞️ صندوق الذكريات السنوي</b><p class="mu">استرجع ألبوماتك وأجمل لحظات كل سنة.</p></div><select id="memoryYear" aria-label="سنة الذكريات" style="max-width:120px"></select></div><button id="loadMemoryYear" class="btn o" type="button">افتح صندوق السنة</button><div id="annualMemoryResult" class="mu" style="margin-top:12px">جاري تجهيز صندوق الذكريات…</div></div><div id="myMoments" class="mu">جاري تحميل حكاياتك…</div><div class="row" style="gap:9px;flex-wrap:wrap"><a class="btn o" href="/stories">اصنع حكاية جديدة</a><a class="btn" href="/stories?new=album">📸 أنشئ ألبوم ذكريات</a></div></section><h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
+  <section class="card" style="margin-top:20px"><h2>حكاياتي وذكرياتي</h2><p class="mu">كل الحكايات والرسائل والألبومات اللي صنعتها من حسابك، في مكان واحد.</p><div id="annualMemoryBox" class="card" style="margin:14px 0;padding:16px;background:linear-gradient(145deg,rgba(212,169,108,.10),rgba(20,18,16,.4));border:1px solid rgba(212,169,108,.25)"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>🎞️ صندوق الذكريات السنوي</b><p class="mu">استرجع ألبوماتك وأجمل لحظات كل سنة.</p></div><select id="memoryYear" aria-label="سنة الذكريات" style="max-width:120px"></select></div><button id="loadMemoryYear" class="btn o" type="button">افتح صندوق السنة</button><div class="memory-film-entry"><button id="startMemoryFilm" class="btn" type="button">🎬 شاهد فيلم ذكريات السنة</button><small>عرض سينمائي خاص يجمع صورك وفيديوهاتك وتعليقات ألبومات السنة المختارة. لا ينشئ ملف فيديو قابلًا للتنزيل.</small><div id="memoryFilmStatus" class="mu" role="status"></div></div><div id="annualMemoryResult" class="mu" style="margin-top:12px">جاري تجهيز صندوق الذكريات…</div><dialog id="memoryFilmDialog" class="memory-film-dialog" aria-label="فيلم ذكريات حكاية حب"><div class="memory-film-shell"><header class="memory-film-head"><div class="memory-film-brand"><small>HEKAYA MEMORIES</small><strong>فيلم ذكريات <span id="filmYearLabel"></span></strong></div><button id="closeMemoryFilm" class="memory-film-close" type="button" aria-label="إغلاق الفيلم">×</button></header><div class="memory-film-progress" aria-label="تقدم الفيلم"><span id="filmProgressFill"></span></div><div id="filmStage" class="memory-film-stage"><div id="filmOpening" class="memory-film-opening"><span class="mark">✦</span><h2>كل لحظة ليها حكاية</h2><p>بنرتّب ذكريات السنة في رحلة صغيرة من الصور والكلمات والتفاصيل اللي تستاهل تفضل عايشة.</p></div><div id="filmMediaWrap" class="memory-film-media" hidden></div></div><div class="memory-film-copy"><small id="filmCounter">استعد لرحلة الذكريات</small><h3 id="filmSlideTitle">حكايتك في سنة <span id="filmCopyYear"></span></h3><p id="filmCaption">ابدأ المشاهدة وخلي كل لحظة تحكي.</p></div><div class="memory-film-controls"><button id="filmStart" class="btn" type="button">ابدأ الفيلم ✨</button><button id="filmPrev" class="btn o" type="button" hidden>السابق</button><button id="filmPlay" class="btn o" type="button" hidden>إيقاف مؤقت</button><button id="filmNext" class="btn o" type="button" hidden>التالي</button><button id="filmSound" class="btn o" type="button" hidden>تشغيل الموسيقى</button><button id="filmFullscreen" class="btn o" type="button">ملء الشاشة</button></div><p id="filmNote" class="memory-film-note">الفيلم خاص بحسابك، ويمكنك إغلاقه في أي وقت.</p></div></dialog></div><div id="myMoments" class="mu">جاري تحميل حكاياتك…</div><div class="row" style="gap:9px;flex-wrap:wrap"><a class="btn o" href="/stories">اصنع حكاية جديدة</a><a class="btn" href="/stories?new=album">📸 أنشئ ألبوم ذكريات</a></div></section><h2 style="margin-top:24px">طلباتي</h2><div id="orders" class="mu">جاري التحميل…</div>
   <h2 style="margin-top:24px">تقييمات مشترياتي</h2><div id="myReviews" class="mu">جاري تحميل التقييمات…</div>
 </div>
 </main>
@@ -363,7 +405,119 @@ async function loadOrders(){
    }catch(e){yearResult.textContent="صندوق الذكريات متاح بعد تسجيل الدخول، أو حاول مرة تانية.";}
    finally{yearButton.disabled=false;}
  }
+ 
  yearButton.addEventListener("click",loadAnnualRecap);loadAnnualRecap();
+
+ // Cinematic, owner-only annual memories film.
+ const filmButton=document.getElementById("startMemoryFilm");
+ const filmStatus=document.getElementById("memoryFilmStatus");
+ const filmDialog=document.getElementById("memoryFilmDialog");
+ const filmStage=document.getElementById("filmStage");
+ const filmOpening=document.getElementById("filmOpening");
+ const filmMediaWrap=document.getElementById("filmMediaWrap");
+ const filmYearLabel=document.getElementById("filmYearLabel");
+ const filmCopyYear=document.getElementById("filmCopyYear");
+ const filmCounter=document.getElementById("filmCounter");
+ const filmSlideTitle=document.getElementById("filmSlideTitle");
+ const filmCaption=document.getElementById("filmCaption");
+ const filmProgress=document.getElementById("filmProgressFill");
+ const filmStart=document.getElementById("filmStart");
+ const filmPrev=document.getElementById("filmPrev");
+ const filmPlay=document.getElementById("filmPlay");
+ const filmNext=document.getElementById("filmNext");
+ const filmSound=document.getElementById("filmSound");
+ const filmFullscreen=document.getElementById("filmFullscreen");
+ const filmClose=document.getElementById("closeMemoryFilm");
+ let filmSlides=[],filmIndex=-1,filmTimer=0,filmPlaying=false,filmSoundOn=false,filmAudio=null,currentAudioUrl="",filmTruncated=false;
+ function stopFilmTimer(){if(filmTimer){clearTimeout(filmTimer);filmTimer=0}}
+ function stopFilmAudio(){if(filmAudio){filmAudio.pause();filmAudio.removeAttribute("src");filmAudio.load()}currentAudioUrl=""}
+ function updateFilmProgress(){filmProgress.style.width=filmSlides.length?Math.max(0,Math.min(100,((filmIndex+1)/filmSlides.length)*100))+"%":"0%"}
+ function updateFilmAudio(slide){
+   const src=slide&&slide.audioUrl?slide.audioUrl:"";
+   filmSound.disabled=!src;
+   filmSound.textContent=src?(filmSoundOn?"كتم الموسيقى":"تشغيل الموسيقى"):"لا توجد موسيقى";
+   if(!src){stopFilmAudio();return}
+   if(!filmAudio)filmAudio=new Audio();
+   if(src!==currentAudioUrl){filmAudio.pause();filmAudio.src=src;filmAudio.loop=true;currentAudioUrl=src}
+   filmAudio.muted=!filmSoundOn;
+   if(filmSoundOn)filmAudio.play().catch(()=>{filmSoundOn=false;filmAudio.muted=true;filmSound.textContent="تشغيل الموسيقى"});
+ }
+ function showFilmOpening(isEnd){
+   stopFilmTimer();filmPlaying=false;
+   filmMediaWrap.hidden=true;filmMediaWrap.replaceChildren();filmOpening.hidden=false;
+   filmOpening.replaceChildren();
+   const mark=document.createElement("span");mark.className="mark";mark.textContent=isEnd?"✧":"✦";
+   const heading=document.createElement("h2");heading.textContent=isEnd?"والحكاية لسه مكملة":"كل لحظة ليها حكاية";
+   const paragraph=document.createElement("p");paragraph.textContent=isEnd?"دي كانت "+filmSlides.length+" لحظة من ذكرياتك. احتفظ بيها، لأن أجمل الحكايات لسه قدامك.":"بنرتّب ذكريات سنة "+yearSelect.value+" في رحلة صغيرة من الصور والكلمات والتفاصيل اللي تستاهل تفضل عايشة.";
+   filmOpening.append(mark,heading,paragraph);
+   filmStart.hidden=isEnd?false:false;filmStart.textContent=isEnd?"شاهد الفيلم من البداية":"ابدأ الفيلم ✨";
+   filmPrev.hidden=!isEnd;filmPlay.hidden=true;filmNext.hidden=!isEnd;filmNext.textContent="إغلاق الرحلة";
+   filmCounter.textContent=isEnd?"نهاية الرحلة · "+filmSlides.length+" لحظة":"استعد لرحلة الذكريات";
+   filmSlideTitle.textContent=isEnd?"ذكريات تستاهل تعيش":("حكايتك في سنة "+yearSelect.value);
+   filmCaption.textContent=isEnd?"كل صورة حكاية، وكل حكاية جزء منك.":"ابدأ المشاهدة وخلي كل لحظة تحكي.";
+   updateFilmProgress();
+   stopFilmAudio();
+ }
+ function scheduleFilmAdvance(delay){stopFilmTimer();if(filmPlaying)filmTimer=setTimeout(()=>renderFilmSlide(filmIndex+1),delay)}
+ function renderFilmSlide(nextIndex){
+   stopFilmTimer();
+   if(nextIndex<0){filmIndex=-1;showFilmOpening(false);return}
+   if(nextIndex>=filmSlides.length){filmIndex=filmSlides.length;showFilmOpening(true);return}
+   filmIndex=nextIndex;const slide=filmSlides[filmIndex];
+   filmOpening.hidden=true;filmMediaWrap.hidden=false;filmMediaWrap.replaceChildren();
+   filmMediaWrap.classList.remove("memory-film-media");void filmMediaWrap.offsetWidth;filmMediaWrap.classList.add("memory-film-media");
+   const isVideo=slide.type==="video";
+   const media=document.createElement(isVideo?"video":"img");
+   if(isVideo){media.controls=true;media.playsInline=true;media.preload="metadata";media.muted=true;media.src=slide.url;media.addEventListener("ended",()=>{if(filmPlaying)renderFilmSlide(filmIndex+1)},{once:true});media.addEventListener("error",()=>{filmCaption.textContent="تعذر تشغيل الفيديو؛ انتقل للذكرى التالية."},{once:true})}
+   else{media.alt=slide.caption||slide.albumTitle;media.loading="eager";media.decoding="async";media.src=slide.url;media.addEventListener("error",()=>{filmCaption.textContent="تعذر تحميل الصورة؛ انتقل للذكرى التالية."},{once:true})}
+   filmMediaWrap.append(media);
+   filmCounter.textContent="اللحظة "+(filmIndex+1)+" من "+filmSlides.length;
+   filmSlideTitle.textContent=slide.albumTitle||"ألبوم ذكريات";
+   filmCaption.textContent=slide.caption||"لحظة تستحق الحفظ ❤️";
+   filmStart.hidden=true;filmPrev.hidden=false;filmPlay.hidden=false;filmNext.hidden=false;filmNext.textContent=filmIndex===filmSlides.length-1?"النهاية":"التالي";
+   filmPlay.textContent=filmPlaying?"إيقاف مؤقت":"متابعة الفيلم";
+   updateFilmProgress();updateFilmAudio(slide);
+   if(filmPlaying){
+     if(isVideo){media.play().catch(()=>{filmPlaying=false;filmPlay.textContent="متابعة الفيلم"});scheduleFilmAdvance(45000)}
+     else scheduleFilmAdvance(5600);
+   }
+ }
+ async function openMemoryFilm(){
+   filmButton.disabled=true;filmStatus.textContent="بنجهّز مشاهد السنة…";
+   try{
+     const year=yearSelect.value;
+     const response=await fetch("/api/my/memories/film?year="+encodeURIComponent(year),{credentials:"same-origin",cache:"no-store"});
+     const data=await response.json();
+     if(!response.ok)throw Error(data.error||"تعذر تجهيز فيلم الذكريات.");
+     filmSlides=Array.isArray(data.slides)?data.slides:[];
+     filmTruncated=!!data.truncated;
+     if(!filmSlides.length)throw Error("السنة دي مفيهاش صور أو فيديوهات محفوظة في ألبوماتك لحد دلوقتي.");
+     filmYearLabel.textContent=year;filmCopyYear.textContent=year;
+     filmIndex=-1;filmPlaying=false;filmSoundOn=false;stopFilmTimer();stopFilmAudio();
+     showFilmOpening(false);
+     filmNote.textContent=filmTruncated?"عرضنا حتى 30 لقطة أو ضمن حد تشغيل آمن لحجم الوسائط؛ باقي الذكريات ما زالت محفوظة في ألبوماتك.":"العرض خاص بحسابك، ويجمع الوسائط المحفوظة في ألبومات السنة المختارة.";
+     if(filmDialog.showModal)filmDialog.showModal();else filmDialog.setAttribute("open","");
+     filmStatus.textContent="";
+   }catch(e){filmStatus.textContent=e.message||"حصلت مشكلة أثناء تجهيز الفيلم."}
+   finally{filmButton.disabled=false}
+ }
+ filmButton.addEventListener("click",openMemoryFilm);
+ filmStart.addEventListener("click",()=>{filmPlaying=true;filmSoundOn=false;renderFilmSlide(0)});
+ filmPrev.addEventListener("click",()=>{if(filmIndex<=0){filmIndex=-1;showFilmOpening(false)}else renderFilmSlide(filmIndex-1)});
+ filmNext.addEventListener("click",()=>{if(filmIndex>=filmSlides.length-1){renderFilmSlide(filmSlides.length)}else renderFilmSlide(filmIndex+1)});
+ filmPlay.addEventListener("click",()=>{
+   if(filmIndex>=filmSlides.length){filmPlaying=true;renderFilmSlide(0);return}
+   filmPlaying=!filmPlaying;const media=filmMediaWrap.querySelector("video");
+   if(!filmPlaying){stopFilmTimer();if(media)media.pause();if(filmAudio)filmAudio.pause();filmPlay.textContent="متابعة الفيلم"}
+   else{const slide=filmSlides[filmIndex];if(media)media.play().catch(()=>{});updateFilmAudio(slide);filmPlay.textContent="إيقاف مؤقت";scheduleFilmAdvance(media?45000:5600)}
+ });
+ filmSound.addEventListener("click",()=>{filmSoundOn=!filmSoundOn;updateFilmAudio(filmSlides[filmIndex]||null)});
+ filmFullscreen.addEventListener("click",()=>{const target=filmDialog;if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{})}else{target.requestFullscreen?.().catch(()=>{})}});
+ function closeMemoryFilm(){stopFilmTimer();filmPlaying=false;stopFilmAudio();const media=filmMediaWrap.querySelector("video");if(media)media.pause();if(filmDialog.open)filmDialog.close();else filmDialog.removeAttribute("open")}
+ filmClose.addEventListener("click",closeMemoryFilm);
+ filmDialog.addEventListener("click",e=>{if(e.target===filmDialog)closeMemoryFilm()});
+ filmDialog.addEventListener("cancel",()=>{stopFilmTimer();filmPlaying=false;stopFilmAudio()});
+
  const labels={story:"حكايتنا",future:"رسالة للمستقبل",album:"ألبوم ذكرياتنا",vouchers:"كوبونات المشاعر",countdown:"عداد المناسبات",daily:"مفاجأة كل يوم"};
  let local=[];try{local=JSON.parse(localStorage.getItem("hk_moments")||"[]")}catch(e){}
  let remote=[];try{const r=await fetch("/api/my/moments",{credentials:"same-origin"});if(r.ok){const d=await r.json();remote=d.moments||[]}}catch(e){}

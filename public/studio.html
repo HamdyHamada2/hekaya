@@ -577,6 +577,43 @@ function prev(){
   g("b_pm").textContent=g("b_m").value.trim()||x.m;
   var im=g("b_pi");if(PH){im.src=PH;im.hidden=false}else im.hidden=true;
 }
+
+// ===== Live color direction controls (shared by preview, file and gift link) =====
+(function(){
+  var select=g("b_t"),preview=g("b_pv");
+  if(!select||!preview||document.getElementById("studio-color-directions"))return;
+  var base=T.map(function(x){return{a:x.a,b:x.b}});
+  var palettes=[
+    {id:"original",name:"ألوان القالب",a:null,b:null,swatch:"linear-gradient(135deg,#b8801f,#3d2a14)"},
+    {id:"gold",name:"ذهبي فاخر",a:"#b88a3b",b:"#382817",swatch:"linear-gradient(135deg,#b88a3b,#382817)"},
+    {id:"rose",name:"وردي رومانسي",a:"#d86b88",b:"#5b2945",swatch:"linear-gradient(135deg,#d86b88,#5b2945)"},
+    {id:"night",name:"ليلة ملكية",a:"#56618f",b:"#20233e",swatch:"linear-gradient(135deg,#56618f,#20233e)"},
+    {id:"lilac",name:"ليلك هادئ",a:"#9b7ac4",b:"#403052",swatch:"linear-gradient(135deg,#9b7ac4,#403052)"},
+    {id:"green",name:"زمردي",a:"#438b72",b:"#173d35",swatch:"linear-gradient(135deg,#438b72,#173d35)"}
+  ];
+  var active="original",panel=document.createElement("div");panel.id="studio-color-directions";panel.className="studio-color-directions";
+  panel.innerHTML='<strong>اختار ألوان الحكاية</strong><p>غيّر أجواء التصميم، والتعديل هينعكس على المعاينة والهدية النهائية.</p><div class="studio-color-swatches" role="group" aria-label="ألوان التصميم"></div><span class="studio-color-status" aria-live="polite"></span>';
+  select.parentNode.insertAdjacentElement("afterend",panel);
+  var swatches=panel.querySelector(".studio-color-swatches"),status=panel.querySelector(".studio-color-status");
+  palettes.forEach(function(p){
+    var b=document.createElement("button");b.type="button";b.className="studio-color-swatch";b.style.background=p.swatch;b.title=p.name;b.setAttribute("aria-label",p.name);b.setAttribute("aria-pressed",String(p.id===active));
+    var label=document.createElement("span");label.textContent=p.name;b.appendChild(label);
+    b.onclick=function(){
+      active=p.id;
+      T[select.value].a=p.a||base[Number(select.value)].a;
+      T[select.value].b=p.b||base[Number(select.value)].b;
+      [].forEach.call(swatches.children,function(node){node.setAttribute("aria-pressed",String(node===b))});
+      prev();status.textContent="تم تطبيق "+p.name+" على التصميم ✓";
+    };
+    swatches.appendChild(b);
+  });
+  select.addEventListener("change",function(){
+    var p=palettes.find(function(item){return item.id===active;});
+    if(p){T[select.value].a=p.a||base[Number(select.value)].a;T[select.value].b=p.b||base[Number(select.value)].b;}
+    prev();
+  });
+})();
+
 ["b_n","b_m","b_t"].forEach(function(i){g(i).oninput=prev;g(i).onchange=prev});prev();
 g("b_f").onchange=function(){
   var field=this,f=field.files[0];
@@ -859,6 +896,18 @@ function treasureHTML(Q,F){
 #studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
 #studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
 @media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
+</style>
+
+<style id="studio-color-directions-style">
+.studio-color-directions{margin:12px 0 18px;padding:14px;border:1px solid rgba(184,138,59,.24);border-radius:16px;background:rgba(184,138,59,.055)}
+.studio-color-directions>strong{display:block;color:var(--gold);font-size:15px}
+.studio-color-directions>p{margin:4px 0 12px;color:var(--mu);font-size:13px}
+.studio-color-swatches{display:flex;flex-wrap:wrap;gap:9px}
+.studio-color-swatch{width:74px;height:54px;border:2px solid transparent;border-radius:12px;position:relative;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);transition:transform .2s,border-color .2s}
+.studio-color-swatch span{position:absolute;inset:auto 0 0;padding:3px 2px;background:rgba(0,0,0,.42);color:#fff;font:11px Tajawal;border-radius:0 0 9px 9px}
+.studio-color-swatch[aria-pressed=true]{border-color:var(--gold);transform:translateY(-2px);outline:2px solid rgba(184,138,59,.25);outline-offset:2px}
+.studio-color-status{display:block;margin-top:10px;color:var(--mu);font-size:12px;min-height:1.2em}
+@media(prefers-reduced-motion:reduce){.studio-color-swatch{transition:none}}
 </style>
 </head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
 }

@@ -1,17 +1,26 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap"><link rel="stylesheet" href="/site.css"><meta name="description" content="أنشئ اختبارًا ممتعًا عن نفسك وشاركه مع الأصدقاء، ثم شاهد النتائج والإجابات الصحيحة."><title>تعرفني قد إيه؟ | حكاية حب</title></head><body>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap"><link rel="stylesheet" href="/site.css"><meta name="description" content="أنشئ اختبارًا ممتعًا عن نفسك وشاركه مع الأصدقاء، ثم شاهد النتائج والإجابات الصحيحة."><title>تعرفني قد إيه؟ | حكاية حب</title></head><body class="quiz-page">
 <div id="hdr"></div>
-<main class="w">
-<h1>🎯 تعرفني قد إيه؟</h1>
-<p class="mu">اكتب أسئلة عنك (لونك المفضل، أكلتك...) وابعت الرابط لحبيبك أو صاحبك. هو بيجاوب وانت تشوف نتيجته.</p>
-<form id="f" class="card">
+<main class="w quiz-wrap">
+<section class="quiz-hero">
+  <span class="quiz-kicker">لعبة من تفاصيلكم الصغيرة ✨</span>
+  <h1>🎯 تعرفني قد إيه؟</h1>
+  <p class="mu">حوّل ذكرياتكم وتفاصيلك لأسئلة لطيفة، وشارك رابط الاختبار. شوف مين يعرفك بجد!</p>
+  <div class="quiz-points"><span>💛 من 1 إلى 10 أسئلة</span><span>🔗 رابط للمشاركة</span><span>📊 تابع الإجابات</span></div>
+</section>
+<form id="f" class="card quiz-form">
+  <div class="quiz-form-title"><div><span class="quiz-kicker">الخطوة الأولى</span><h2>جهّز اختبارك</h2><p class="mu">اكتب الأسئلة والاختيارات وحدد الإجابة الصحيحة لكل سؤال.</p></div><strong id="q-count" class="quiz-counter">0 / 10</strong></div>
   <label>عنوان الاختبار<input id="t" maxlength="80" value="تعرفني قد إيه؟" required></label>
   <label>اسمك<input id="n" maxlength="40" required></label>
-  <div id="qs"></div>
+  <div class="quiz-section-label"><b>أسئلتك</b><span class="mu">تقدر تحذف أي سؤال وتضيف غيره</span></div>
+  <div id="qs" class="quiz-questions"></div>
   <div class="row"><button class="btn o" id="add" type="button">+ سؤال</button><button class="btn" type="submit">إنشاء الرابط</button></div>
   <div class="err" id="e" role="status"></div>
 </form>
-<div id="made" class="card" hidden></div>
-<h2>اختباراتي</h2><div id="mine" class="mu">—</div>
+<section id="made" class="card quiz-made" hidden></section>
+<section class="quiz-mine-section">
+  <div class="quiz-section-title"><div><span class="quiz-kicker">ذكرياتك مع اللعبة</span><h2>اختباراتي</h2><p class="mu">الاختبارات المحفوظة على هذا الجهاز والمتصفح فقط.</p></div><span class="quiz-mine-icon">✦</span></div>
+  <div id="mine" class="quiz-mine-list mu">—</div>
+</section>
 </main>
 <script src="/shell.js"></script>
 <script src="/app.js"></script>
@@ -19,48 +28,73 @@
 mountHeader();
 const LS="hk_quizzes";
 const mine=()=>{try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return []}};
-let count=0;
+let count=0, questionIds=[];
+function updateQuestionUI(){
+  const n=questionIds.length;
+  $("#q-count").textContent=n+" / 10";
+  $("#add").disabled=n>=10;
+  $("#add").textContent=n>=10?"وصلت للحد الأقصى (10 أسئلة)":"+ إضافة سؤال";
+  $("#q-count").setAttribute("aria-label",n+" من 10 أسئلة");
+}
 function addQ(){
-  if(count>=10)return;
-  count++;const k=count;
-  const radios=[0,1,2,3].map(i=>h("label",{class:"row"},h("input",{type:"radio",name:"c"+k,value:String(i),...(i===0?{checked:""}:{})}),h("input",{class:"o"+k,placeholder:"الاختيار "+(i+1)+(i<2?"":" (اختياري)"),maxlength:"60",style:"flex:1"})));
-  $("#qs").append(h("div",{class:"card",id:"qb"+k},h("label",{},"سؤال "+k,h("input",{class:"q"+k,maxlength:"120",placeholder:"مثال: إيه لوني المفضل؟"})),h("div",{class:"mu"},"علّم الإجابة الصح:"),radios));
-  if(count>=10){$("#add").disabled=true;$("#add").textContent="وصلت للحد الأقصى (10 أسئلة)";}
+  if(questionIds.length>=10)return;
+  count++;const k=count;questionIds.push(k);
+  const radios=[0,1,2,3].map(i=>h("label",{class:"quiz-choice"},h("input",{type:"radio",name:"c"+k,value:String(i),...(i===0?{checked:""}:{})}),h("input",{class:"o"+k,placeholder:"الاختيار "+(i+1)+(i<2?"":" (اختياري)"),maxlength:"60","aria-label":"الاختيار "+(i+1)})));
+  const card=h("div",{class:"card quiz-question",id:"qb"+k},
+    h("div",{class:"quiz-question-head"},h("strong",{},"سؤال "+k),h("button",{class:"btn o quiz-remove",type:"button","aria-label":"حذف السؤال "+k,onclick:function(){const box=$("#qb"+k);if(box)box.remove();questionIds=questionIds.filter(x=>x!==k);updateQuestionUI();}},"حذف")),
+    h("label",{class:"quiz-question-text"},"نص السؤال",h("input",{class:"q"+k,maxlength:"120",placeholder:"مثال: إيه أول مكان خرجنا فيه سوا؟","aria-label":"نص السؤال "+k})),
+    h("div",{class:"quiz-hint mu"},"علّم الإجابة الصحيحة من الدائرة الموجودة بجانب الاختيار."),
+    h("div",{class:"quiz-options"},...radios)
+  );
+  $("#qs").append(card);
+  updateQuestionUI();
 }
 addQ();addQ();addQ();
 $("#add").onclick=addQ;
 function renderMine(){
   const box=$("#mine"),l=mine();box.textContent="";
-  if(!l.length){box.textContent="لسه معملتش اختبارات من الجهاز ده.";return}
-  l.forEach(q=>{const res=h("div",{});box.append(h("div",{class:"card"},h("b",{},q.title),h("div",{class:"row"},
-    h("a",{class:"btn o",href:"/q/"+q.id,target:"_blank",rel:"noopener"},"فتح"),
-    h("button",{class:"btn o",type:"button",onclick:async()=>{res.textContent="…";try{const r=await api("/quiz/"+q.id+"/results?k="+encodeURIComponent(q.token));res.textContent="";
-      if(!r.results.length)res.textContent="لسه محدش جاوب.";
-      r.results.forEach(x=>res.append(h("div",{},x.n+" — "+x.s+" من "+r.total+" ("+date(x.t)+")")))}catch(e){res.textContent=msg(e.message)}}},"النتائج")),res))});
+  if(!l.length){box.append(h("div",{class:"quiz-empty"},h("span",{},"✦"),h("b",{},"لسه ما صنعتش اختبار"),h("p",{},"ابدأ بأول اختبار وشاركه مع الشخص اللي نفسك يعرف تفاصيلك.")));return}
+  l.forEach(q=>{
+    const res=h("div",{class:"quiz-results","aria-live":"polite"});
+    box.append(h("div",{class:"card quiz-mine-card"},
+      h("div",{class:"quiz-mine-card-top"},h("b",{},q.title),h("span",{},"اختبار محفوظ")),
+      h("div",{class:"row"},
+        h("a",{class:"btn o",href:"/q/"+q.id,target:"_blank",rel:"noopener"},"فتح الاختبار"),
+        h("button",{class:"btn o",type:"button",onclick:async()=>{res.textContent="بنحمّل النتائج…";try{const r=await api("/quiz/"+q.id+"/results?k="+encodeURIComponent(q.token));res.textContent="";if(!r.results.length)res.textContent="لسه محدش جاوب.";r.results.forEach(x=>res.append(h("div",{class:"quiz-result-line"},h("b",{},x.n),h("span",{},x.s+" من "+r.total),h("small",{},date(x.t)))))}catch(e){res.textContent=msg(e.message)}}},"عرض النتائج")
+      ),res
+    ));
+  });
 }
 renderMine();
 $("#f").onsubmit=async e=>{
   e.preventDefault();$("#e").textContent="";
   const questions=[];
-  for(let k=1;k<=count;k++){
-    const q=$(".q"+k).value.trim();if(!q)continue;
+  for(const k of questionIds){
+    const field=$(".q"+k);if(!field)continue;
+    const q=field.value.trim();if(!q)continue;
     const opts=[...document.querySelectorAll(".o"+k)].map(x=>x.value.trim());
-    const checked=+document.querySelector('input[name=c'+k+']:checked').value;
-    if(!opts[checked]){$("#e").textContent="الإجابة الصح في السؤال "+k+" فاضية.";return}
+    const selected=document.querySelector('input[name="c'+k+'"]:checked');
+    if(!selected){$("#e").textContent="حدد الإجابة الصحيحة في السؤال "+k+".";return}
+    const checked=+selected.value;
+    if(!opts[checked]){$("#e").textContent="الإجابة الصحيحة في السؤال "+k+" فاضية.";return}
     const keep=[];let a=0;opts.forEach((o,i)=>{if(o){if(i===checked)a=keep.length;keep.push(o)}});
-    if(keep.length<2){$("#e").textContent="لازم اختيارين على الأقل في السؤال "+k;return}
+    if(keep.length<2){$("#e").textContent="اكتب اختيارين على الأقل في السؤال "+k+".";return}
     questions.push({q,options:keep,a});
   }
-  if(!questions.length){$("#e").textContent="اكتب سؤال واحد على الأقل.";return}
+  if(!questions.length){$("#e").textContent="اكتب سؤالًا واحدًا على الأقل، وحدد اختيارين له.";return}
+  const submit=$("#f button[type=submit]"),oldLabel=submit.textContent;
+  submit.disabled=true;submit.textContent="بنجهّز اختبارك…";
   try{
     const r=await api("/quiz","POST",{title:$("#t").value,name:$("#n").value,questions});
     const l=mine();l.unshift({id:r.id,token:r.token,title:$("#t").value});try{localStorage.setItem(LS,JSON.stringify(l.slice(0,20)))}catch(x){}
     const link=location.origin+"/q/"+r.id,m=$("#made");m.hidden=false;m.textContent="";
-    m.append(h("h2",{},"الاختبار جاهز ✅"),h("p",{dir:"ltr",style:"word-break:break-all"},link),
-      h("div",{class:"row"},h("button",{class:"btn o",type:"button",onclick:function(){try{navigator.clipboard.writeText(link);this.textContent="تم النسخ ✓"}catch(x){}}},"نسخ الرابط"),
+    m.append(h("div",{class:"quiz-made-icon"},"✓"),h("span",{class:"quiz-kicker"},"جاهز للمشاركة"),h("h2",{},"اختبارك اتصنع بنجاح!"),h("p",{class:"mu"},"ابعت الرابط وخليهم يكتشفوا إذا كانوا يعرفوك فعلًا."),
+      h("p",{class:"quiz-share-link",dir:"ltr"},link),
+      h("div",{class:"row"},h("button",{class:"btn o",type:"button",onclick:async function(){try{await navigator.clipboard.writeText(link);this.textContent="تم النسخ ✓"}catch(x){const ta=document.createElement("textarea");ta.value=link;document.body.append(ta);ta.select();const ok=document.execCommand("copy");ta.remove();this.textContent=ok?"تم النسخ ✓":"انسخ الرابط يدويًا";}}},"نسخ الرابط"),
         h("a",{class:"btn",target:"_blank",rel:"noopener",href:"https://wa.me/?text="+encodeURIComponent("تعرفني قد إيه؟ 😏 جرّب الاختبار ده:\n"+link)},"إرسال واتساب")),
-      h("p",{class:"mu"},"النتائج بتظهر لك تحت في «اختباراتي» (على نفس الجهاز والمتصفح)."));
-    renderMine();
+      h("p",{class:"mu"},"تقدر تتابع الإجابات من قسم «اختباراتي» على نفس الجهاز."));
+    renderMine();m.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
   }catch(er){$("#e").textContent=er.message==="bad_input"?"راجع الأسئلة والاختيارات.":msg(er.message)}
+  finally{submit.disabled=false;submit.textContent=oldLabel}
 };
 </script></body></html>

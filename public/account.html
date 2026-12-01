@@ -139,7 +139,7 @@ html[data-hk-theme="light"] .memory-privacy-fields select{background:#fffdf8;col
 /* Shared album contributions moderation panel */
 .memory-collaboration-control{display:grid;gap:11px;margin-top:12px;padding:14px;border:1px solid rgba(240,217,160,.17);border-radius:16px;background:rgba(212,169,108,.035)}
 .memory-collaboration-control>strong{color:var(--gold);font-size:14px}
-.memory-collaboration-head{display:grid;grid-template-columns:minmax(100px,.6fr) minmax(150px,1.4fr);gap:9px}
+.memory-collaboration-head{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 .memory-collaboration-head select{min-width:0;width:100%;min-height:42px;padding:8px 10px;border:1px solid rgba(240,217,160,.2);border-radius:11px;background:var(--bg);color:var(--tx);font:inherit}
 .memory-collaboration-head button{width:100%;min-height:42px}
 .memory-collaboration-status{margin:0;color:var(--mu);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
@@ -748,7 +748,7 @@ async function loadOrders(){
      days.value="7";
      const createInvite=document.createElement("button");createInvite.type="button";createInvite.className="btn o";createInvite.textContent="إنشاء رابط دعوة";
      const stopInvite=document.createElement("button");stopInvite.type="button";stopInvite.className="btn o";stopInvite.textContent="إيقاف الدعوة";stopInvite.hidden=true;
-     controls.append(days,createInvite,stopInvite);
+     controls.append(days);
      const inviteStatus=document.createElement("p");inviteStatus.className="memory-collaboration-status";inviteStatus.textContent="بنراجع حالة الدعوة…";
      const inviteLinkBox=document.createElement("div");inviteLinkBox.className="memory-collaboration-link";inviteLinkBox.hidden=true;
      const pendingHeading=document.createElement("strong");pendingHeading.textContent="المساهمات المنتظرة";

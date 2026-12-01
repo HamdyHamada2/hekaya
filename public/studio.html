@@ -203,6 +203,17 @@ body{background:radial-gradient(900px 520px at 90% -8%,rgba(180,130,75,.13),tran
 section{scroll-margin-top:90px}
 @media(prefers-reduced-motion:reduce){.card,.gift,.btn,.bar nav a{transition:none}}
 </style>
+<style id="hekaya-studio-drafts">
+.studio-draft{margin:0 0 20px;padding:20px 22px;border:1px solid rgba(200,164,92,.28);background:linear-gradient(135deg,rgba(200,164,92,.09),rgba(28,25,20,.92));}
+.studio-draft-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.studio-draft-head strong{display:block;color:var(--gold);font-size:19px}
+.studio-draft-head p{margin:5px 0 0;color:var(--mu);font-size:14px}
+#studioDraftState{font-size:13px;color:var(--gold);padding:4px 10px;border:1px solid rgba(200,164,92,.25);border-radius:999px;white-space:nowrap}
+.studio-draft-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.studio-draft-actions .btn{font-size:14px;padding:8px 15px;min-height:40px}
+@media(max-width:600px){.studio-draft{padding:17px}.studio-draft-actions .btn{flex:1 1 135px}}
+html[data-hk-theme="light"] .studio-draft{background:linear-gradient(135deg,#fff9ed,#f5ecdc);border-color:rgba(126,94,56,.22)}
+</style>
 </head>
 <body class="studio-page">
 <script src="/shell.js"></script>
@@ -307,6 +318,10 @@ section{scroll-margin-top:90px}
 <section id="build">
 <h2>اصنع هديتك بنفسك 🎁</h2>
 <p class="sub">اكتب الرسالة وارفع صورة، وشوف الهدية قدامك، ثم حمّلها كملف جاهز للإرسال.</p>
+<div class="studio-draft card" id="studioDraft">
+  <div class="studio-draft-head"><div><strong>مسودتك محفوظة معاك ✨</strong><p>كمّل تصميم هديتك في أي وقت من نفس الجهاز. الحفظ لا يشمل كلمة السر أو الصور أو الملفات الصوتية.</p></div><span id="studioDraftState" role="status">جاهز للحفظ</span></div>
+  <div class="studio-draft-actions"><button class="btn o" id="studioDraftSave" type="button">حفظ المسودة الآن</button><button class="btn o" id="studioDraftRestore" type="button">استعادة آخر مسودة</button><button class="btn o" id="studioDraftClear" type="button">مسح المسودة</button></div>
+</div>
 <div class="bp">
 <form id="bf" onsubmit="return false">
 <label>اسم الشخص<input id="b_n" maxlength="40"></label>
@@ -1193,6 +1208,60 @@ function saveFile(name,html,eid){
     return Promise.resolve(false);
   }
 }
+
+// ===== Studio draft autosave: local device only; never stores secrets or uploads =====
+(function(){
+  var KEY="hk_studio_builder_draft_v1";
+  var ids=["b_n","b_t","b_m","b_u"];
+  var timer=null, state=document.getElementById("studioDraftState");
+  function fields(){
+    var out={version:1,savedAt:Date.now()};
+    ids.forEach(function(id){var el=document.getElementById(id);if(el)out[id]=el.value||"";});
+    return out;
+  }
+  function setState(message){if(state)state.textContent=message;}
+  function save(){
+    try{
+      var data=fields();
+      if(!data.b_n&&!data.b_m&&!data.b_u){setState("اكتب تفاصيل هديتك للحفظ");return false;}
+      localStorage.setItem(KEY,JSON.stringify(data));
+      setState("اتحفظت المسودة ✓");
+      return true;
+    }catch(e){setState("الحفظ المحلي غير متاح");return false;}
+  }
+  function queueSave(){setState("بيتم حفظ التعديلات…");clearTimeout(timer);timer=setTimeout(save,650);}
+  function restore(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(!raw){setState("مفيش مسودة محفوظة");return;}
+      var data=JSON.parse(raw);
+      if(!data||data.version!==1)throw new Error("invalid");
+      ids.forEach(function(id){var el=document.getElementById(id);if(el&&typeof data[id]==="string")el.value=data[id];});
+      var template=document.getElementById("b_t");
+      if(template)template.dispatchEvent(new Event("change",{bubbles:true}));
+      ["b_n","b_m"].forEach(function(id){var el=document.getElementById(id);if(el)el.dispatchEvent(new Event("input",{bubbles:true}));});
+      if(typeof prev==="function")prev();
+      setState("رجّعنا آخر مسودة ✓");
+      document.getElementById("build").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+    }catch(e){setState("تعذر قراءة المسودة");}
+  }
+  function clearDraft(){
+    try{localStorage.removeItem(KEY);setState("اتمسحت المسودة");}
+    catch(e){setState("تعذر مسح المسودة");}
+  }
+  ids.forEach(function(id){
+    var el=document.getElementById(id);
+    if(el){el.addEventListener("input",queueSave);el.addEventListener("change",queueSave);}
+  });
+  var saveButton=document.getElementById("studioDraftSave");
+  var restoreButton=document.getElementById("studioDraftRestore");
+  var clearButton=document.getElementById("studioDraftClear");
+  if(saveButton)saveButton.addEventListener("click",function(){clearTimeout(timer);save();});
+  if(restoreButton)restoreButton.addEventListener("click",restore);
+  if(clearButton)clearButton.addEventListener("click",clearDraft);
+  try{if(localStorage.getItem(KEY))setState("عندك مسودة سابقة");}catch(e){}
+})();
+
 </script>
 </body>
 </html>

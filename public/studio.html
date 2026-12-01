@@ -2006,8 +2006,27 @@ $("search").addEventListener("input",templates);
  $("dialog-close").onclick=closeTemplatePreview;$("dialog-close-bottom").onclick=closeTemplatePreview;$("template-dialog-use").onclick=function(){if(selectedGalleryTemplate){applyTemplate(selectedGalleryTemplate);closeTemplatePreview();root.querySelector("#hkcs-workspace").scrollIntoView({behavior:"smooth",block:"start"});}};
  $("template-dialog").addEventListener("click",function(ev){if(ev.target===$("template-dialog"))closeTemplatePreview();});
  $("add-text").onclick=function(){addLayer("text")};$("add-heart").onclick=function(){addLayer("heart")};$("add-star").onclick=function(){addLayer("star")};$("add-flower").onclick=function(){addLayer("flower")};$("add-divider").onclick=function(){addLayer("divider")};
+$("crown").onclick=function(){addLayer("crown")};
+$("butterfly").onclick=function(){addLayer("butterfly")};
+$("ring").onclick=function(){addLayer("ring")};
+$("sparkle").onclick=function(){addLayer("sparkle")};
+$("bow").onclick=function(){addLayer("bow")};
+$("rose").onclick=function(){addLayer("rose")};
+$("balloon").onclick=function(){addLayer("balloon")};
+$("dove").onclick=function(){addLayer("dove")};
  [["text","text"],["size","size"],["color","color"],["rotation","rotation"],["x","x"],["y","y"]].forEach(function(pair){var input=$("layer-"+pair[0]);input.addEventListener("input",function(){updateSelectedLayer(pair[1],input.value);});});
  $("layer-delete").onclick=function(){if(!selectedLayer())return;s.elements=s.elements.filter(function(item){return item.id!==selectedLayerId;});selectedLayerId=null;render();queue();note("تم حذف العنصر المحدد.");};
+root.querySelectorAll("[data-hkcs-background]").forEach(function(b){b.onclick=function(){chooseAsset("background",b.dataset.hkcsBackground);};});
+root.querySelectorAll("[data-hkcs-frame]").forEach(function(b){b.onclick=function(){chooseAsset("frame",b.dataset.hkcsFrame);};});
+root.querySelectorAll("[data-hkcs-font]").forEach(function(b){b.onclick=function(){chooseAsset("font",b.dataset.hkcsFont);};});
+$("background-image").onchange=async function(){
+ var file=this.files&&this.files[0];if(!file)return;this.disabled=true;$("background-status").textContent="بنجهز الصورة ونضغطها…";
+ try{var result=await compress(file);s.backgroundImage=result.data;render();renderAssetState();queue();note("اتضافت صورتك كخلفية للتصميم ✓");}
+ catch(e){$("background-status").textContent=e.message||"تعذر تجهيز الصورة.";note(e.message||"تعذر تجهيز الصورة.");}
+ finally{this.disabled=false;this.value="";}
+};
+$("remove-background-image").onclick=function(){if(!s.backgroundImage)return;s.backgroundImage="";render();renderAssetState();queue();note("تمت إزالة الصورة الشخصية من الخلفية.");};
+
 
 $("favorites").onclick=function(){showFav=!showFav;$("favorites").setAttribute("aria-pressed",String(showFav));$("favorites").textContent=showFav?"★ عرض كل القوالب":"☆ المفضلة فقط";templates();};
 $("images").onchange=async function(){var files=Array.from($("images").files||[]);if(files.length+s.slides.length>6){note("الحد الأقصى 6 صور.");$("images").value="";return;}$("images").disabled=true;note("بنضغط الصور ونجهز القصة…");try{var added=await Promise.all(files.map(compress)),all=s.slides.concat(added),size=all.reduce(function(n,x){return n+x.data.length;},0);if(size>1400000)throw Error("إجمالي الصور كبير؛ قلّل العدد أو اختار صور أصغر.");s.slides=all;renderSlides();render();queue();note("اتضافت الصور للقصة ✓");}catch(e){note(e.message||"تعذر إضافة الصور.");}finally{$("images").disabled=false;$("images").value="";}};

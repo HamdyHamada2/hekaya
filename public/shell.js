@@ -74,8 +74,8 @@
     calendar: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2z",
     image: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01",
   };
-  const LINKS = [["/", "nav_home", "home"], ["/create", "nav_studio", "gift"], ["/stories", "nav_stories", "star"], ["/stories?new=future", "nav_future", "calendar"], ["/stories?new=album", "nav_album", "image"], ["/quiz", "nav_quiz", "star"], ["/studio", "nav_tools", "star"], ["/account", "nav_account", "user"]];
-  const MOBILE_LINKS = [LINKS[0], LINKS[1], LINKS[2], LINKS[5], LINKS[7]];
+  const LINKS = [["/", "nav_home", "home"], ["/create", "nav_studio", "gift"], ["/stories", "nav_stories", "star"], ["/stories?new=future", "nav_future", "calendar"], ["/stories?new=album", "nav_album", "image"], ["/quiz", "nav_quiz", "star"], ["/studio", "nav_tools", "star"], ["/store", "nav_store", "bag"], ["/account", "nav_account", "user"]];
+  const MOBILE_LINKS = [LINKS[0], LINKS[1], LINKS[2], LINKS[7], LINKS[5], LINKS[8]];
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const isOn = (href) => { const target = new URL(href, location.origin).pathname; return target === "/account" ? path === "/account" || path === "/admin" : target === "/" ? path === "/" || path === "/index.html" : path === target; };
   const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -103,7 +103,7 @@
       const tw = el("meta"); tw.name = "twitter:card"; tw.content = "summary"; head.appendChild(tw);
     }
     if ("serviceWorker" in navigator && location.protocol === "https:") {
-      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=9", { updateViaCache: "none" }).catch(() => {}), { once: true });
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=10", { updateViaCache: "none" }).catch(() => {}), { once: true });
     }
     top = el("header", "hk-top"); tabs = el("nav", "hk-tabs"); foot = el("footer", "hk-footer");
     tabs.setAttribute("aria-label", "Main");

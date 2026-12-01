@@ -1410,18 +1410,23 @@ async function route(req, env, ctx) {
     for (const album of albums) {
       const items = Array.isArray(album.data.items) ? album.data.items : [];
       const audioUrl = typeof album.data.audioUrl === "string" && /^https:\/\//i.test(album.data.audioUrl) ? album.data.audioUrl.slice(0,1000) : "";
-      for (const item of items) {
+      const orderedItems = items.map((item,index)=>({item,index})).sort((a,b)=>(a.index===album.data?.coverIndex?-1:b.index===album.data?.coverIndex?1:a.index-b.index));
+      for (const entry of orderedItems) {
+        const item = entry.item;
         const mediaUrl = typeof item?.url === "string" ? item.url : "";
         const isVideo = item?.type === "video" || /^data:video\//i.test(mediaUrl) || /\.(mp4|webm)(?:[?#]|$)/i.test(mediaUrl);
         const allowedMedia = /^https:\/\//i.test(mediaUrl) || (!isVideo && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl)) || (isVideo && /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl));
         if (!allowedMedia || mediaUrl.length > 1800000) { omittedCount++; continue; }
         if (slides.length >= 30 || mediaChars + mediaUrl.length > 2500000) { omittedCount++; continue; }
         mediaChars += mediaUrl.length;
+        const rawCaption = String(item.caption || "لحظة تستحق الحفظ").slice(0,120);
+        const attribution = rawCaption.match(/^من\\s+([^·]{1,40})\\s*·\\s*(.*)$/);
         slides.push({
           id:album.id,
           albumTitle:album.title,
           createdAt:album.createdAt,
-          caption:String(item.caption || "لحظة تستحق الحفظ").slice(0,120),
+          caption:attribution ? String(attribution[2] || "لحظة تستحق الحفظ").slice(0,120) : rawCaption,
+          contributorName:attribution ? String(attribution[1]).trim().slice(0,40) : "",
           type:isVideo ? "video" : "image",
           url:mediaUrl,
           audioUrl

@@ -1126,8 +1126,8 @@ async function route(req, env, ctx) {
       const mediaUrl = typeof incoming.media?.url === "string" ? incoming.media.url : "";
       const mediaType = incoming.media?.type === "video" ? "video" : "image";
       const validMedia = mediaType === "image"
-        ? /^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 260000
-        : /^data:video\\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 1500000;
+        ? /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 260000
+        : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 1500000;
       if (!contributor || !caption || !validMedia) return E("bad_input");
       const prefix = "album-contribution:" + albumId + ":";
       const pending = await env.GIFTS.list({prefix,limit:20});

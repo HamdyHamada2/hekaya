@@ -1,8 +1,17 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap"><link rel="stylesheet" href="/site.css"><meta name="robots" content="noindex,nofollow"><title>اختبار | حكاية حب</title></head><body>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap"><link rel="stylesheet" href="/site.css"><meta name="robots" content="noindex,nofollow"><title>اختبار | حكاية حب</title></head><body class="quiz-player-page">
 <div id="hdr"></div>
-<main class="w">
-<div id="top"><h1 id="title">…</h1><p class="mu" id="by"></p></div>
-<form id="f" hidden>
+<main class="w quiz-player-wrap">
+<header id="top" class="quiz-player-hero">
+  <span class="quiz-kicker">حكاية حب · لعبة اعرفني</span>
+  <h1 id="title">…</h1>
+  <p class="mu" id="by"></p>
+  <div class="quiz-player-caption">كل إجابة بتكشف تفصيلة صغيرة عنك ✨</div>
+</header>
+<div id="quiz-progress" class="quiz-progress" hidden>
+  <div class="quiz-progress-label"><b>تقدمك في الاختبار</b><span id="quiz-progress-text">0 / 0</span></div>
+  <div class="quiz-progress-track"><i id="quiz-progress-fill"></i></div>
+</div>
+<form id="f" class="quiz-player-form" hidden>
   <label>اسمك<input id="p" maxlength="30" required></label>
   <div id="qs"></div>
   <button class="btn" type="submit">شوف نتيجتي</button>
@@ -15,24 +24,43 @@
 <script>
 mountHeader();
 const id=location.pathname.split("/").pop();let quiz=null;
+function updateProgress(){
+  if(!quiz)return;
+  const total=quiz.questions.length;
+  let answered=0;
+  for(let i=0;i<total;i++)if(document.querySelector('input[name="a'+i+'"]:checked'))answered++;
+  $("#quiz-progress-text").textContent=answered+" / "+total;
+  $("#quiz-progress-fill").style.width=(total?answered/total*100:0)+"%";
+  $("#quiz-progress").setAttribute("aria-label","تمت الإجابة عن "+answered+" من "+total+" أسئلة");
+}
 (async()=>{
   try{quiz=await api("/quiz/"+encodeURIComponent(id))}catch(e){$("#title").textContent="الاختبار مش موجود";$("#by").textContent="الرابط غلط أو اتحذف.";return}
-  $("#title").textContent=quiz.title;$("#by").textContent="اختبار من "+quiz.name;document.title=quiz.title;
-  quiz.questions.forEach((q,i)=>$("#qs").append(h("div",{class:"card"},h("b",{},(i+1)+") "+q.q),
-    q.options.map((o,j)=>h("label",{class:"row"},h("input",{type:"radio",name:"a"+i,value:String(j)}),o)))));
-  $("#f").hidden=false;
+  $("#title").textContent=quiz.title;$("#by").textContent="اختبار من "+quiz.name;document.title=quiz.title+" | حكاية حب";
+  quiz.questions.forEach((q,i)=>$("#qs").append(h("section",{class:"card quiz-player-question"},
+    h("div",{class:"quiz-player-question-number"},"السؤال "+(i+1)+" من "+quiz.questions.length),
+    h("h2",{},q.q),
+    h("div",{class:"quiz-player-answers"},...q.options.map((o,j)=>h("label",{class:"quiz-player-answer"},
+      h("input",{type:"radio",name:"a"+i,value:String(j),"aria-label":"الاختيار "+(j+1)}),
+      h("span",{},o)
+    )))
+  )));
+  $("#quiz-progress").hidden=false;$("#f").hidden=false;updateProgress();
 })();
+$("#qs").addEventListener("change",e=>{if(e.target.matches('input[type="radio"]'))updateProgress()});
 $("#f").onsubmit=async e=>{
   e.preventDefault();$("#e").textContent="";
   const answers=[];
-  for(let i=0;i<quiz.questions.length;i++){const c=document.querySelector('input[name=a'+i+']:checked');if(!c){$("#e").textContent="جاوب على كل الأسئلة (ناقص سؤال "+(i+1)+").";return}answers.push(+c.value)}
+  for(let i=0;i<quiz.questions.length;i++){const c=document.querySelector('input[name="a'+i+'"]:checked');if(!c){$("#e").textContent="جاوب على كل الأسئلة (ناقص سؤال "+(i+1)+").";const target=document.querySelector('input[name="a'+i+'"]');target?.closest(".quiz-player-question")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});return}answers.push(+c.value)}
+  const submit=$("#f [type=submit]"),label=submit.textContent;submit.disabled=true;submit.textContent="بنحسب نتيجتك…";
   try{
     const r=await api("/quiz/"+encodeURIComponent(id)+"/submit","POST",{player:$("#p").value,answers});
-    $("#f").hidden=true;const b=$("#res");b.hidden=false;b.textContent="";
+    $("#f").hidden=true;$("#quiz-progress").hidden=true;const b=$("#res");b.hidden=false;b.classList.add("quiz-player-result");b.textContent="";
     const pct=r.score/r.total,say=pct===1?"إنت فعلًا عارفني! 💞":pct>=.6?"عارفني كويس 😉":pct>=.3?"لسه محتاج تتعرف عليا أكتر 😅":"إنت مين أصلًا؟ 😂";
-    b.append(h("h2",{},"نتيجتك: "+r.score+" من "+r.total),h("p",{},say));
+    b.append(h("div",{class:"quiz-result-mark"},"✓"),h("span",{class:"quiz-kicker"},"خلصتوا الاختبار"),h("h2",{},"نتيجتك: "+r.score+" من "+r.total),h("div",{class:"quiz-score-track"},h("i",{style:"width:"+Math.max(0,Math.min(100,pct*100))+"%"})),h("p",{class:"quiz-result-message"},say));
     b.append(h("p",{class:"mu"},"تم تسجيل إجاباتك. صاحب الاختبار يقدر يشوف نتيجتك من صفحة اختباراته."));
     b.append(h("p",{},h("a",{class:"btn",href:"/quiz"},"اعمل اختبارك أنت")));
+    b.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
   }catch(er){$("#e").textContent=er.message==="rate_limited"?"جاوبت كتير، جرّب بكرة.":msg(er.message)}
+  finally{if(!$("#f").hidden){submit.disabled=false;submit.textContent=label}}
 };
 </script></body></html>

@@ -1062,25 +1062,83 @@ async function route(req, env, ctx) {
     if (!albumRaw) return E("not_found",404);
     let album; try { album = JSON.parse(albumRaw); } catch { return E("not_found",404); }
     if (album.kind !== "album" || album.id !== albumId) return E("not_found",404);
-    if (m === "GET") return J({albumId,albumTitle:album.title,owner:album.owner,expiresAt:invite.expiresAt});
-    await limit(env,"album-contribution:"+albumId+":"+ip(req),5,3600);
-    const body = await readBody(req,1_600_000);
-    const contributor = str(body.contributor,2,40);
-    const caption = str(body.caption,2,120);
-    const mediaUrl = typeof body.media?.url === "string" ? body.media.url : "";
-    const mediaType = body.media?.type === "video" ? "video" : "image";
-    const validMedia = mediaType === "image"
-      ? /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 260000
-      : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 1500000;
-    if (!contributor || !caption || !validMedia) return E("bad_input");
-    const prefix = "album-contribution:" + albumId + ":";
-    const pending = await env.GIFTS.list({prefix,limit:20});
-    if (pending.keys.length >= 12) return E("pending_full",409);
-    const contributionId = newId(), createdAt = Date.now();
-    await env.GIFTS.put(prefix + contributionId,JSON.stringify({
-      id:contributionId,albumId,contributor,caption,mediaUrl,mediaType,createdAt
-    }),{expirationTtl:90*86400});
-    return J({ok:true,pending:true,message:"تم إرسال مساهمتك لصاحب الألبوم للمراجعة."},201);
+    const socialKey = "album-social:" + albumId;
+    async function readAlbumSocial(){
+      let value={comments:[],reactions:[]};
+      try{const raw=await env.GIFTS.get(socialKey);if(raw)value=JSON.parse(raw)}catch{}
+      return {
+        comments:(Array.isArray(value.comments)?value.comments:[]).slice(-100),
+        reactions:(Array.isArray(value.reactions)?value.reactions:[]).slice(-300)
+      };
+    }
+    function compactAlbumSocial(value){
+      const counts={};
+      for(const reaction of value.reactions){
+        const index=Number.isInteger(reaction.mediaIndex)?reaction.mediaIndex:-1;
+        const key=index+":"+reaction.reaction;
+        counts[key]=(counts[key]||0)+1;
+      }
+      return {
+        comments:value.comments.slice(-60).map(c=>({id:c.id,participant:c.participant,text:c.text,mediaIndex:c.mediaIndex,createdAt:c.createdAt})),
+        reactions:counts,
+        reactionCount:value.reactions.length
+      };
+    }
+    if (m === "GET") {
+      const social=await readAlbumSocial();
+      return J({
+        albumId,albumTitle:album.title,owner:album.owner,expiresAt:invite.expiresAt,
+        items:(Array.isArray(album.data?.items)?album.data.items:[]).map((item,index)=>({
+          index,type:item.type==="video"?"video":"image",url:item.url,caption:item.caption
+        })),
+        participants:Array.isArray(album.participants)?album.participants:[],
+        social:compactAlbumSocial(social)
+      });
+    }
+    const incoming = await readBody(req,1_600_000);
+    if(incoming.action==="comment" || incoming.action==="react"){
+      await limit(env,"album-social:"+albumId+":"+ip(req),12,3600);
+      const participant=str(incoming.participant,2,40);
+      const mediaIndex=Number(incoming.mediaIndex ?? -1);
+      const itemCount=Array.isArray(album.data?.items)?album.data.items.length:0;
+      if(!participant || !Number.isInteger(mediaIndex) || mediaIndex < -1 || mediaIndex >= itemCount)return E("bad_input");
+      const social=await readAlbumSocial();
+      if(incoming.action==="comment"){
+        const comment=str(incoming.text,2,360);
+        if(!comment)return E("bad_input");
+        if(social.comments.length>=100)return E("comment_limit",409);
+        social.comments.push({id:newId(),participant,text:comment,mediaIndex,createdAt:Date.now()});
+      }else{
+        const allowedReactions=["❤️","✨","🥹","😂","🤗"];
+        if(!allowedReactions.includes(incoming.reaction))return E("bad_input");
+        social.reactions=social.reactions.filter(item=>!(String(item.participant).toLowerCase()===participant.toLowerCase()&&item.mediaIndex===mediaIndex));
+        social.reactions.push({id:newId(),participant,reaction:incoming.reaction,mediaIndex,createdAt:Date.now()});
+      }
+      const stored=JSON.stringify(social);
+      if(stored.length>220000)return E("social_limit",413);
+      await env.GIFTS.put(socialKey,stored,{expirationTtl:365*86400});
+      return J({ok:true,social:compactAlbumSocial(social)});
+    }
+    if(incoming.action==="contribute" || !incoming.action){
+      await limit(env,"album-contribution:"+albumId+":"+ip(req),5,3600);
+      const contributor = str(incoming.contributor,2,40);
+      const caption = str(incoming.caption,2,120);
+      const mediaUrl = typeof incoming.media?.url === "string" ? incoming.media.url : "";
+      const mediaType = incoming.media?.type === "video" ? "video" : "image";
+      const validMedia = mediaType === "image"
+        ? /^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 260000
+        : /^data:video\\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 1500000;
+      if (!contributor || !caption || !validMedia) return E("bad_input");
+      const prefix = "album-contribution:" + albumId + ":";
+      const pending = await env.GIFTS.list({prefix,limit:20});
+      if (pending.keys.length >= 12) return E("pending_full",409);
+      const contributionId = newId(), createdAt = Date.now();
+      await env.GIFTS.put(prefix + contributionId,JSON.stringify({
+        id:contributionId,albumId,contributor,caption,mediaUrl,mediaType,createdAt
+      }),{expirationTtl:90*86400});
+      return J({ok:true,pending:true,message:"تم إرسال مساهمتك لصاحب الألبوم للمراجعة."},201);
+    }
+    return E("bad_input");
   }
 
   if (p === "/api/moments" && m === "POST") {
@@ -1125,6 +1183,23 @@ async function route(req, env, ctx) {
       const day = Math.floor((now-start.getTime())/86400000);
       if (day >= item.data.items.length) return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,finished:true,total:item.data.items.length});
       return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,day:day+1,total:item.data.items.length,reveal:item.data.items[Math.max(0,day)]});
+    }
+    if(item.kind==="album"){
+      let social={comments:[],reactions:[]};
+      try{const stored=await env.GIFTS.get("album-social:"+item.id);if(stored)social=JSON.parse(stored)}catch{}
+      const reactions={};
+      for(const reaction of (Array.isArray(social.reactions)?social.reactions:[])){
+        const index=Number.isInteger(reaction.mediaIndex)?reaction.mediaIndex:-1;
+        const key=index+":"+reaction.reaction;reactions[key]=(reactions[key]||0)+1;
+      }
+      return J({
+        id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data,
+        participants:Array.isArray(item.participants)?item.participants:[],
+        social:{
+          comments:(Array.isArray(social.comments)?social.comments:[]).slice(-60).map(c=>({id:c.id,participant:c.participant,text:c.text,mediaIndex:c.mediaIndex,createdAt:c.createdAt})),
+          reactions
+        }
+      });
     }
     return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data});
   }
@@ -1206,7 +1281,12 @@ async function route(req, env, ctx) {
     };
     items.push(media);
     const nextData = {...(album.data || {}),items};
-    const nextAlbum = {...album,data:nextData};
+    const participants=Array.isArray(album.participants)?album.participants.slice(0,50):[];
+    const contributorName=String(contribution.contributor||"").trim();
+    if(contributorName&&!participants.some(person=>String(person.name||person).toLowerCase()===contributorName.toLowerCase())){
+      participants.push({name:contributorName,joinedAt:Date.now()});
+    }
+    const nextAlbum = {...album,data:nextData,participants};
     if (JSON.stringify(nextAlbum).length > 3_500_000) return E("album_storage_limit",413);
     await env.GIFTS.put("moment:" + albumId,JSON.stringify(nextAlbum),{expirationTtl:365*86400});
     await env.GIFTS.put("user-moment:" + user.id + ":" + albumId,JSON.stringify({
@@ -1216,6 +1296,32 @@ async function route(req, env, ctx) {
     return J({ok:true,action:"approved",mediaCount:items.length});
   }
 
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/community(?:\/([A-Za-z0-9_-]{16}))?$/)) && (m === "GET" || m === "DELETE")) {
+    needUser(user);
+    const albumId=x[1],commentId=x[2]||"";
+    const raw=await env.GIFTS.get("moment:"+albumId);
+    if(!raw)return E("not_found",404);
+    let album;try{album=JSON.parse(raw)}catch{return E("not_found",404)}
+    if(album.userId!==user.id||album.kind!=="album")return E("forbidden",403);
+    const socialKey="album-social:"+albumId;
+    let social={comments:[],reactions:[]};
+    try{const value=await env.GIFTS.get(socialKey);if(value)social=JSON.parse(value)}catch{}
+    social.comments=Array.isArray(social.comments)?social.comments:[];
+    social.reactions=Array.isArray(social.reactions)?social.reactions:[];
+    if(m==="DELETE"){
+      if(!commentId)return E("bad_input");
+      const next=social.comments.filter(comment=>comment.id!==commentId);
+      if(next.length===social.comments.length)return E("comment_not_found",404);
+      social.comments=next;
+      await env.GIFTS.put(socialKey,JSON.stringify(social),{expirationTtl:365*86400});
+      return J({ok:true,commentsCount:next.length});
+    }
+    return J({
+      participants:Array.isArray(album.participants)?album.participants:[],
+      comments:social.comments.slice(-100),
+      reactions:social.reactions.slice(-300)
+    });
+  }
   if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/privacy$/)) && m === "PUT") {
     needUser(user);
     const raw = await env.GIFTS.get("moment:" + x[1]);

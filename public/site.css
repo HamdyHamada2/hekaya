@@ -164,3 +164,53 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 @media(prefers-reduced-motion:reduce){.card,.btn,.hk-nav a,.hk-tabs a{transition:none}}
 html[data-hk-theme="light"] input,html[data-hk-theme="light"] select,html[data-hk-theme="light"] textarea{background:#fffdf8;border-color:rgba(126,94,56,.28);color:#2b241e}
 html[data-hk-theme="light"] .card{box-shadow:0 12px 28px rgba(88,65,35,.06)}
+
+/* Hekaya unified premium component finish */
+:root{--hk-radius-xl:26px;--hk-radius-lg:20px;--hk-gold-glow:rgba(240,217,160,.12)}
+body{font-kerning:normal;text-rendering:optimizeLegibility}
+.w{width:min(100%,1200px);margin-inline:auto}
+.w>h1{font-size:clamp(30px,5vw,46px);margin:10px 0 8px;line-height:1.25}
+.w>h2{font-size:clamp(25px,4vw,36px);line-height:1.35}
+.w>p{max-width:760px}
+.card{position:relative;overflow:hidden;border-radius:var(--hk-radius-lg);box-shadow:0 12px 34px rgba(0,0,0,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card:focus-within{border-color:rgba(240,217,160,.42)}
+.btn{min-height:48px;padding:12px 22px;gap:9px;font-weight:700}
+.btn.o{border-color:rgba(240,217,160,.28);background:rgba(240,217,160,.025)}
+.btn.o:hover{background:rgba(240,217,160,.085)}
+button,input,select,textarea{font-family:inherit}
+input,select,textarea{border-radius:14px;padding:12px 14px}
+label{gap:8px;font-weight:600}
+label small,.hint,.help,.mu{line-height:1.75}
+hr{border-color:rgba(240,217,160,.14)}
+.grid{gap:16px}
+.stats{gap:12px}
+.stats div{border-radius:18px;background:linear-gradient(145deg,rgba(38,33,39,.92),rgba(24,22,27,.96));border-color:rgba(240,217,160,.14)}
+details{border-radius:18px;transition:border-color .2s,background .2s}
+summary{padding:3px 0}
+.hk-tabs a{position:relative;min-height:62px;align-content:center;gap:3px}
+.hk-tabs a svg{width:21px;height:21px}
+.hk-tabs a span{line-height:1.35}
+.hk-tabs a.on{background:linear-gradient(180deg,rgba(240,217,160,.07),transparent 78%)}
+.hk-tabs a.on:before{inset-inline-start:50%;transform:translateX(-50%)}
+.hk-nav a{border:1px solid transparent}
+.hk-nav a.on{border-color:rgba(240,217,160,.12)}
+.hk-logo{white-space:nowrap}
+.hk-footer{line-height:1.8}
+.hk-flinks a{transition:color .18s,transform .18s}
+.hk-flinks a:hover{transform:translateY(-1px)}
+@media(max-width:859px){
+ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ .hk-tabs{min-height:66px;padding-top:4px}
+ .hk-tabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .w{padding-top:18px}
+}
+@media(max-width:380px){
+ .hk-tabs a span{font-size:9px}
+ .hk-tabs a svg{width:19px;height:19px}
+ .hk-in{padding-inline:12px}
+ .hk-logo{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){.hk-flinks a{transition:none}}
+html[data-hk-theme="light"] .stats div{background:linear-gradient(145deg,#fffdf8,#f5eee4);border-color:rgba(126,94,56,.18)}
+html[data-hk-theme="light"] .btn.o{background:rgba(157,113,57,.035);border-color:rgba(126,94,56,.28)}
+

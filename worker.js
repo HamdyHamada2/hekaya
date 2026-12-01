@@ -859,6 +859,51 @@ async function route(req, env, ctx) {
     return J({engine,intro,recommendations:recommendations.map(item=>({...byId.get(item.id),reason:item.reason})),message:recommendations.length?null:"مفيش ترشيحات مناسبة حاليًا."});
   }
 
+
+  // ---- Hekaya AI product advisor: grounded in active products and live stock.
+  if (p === "/api/ai/product-advisor" && m === "POST") {
+    await limit(env,"product-advisor:"+ip(req),18,3600);
+    const b=await readBody(req,3000),productId=Number(b.product_id),question=str(b.question||"اقترح استخدامات مناسبة للمنتج وهدايا تكمله.",3,500);
+    if(!Number.isSafeInteger(productId)||productId<1||!question)return E("bad_product_advisor_request");
+    const rows=await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.slug,p.category_id,p.featured,p.stock_tracked,p.stock_quantity,c.name AS category_name,(SELECT json_group_array(json_object('id',v.id,'price',v.price,'stock_tracked',v.stock_tracked,'stock_quantity',v.stock_quantity)) FROM product_variants v WHERE v.product_id=p.id AND v.active=1) AS variants FROM products p LEFT JOIN product_categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
+    const catalog=[];
+    for(const row of rows.results){
+      let variants=[];try{variants=JSON.parse(row.variants||"[]")}catch{}
+      const variantAvailable=v=>v.stock_tracked?Number(v.stock_quantity)>0:row.stock_tracked?Number(row.stock_quantity)>0:true;
+      const available=variants.length?variants.some(variantAvailable):(!row.stock_tracked||Number(row.stock_quantity)>0);
+      if(!available)continue;
+      const prices=variants.length?variants.filter(variantAvailable).map(v=>v.price==null?row.price:Number(v.price)):[Number(row.price)];
+      catalog.push({id:row.id,name:row.name,description:String(row.description||"").slice(0,240),price:Math.min(...prices),image:row.image,slug:row.slug,category_id:row.category_id,category:row.category_name||"هدايا",featured:!!row.featured});
+    }
+    const current=catalog.find(item=>item.id===productId);
+    if(!current)return E("not_found",404);
+    const candidates=catalog.filter(item=>item.id!==productId).sort((a,b)=>(Number(b.category_id===current.category_id)-Number(a.category_id===current.category_id))+(Number(b.featured)-Number(a.featured))).slice(0,18);
+    let advice={headline:"اختيار جميل، ودي أفكار تساعدك تكمل التجربة.",uses:["قدّم المنتج مع رسالة شخصية قصيرة.","اختار تغليفًا يناسب المناسبة."],recommendations:candidates.filter(item=>item.category_id===current.category_id).slice(0,3).map(item=>({id:item.id,reason:"من نفس التصنيف وقد يكمل اختيارك."}))};
+    let engine="catalog";
+    if(env.OPENAI_API_KEY){
+      try{
+        const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4.1-mini",temperature:0.45,response_format:{type:"json_object"},messages:[
+          {role:"system",content:"أنت مستشار منتجات لمنصة هدايا. اعتمد حصريًا على بيانات المنتج والكتالوج. لا تخترع خامات أو مقاسات أو خصائص أو أسعارًا أو توافرًا. أعد JSON فقط: {headline:string,uses:string[],recommendations:[{id:number,reason:string}]}. اكتب بالعربية المصرية الراقية. اختر حتى 3 منتجات مكملة من المرشحين فقط، وقدم استخدامات عامة لا تدعي خصائص غير مذكورة."},
+          {role:"user",content:JSON.stringify({question,product:current,candidates})}
+        ]})});
+        if(response.ok){
+          const payload=await response.json(),parsed=JSON.parse(payload.choices?.[0]?.message?.content||"{}");
+          const allowed=new Map(candidates.map(item=>[item.id,item]));
+          const picks=[];
+          for(const item of Array.isArray(parsed.recommendations)?parsed.recommendations:[]){
+            const found=allowed.get(Number(item.id));
+            if(found&&!picks.some(x=>x.id===found.id))picks.push({id:found.id,reason:str(item.reason,3,180)||"منتج ممكن يكمل اختيارك."});
+            if(picks.length===3)break;
+          }
+          advice={headline:str(parsed.headline,5,220)||advice.headline,uses:Array.isArray(parsed.uses)?parsed.uses.filter(x=>typeof x==="string"&&x.length<=160).slice(0,3):advice.uses,recommendations:picks.length?picks:advice.recommendations};
+          engine="ai";
+        }
+      }catch(error){console.error("product advisor AI fallback",error)}
+    }
+    const byId=new Map(candidates.map(item=>[item.id,item]));
+    return J({engine,product:current,headline:advice.headline,uses:advice.uses,recommendations:advice.recommendations.map(item=>({...byId.get(item.id),reason:item.reason}))});
+  }
+
   // ---- store
   if ((x=p.match(/^\/api\/products\/(\d+)\/reviews$/)) && m === "GET") {
     const productId=Number(x[1]);

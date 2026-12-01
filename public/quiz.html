@@ -39,7 +39,7 @@ function updateQuestionUI(){
 function addQ(){
   if(questionIds.length>=10)return;
   count++;const k=count;questionIds.push(k);
-  const radios=[0,1,2,3].map(i=>h("label",{class:"quiz-choice"},h("input",{type:"radio",name:"c"+k,value:String(i),...(i===0?{checked:""}:{})}),h("input",{class:"o"+k,placeholder:"الاختيار "+(i+1)+(i<2?"":" (اختياري)"),maxlength:"60","aria-label":"الاختيار "+(i+1)})));
+  const radios=[0,1,2,3].map(i=>h("div",{class:"quiz-choice"},h("input",{type:"radio",id:"correct-"+k+"-"+i,name:"c"+k,value:String(i),...(i===0?{checked:""}:{}),"aria-label":"اجعل الاختيار "+(i+1)+" هو الإجابة الصحيحة"}),h("label",{for:"correct-"+k+"-"+i,class:"quiz-correct-label"},"الصحيحة"),h("input",{type:"text",id:"option-"+k+"-"+i,class:"o"+k,placeholder:"الاختيار "+(i+1)+(i<2?"":" (اختياري)"),maxlength:"60","aria-label":"نص الاختيار "+(i+1)})));
   const card=h("div",{class:"card quiz-question",id:"qb"+k},
     h("div",{class:"quiz-question-head"},h("strong",{},"سؤال "+k),h("button",{class:"btn o quiz-remove",type:"button","aria-label":"حذف السؤال "+k,onclick:function(){const box=$("#qb"+k);if(box)box.remove();questionIds=questionIds.filter(x=>x!==k);updateQuestionUI();}},"حذف")),
     h("label",{class:"quiz-question-text"},"نص السؤال",h("input",{class:"q"+k,maxlength:"120",placeholder:"مثال: إيه أول مكان خرجنا فيه سوا؟","aria-label":"نص السؤال "+k})),

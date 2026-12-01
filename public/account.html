@@ -709,7 +709,7 @@ async function loadOrders(){
    albumToolsSave.disabled=false;
    let draggedIndex=-1;
    albumToolsCurrent.forEach((entry,index)=>{
-     const item=entry.item||{},row=timelineNode("article","memory-tools-item"),isVideo=item.type==="video"||/^data:video\\//i.test(item.url||"")||/\\.(mp4|webm)(?:[?#]|$)/i.test(item.url||"");
+     const item=entry.item||{},row=timelineNode("article","memory-tools-item"),isVideo=item.type==="video"||/^data:video\//i.test(item.url||"")||/\.(mp4|webm)(?:[?#]|$)/i.test(item.url||"");
      row.draggable=true;row.dataset.index=String(index);row.setAttribute("aria-grabbed","false");
      const media=document.createElement(isVideo?"video":"img");media.className="memory-tools-thumb";media.src=item.url||"";media.loading="lazy";if(isVideo){media.controls=true;media.muted=true;media.playsInline=true;media.preload="metadata"}else media.alt=item.caption||("الذكرى "+(index+1));
      const copy=timelineNode("div","memory-tools-copy"),caption=timelineNode("strong","",item.caption||("ذكرى رقم "+(index+1))),meta=timelineNode("small","",(isVideo?"فيديو":"صورة")+" · الترتيب "+(index+1));copy.append(caption,meta);

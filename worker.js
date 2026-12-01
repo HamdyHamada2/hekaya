@@ -1145,7 +1145,7 @@ async function route(req, env, ctx) {
       for (const key of listed.keys) {
         const value = await env.GIFTS.get(key.name);
         if (!value) continue;
-        try { const item = JSON.parse(value); pending.push(item); } catch {}
+        try { const item = JSON.parse(value); pending.push({id:item.id,contributor:item.contributor,caption:item.caption,mediaType:item.mediaType,createdAt:item.createdAt}); } catch {}
       }
       pending.sort((a,b)=>a.createdAt-b.createdAt);
       return J({
@@ -1179,7 +1179,7 @@ async function route(req, env, ctx) {
       inviteUrl:url.origin + "/stories?id=" + encodeURIComponent(albumId) + "#contribute=" + encodeURIComponent(token)
     });
   }
-  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/collaboration\/([A-Za-z0-9_-]{16})$/)) && m === "POST") {
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/collaboration\/([A-Za-z0-9_-]{16})$/)) && (m === "GET" || m === "POST")) {
     needUser(user);
     const albumId = x[1], contributionId = x[2];
     const raw = await env.GIFTS.get("moment:" + albumId);
@@ -1190,6 +1190,7 @@ async function route(req, env, ctx) {
     const contributionRaw = await env.GIFTS.get(contributionKey);
     if (!contributionRaw) return E("contribution_not_found",404);
     let contribution; try { contribution = JSON.parse(contributionRaw); } catch { return E("contribution_not_found",404); }
+    if (m === "GET") return J({id:contribution.id,contributor:contribution.contributor,caption:contribution.caption,mediaType:contribution.mediaType,mediaUrl:contribution.mediaUrl,createdAt:contribution.createdAt});
     const body = await readBody(req,4000);
     if (body.action === "reject") {
       await env.GIFTS.delete(contributionKey);

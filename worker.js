@@ -816,9 +816,10 @@ async function route(req, env, ctx) {
     for(const row of rows.results){
       let variants=[];try{variants=JSON.parse(row.variants||"[]")}catch{}
       const hasVariants=variants.length>0;
-      const available=hasVariants?variants.some(v=>!v.stock_tracked||Number(v.stock_quantity)>0):(!row.stock_tracked||Number(row.stock_quantity)>0);
+      const variantAvailable=v=>v.stock_tracked?Number(v.stock_quantity)>0:row.stock_tracked?Number(row.stock_quantity)>0:true;
+      const available=hasVariants?variants.some(variantAvailable):(!row.stock_tracked||Number(row.stock_quantity)>0);
       if(!available)continue;
-      const prices=hasVariants?variants.filter(v=>!v.stock_tracked||Number(v.stock_quantity)>0).map(v=>v.price==null?row.price:Number(v.price)):[Number(row.price)];
+      const prices=hasVariants?variants.filter(variantAvailable).map(v=>v.price==null?row.price:Number(v.price)):[Number(row.price)];
       const price=Math.min(...prices);
       if(budget!==null&&price>budget)continue;
       catalog.push({id:row.id,name:row.name,description:String(row.description||"").slice(0,260),price,image:row.image,slug:row.slug,category:row.category_name||"هدايا",featured:!!row.featured,available:true});

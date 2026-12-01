@@ -362,7 +362,7 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
   function setMood(lang){if(!mood)return;var ar=hour<5?"في هدوء الليل، كلمة واحدة ممكن تبقى ذكرى.":hour<12?"صباح الحكايات الحلوة… ابدأ يومك بلفتة مختلفة.":hour<17?"في تفاصيل صغيرة، بتصنع يوم كامل.":hour<21?"خلّي مساء النهارده بداية حكاية جديدة.":"في حكايات تستاهل تتعاش من جديد.";var en=hour<5?"A quiet night can hold a beautiful message.":hour<12?"Good morning. Start the day with a thoughtful surprise.":hour<17?"Little details can make an entire day.":hour<21?"Let tonight begin a new story.":"Some stories deserve to be lived again.";mood.textContent=lang==="en"?en:ar;}setMood(window.HK?HK.lang:"ar");document.addEventListener("hk:lang",function(e){setMood(e.detail)});
   var productsBox=document.getElementById("homeProducts");
   if(productsBox){
-    fetch("/products",{credentials:"same-origin"}).then(function(r){if(!r.ok)throw Error("products");return r.json()}).then(function(data){
+    fetch("/api/products",{credentials:"same-origin"}).then(function(r){if(!r.ok)throw Error("products");return r.json()}).then(function(data){
       var products=Array.isArray(data)?data:(data.products||data.items||[]);
       products=products.filter(function(p){return p&&p.active!==0&&(!p.stock_tracked||Number(p.stock_quantity)>0)}).sort(function(a,b){return Number(b.featured)-Number(a.featured)||Number(b.id)-Number(a.id)}).slice(0,4);
       productsBox.textContent="";
@@ -376,6 +376,21 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
         card.append(title,price,go);productsBox.appendChild(card);
       });
     }).catch(function(){productsBox.innerHTML='<div class="home-products-empty">تعذر تحميل المنتجات دلوقتي. <a href="/store">افتح المتجر</a></div>'});
+  }
+  var eventsHost=document.getElementById("homeEvents");
+  if(eventsHost){
+    try{
+      var savedEvents=JSON.parse(localStorage.getItem("hk_moments")||"[]");
+      var upcoming=Array.isArray(savedEvents)?savedEvents.filter(function(m){return m.kind==="countdown"&&m.data&&Date.parse(m.data.target)>Date.now()}).sort(function(a,b){return Date.parse(a.data.target)-Date.parse(b.data.target)}):[];
+      if(upcoming.length){
+        var next=upcoming[0],eventCard=document.createElement("a");eventCard.className="home-event home-event-saved";eventCard.href="/stories?id="+encodeURIComponent(next.id);
+        var icon=document.createElement("span");icon.textContent="⏳";
+        var title=document.createElement("b");title.textContent=next.data.eventName||next.title||"مناسبتك القادمة";
+        var date=document.createElement("small");date.textContent=new Date(next.data.target).toLocaleDateString(window.HK&&HK.lang==="en"?"en-US":"ar-EG",{weekday:"long",day:"numeric",month:"long"});
+        var go=document.createElement("em");go.textContent=window.HK&&HK.lang==="en"?"Open your countdown →":"افتح العد التنازلي ←";
+        eventCard.append(icon,title,date,go);eventsHost.insertBefore(eventCard,eventsHost.firstChild);
+      }
+    }catch(e){}
   }
   var resume=document.getElementById("home-resume"),resumeTitle=document.getElementById("homeResumeTitle"),resumeCopy=document.getElementById("homeResumeCopy"),resumeLink=document.getElementById("homeResumeLink");
   if(resume){

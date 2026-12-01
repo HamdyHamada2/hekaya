@@ -283,7 +283,7 @@
     const data = lang === "en" ? (enIntros[path] || intros[path]) : intros[path], main = document.querySelector("main.w,main");
     if (data && main && !main.querySelector(":scope > .hk-page-intro")) {
       const first = main.firstElementChild;
-      const ownHero = first && ["hero","story-hero","quiz-hero","studio-hero"].some(c => first.classList.contains(c));
+      const ownHero = first && (["hero","story-hero","quiz-hero","studio-hero"].some(c => first.classList.contains(c)) || !!first.querySelector(".hero,.story-hero,.quiz-hero,.studio-hero"));
       if (!ownHero) {
         const intro = el("section","hk-page-intro");
         intro.innerHTML = "<small></small><strong></strong><span></span>";

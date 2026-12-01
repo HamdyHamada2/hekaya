@@ -120,6 +120,21 @@ html[data-hk-theme="light"] .memory-timeline-card{background:linear-gradient(145
 html[data-hk-theme="light"] .memory-timeline-card:before{background:#fffaf2}
 @media(max-width:560px){.memory-timeline-head{align-items:flex-start;flex-direction:column}.memory-timeline-head>.btn{width:100%}.memory-timeline-filters{grid-template-columns:1fr}.memory-timeline-group{padding-inline-start:18px}.memory-timeline-card:before{inset-inline-start:-17px}}
 @media(prefers-reduced-motion:reduce){.memory-timeline-card{transition:none}}
+
+/* Memory album privacy and share controls */
+.memory-privacy-control{display:grid;gap:10px;margin-top:13px;padding:13px;border:1px solid rgba(240,217,160,.16);border-radius:15px;background:rgba(212,169,108,.045)}
+.memory-privacy-control>strong{color:var(--gold);font-size:14px}
+.memory-privacy-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.memory-privacy-fields label{display:grid;gap:5px;color:var(--mu);font-size:12px}
+.memory-privacy-fields select{min-width:0;width:100%;min-height:42px;padding:8px 10px;border:1px solid rgba(240,217,160,.2);border-radius:11px;background:var(--bg);color:var(--tx);font:inherit}
+.memory-privacy-control .btn{width:100%;min-height:42px}
+.memory-privacy-status{margin:0;color:var(--mu);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.memory-share-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.memory-share-actions a{min-width:0;flex:1 1 180px;overflow-wrap:anywhere;color:var(--gold);font-size:12px}
+.memory-share-actions button{flex:0 0 auto}
+html[data-hk-theme="light"] .memory-privacy-control{background:rgba(157,113,57,.045);border-color:rgba(126,94,56,.2)}
+html[data-hk-theme="light"] .memory-privacy-fields select{background:#fffdf8;color:#342a20;border-color:rgba(126,94,56,.22)}
+@media(max-width:440px){.memory-privacy-fields{grid-template-columns:1fr}.memory-share-actions{display:grid}.memory-share-actions button,.memory-share-actions a{width:100%}}
 </style></head><body>
 <div id="hdr"></div>
 <main class="w">
@@ -648,6 +663,49 @@ async function loadOrders(){
    const row=document.createElement("div");row.className="row";
    if(item.kind==="future"&&!item.url){const note=document.createElement("span");note.className="mu";note.textContent="مفتاح الرسالة محفوظ على جهاز الإنشاء؛ استخدم الرابط الكامل الذي احتفظت به.";row.append(note)}else{const open=document.createElement("a");open.className="btn o";open.href=item.url||("/stories?id="+encodeURIComponent(item.id));open.textContent="فتح الحكاية";row.append(open)}
    if(item.remote){const del=document.createElement("button");del.type="button";del.className="btn o";del.textContent="حذف";del.onclick=async()=>{if(!confirm("تحب تحذف الحكاية دي نهائيًا؟"))return;del.disabled=true;try{const rr=await fetch("/api/my/moments/"+encodeURIComponent(item.id),{method:"DELETE",headers:{"Content-Type":"application/json"},body:"{}",credentials:"same-origin"});if(!rr.ok)throw Error("تعذر الحذف");card.remove()}catch(e){del.disabled=false;alert("ماقدرناش نحذف الحكاية دلوقتي.")}};row.append(del)}
+   if(item.remote&&item.kind==="album"){
+     const privacyBox=document.createElement("section");privacyBox.className="memory-privacy-control";
+     const privacyTitle=document.createElement("strong");privacyTitle.textContent="🔐 خصوصية الألبوم ومشاركة الرابط";
+     const fields=document.createElement("div");fields.className="memory-privacy-fields";
+     const privacyLabel=document.createElement("label");privacyLabel.textContent="مين يقدر يشوف الألبوم؟";
+     const privacySelect=document.createElement("select");
+     [["private","خاص — أنا فقط"],["link","برابط سري — أقدر أشاركه"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;privacySelect.append(option)});
+     privacySelect.value=item.privacy==="private"?"private":"link";
+     privacyLabel.append(privacySelect);
+     const expiryLabel=document.createElement("label");expiryLabel.textContent="صلاحية رابط المشاركة";
+     const expirySelect=document.createElement("select");
+     [["1","يوم واحد"],["7","7 أيام"],["30","30 يومًا"],["90","90 يومًا"],["365","سنة كاملة"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;expirySelect.append(option)});
+     expirySelect.value="30";expiryLabel.append(expirySelect);
+     fields.append(privacyLabel,expiryLabel);
+     const savePrivacy=document.createElement("button");savePrivacy.type="button";savePrivacy.className="btn o";savePrivacy.textContent="حفظ الخصوصية";
+     const privacyStatus=document.createElement("p");privacyStatus.className="memory-privacy-status";
+     privacyStatus.textContent=item.privacy==="private"?"الألبوم خاص بحسابك فقط. أي روابط مشاركة سابقة تم إلغاؤها.":item.shareExpiresAt?"رابط المشاركة الحالي صالح حتى "+new Date(item.shareExpiresAt).toLocaleString("ar-EG")+". إنشاء رابط جديد سيلغي الرابط السابق.":"الألبوم يستخدم الرابط القديم غير محدد الصلاحية. احفظ إعداد «برابط سري» لإنشاء رابط قابل للإلغاء والانتهاء.";
+     const shareActions=document.createElement("div");shareActions.className="memory-share-actions";
+     savePrivacy.onclick=async()=>{
+       const nextPrivacy=privacySelect.value;
+       if(nextPrivacy==="private"&&!confirm("هتخلي الألبوم خاص وتلغي أي رابط مشاركة نشط. متأكد؟"))return;
+       savePrivacy.disabled=true;privacyStatus.textContent="بنحدّث إعدادات الخصوصية…";shareActions.replaceChildren();
+       try{
+         const response=await fetch("/api/my/moments/"+encodeURIComponent(item.id)+"/privacy",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({privacy:nextPrivacy,expiryDays:Number(expirySelect.value)}),credentials:"same-origin"});
+         const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحديث الخصوصية.");
+         item.privacy=result.privacy;item.shareExpiresAt=result.expiresAt||null;
+         if(result.privacy==="private"){
+           privacyStatus.textContent="الألبوم خاص بحسابك فقط. تم إلغاء كل روابط المشاركة السابقة.";
+         }else{
+           privacyStatus.textContent="تم إنشاء رابط سري جديد صالح حتى "+new Date(result.expiresAt).toLocaleString("ar-EG")+". أي رابط سابق لم يعد يعمل.";
+           const link=document.createElement("a");link.href=result.shareUrl;link.target="_blank";link.rel="noopener";link.textContent=result.shareUrl;
+           const copy=document.createElement("button");copy.type="button";copy.className="btn o";copy.textContent="نسخ رابط المشاركة";
+           copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.shareUrl);copy.textContent="تم النسخ ✓"}catch(e){window.prompt("انسخ رابط المشاركة:",result.shareUrl)}};
+           shareActions.append(link,copy);
+         }
+       }catch(error){privacyStatus.textContent=error.message||"حصلت مشكلة أثناء تحديث الخصوصية."}
+       finally{savePrivacy.disabled=false}
+     };
+     privacySelect.addEventListener("change",()=>{expiryLabel.hidden=privacySelect.value!=="link";savePrivacy.textContent=privacySelect.value==="private"?"اجعل الألبوم خاصًا وألغِ الرابط":"إنشاء / تجديد رابط سري"});
+     expiryLabel.hidden=privacySelect.value!=="link";
+     privacyBox.append(privacyTitle,fields,savePrivacy,privacyStatus,shareActions);
+     card.append(privacyBox);
+   }
    card.append(title,meta,row);box.append(card);
  });
 })();

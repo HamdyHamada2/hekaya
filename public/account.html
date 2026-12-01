@@ -784,9 +784,19 @@ async function loadOrders(){
            const card=document.createElement("article");card.className="memory-contribution";
            const author=document.createElement("strong");author.textContent=contribution.contributor+" بعت ذكرى";
            const caption=document.createElement("p");caption.textContent=contribution.caption;
-           const media=document.createElement(contribution.mediaType==="video"?"video":"img");
-           media.src=contribution.mediaUrl;
-           if(contribution.mediaType==="video"){media.controls=true;media.playsInline=true;media.preload="metadata"}else{media.alt="مساهمة من "+contribution.contributor;media.loading="lazy"}
+           const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="btn o";previewButton.textContent="معاينة المساهمة";
+           const previewBox=document.createElement("div");previewBox.hidden=true;
+           previewButton.addEventListener("click",async()=>{
+             previewButton.disabled=true;previewButton.textContent="بنحمّل المعاينة…";
+             try{
+               const response=await fetch(collabApi+"/"+encodeURIComponent(contribution.id),{credentials:"same-origin",cache:"no-store"});
+               const preview=await response.json();if(!response.ok)throw Error("تعذر تحميل معاينة المساهمة.");
+               const media=document.createElement(preview.mediaType==="video"?"video":"img");media.src=preview.mediaUrl;
+               if(preview.mediaType==="video"){media.controls=true;media.playsInline=true;media.preload="metadata"}else{media.alt="مساهمة من "+preview.contributor;media.loading="lazy"}
+               previewBox.replaceChildren(media);previewBox.hidden=false;previewButton.textContent="تحديث المعاينة";
+             }catch(error){previewButton.textContent=error.message||"تعذر تحميل المعاينة"}
+             finally{previewButton.disabled=false}
+           });
            const actions=document.createElement("div");actions.className="memory-contribution-actions";
            const approve=document.createElement("button");approve.type="button";approve.className="btn";approve.textContent="موافقة وإضافة";
            const reject=document.createElement("button");reject.type="button";reject.className="btn o";reject.textContent="رفض";
@@ -803,7 +813,7 @@ async function loadOrders(){
            }
            approve.addEventListener("click",()=>moderate("approve"));
            reject.addEventListener("click",()=>{if(confirm("ترفض المساهمة دي؟"))moderate("reject")});
-           actions.append(approve,reject);card.append(author,caption,media,actions);pendingList.append(card);
+           actions.append(approve,reject);card.append(author,caption,previewButton,previewBox,actions);pendingList.append(card);
          });
          if(data.pendingTruncated){const note=document.createElement("p");note.className="memory-collaboration-status";note.textContent="في مساهمات أخرى لم تُعرض في القائمة الحالية.";pendingList.append(note)}
        }catch(error){inviteStatus.textContent="تعذر تحميل إدارة المشاركة. "+(error.message||"")}

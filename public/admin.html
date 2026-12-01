@@ -5,6 +5,12 @@
 <div id="dash" hidden>
   <h1>لوحة الإدارة</h1>
   <div class="stats" id="stats" data-permission="analytics"></div>
+  <section class="card" id="aiBusinessPanel" data-permission="analytics" style="margin:18px 0;border:1px solid #b58b3555;background:linear-gradient(145deg,rgba(181,139,53,.10),rgba(25,22,20,.04))">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><b>✦ مستشار حكاية الذكي</b><div class="mu">قراءة تشغيلية لآخر 30 يومًا وتوصيات مبنية على بيانات المتجر الفعلية.</div></div><button class="btn o" id="aiBusinessRefresh" type="button">تحديث التحليل</button></div>
+    <div id="aiBusinessMeta" class="mu" aria-live="polite">جاري تجهيز التحليل…</div>
+    <div id="aiBusinessInsights" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:12px"></div>
+    <p class="mu">التحليل يستخدم أرقامًا مجمعة فقط ولا يرسل أسماء أو هواتف أو عناوين العملاء. عند عدم تفعيل مفتاح الذكاء الاصطناعي، تظهر توصيات تلقائية مبنية على القواعد.</p>
+  </section>
 
   <section id="employeesPanel" hidden>
     <div class="card row" style="justify-content:space-between;align-items:center;margin-top:18px"><div><b>مكتبة قوالب الاستوديو</b><div class="mu">إضافة قوالب عربية وإنجليزية وإدارة النشر والظهور.</div></div><a class="btn" href="/studio-library-admin.html">إدارة القوالب ✨</a></div>
@@ -286,6 +292,15 @@ $("#cf").onsubmit=async e=>{
 };
 async function loadStats(){try{const s=await api("/admin/stats");const st=$("#stats");st.textContent="";
   [["مستخدمين",s.users],["هدايا",s.gifts],["طلبات",s.orders],["إيرادات (ج.م)",s.revenue]].forEach(([l,v])=>st.append(h("div",{},h("b",{},String(v)),l)))}catch(e){}}
+async function loadBusinessInsights(){
+  const meta=$("#aiBusinessMeta"),box=$("#aiBusinessInsights"),btn=$("#aiBusinessRefresh");if(!meta||!box)return;
+  meta.textContent="جاري تحليل مؤشرات آخر 30 يومًا…";box.textContent="";if(btn)btn.disabled=true;
+  try{const result=await api("/admin/ai-business-insights");meta.textContent=(result.engine==="openai"?"تحليل بالذكاء الاصطناعي":"تحليل ذكي تلقائي")+" · آخر تحديث: "+new Date(result.generated_at).toLocaleString("ar-EG");
+    (result.insights||[]).forEach(item=>{const card=h("article",{class:"card",style:"margin:0;padding:13px;border-color:"+(item.priority==="high"?"#b66b5b55":"#b58b3533")});card.append(h("b",{},(item.priority==="high"?"⚑ ":item.priority==="medium"?"✦ ":"• ")+item.title),h("p",{class:"mu",style:"margin:8px 0 0;line-height:1.8"},item.detail));box.append(card)});
+    if(!box.children.length)box.textContent="لا توجد توصيات كافية حاليًا.";
+  }catch(e){meta.textContent="تعذر تحميل التحليل: "+msg(e.message)}finally{if(btn)btn.disabled=false}
+}
+$("#aiBusinessRefresh")?.addEventListener("click",loadBusinessInsights);
 async function loadOrderReturns(orderId,items,box){
   box.textContent="جاري تحميل المرتجعات…";
   try{
@@ -917,7 +932,7 @@ async function loadProds(){
   $("#dash").hidden=false;
   if(u.role==="admin"){$("#employeesPanel").hidden=false;$("#activityPanel").hidden=false;loadEmployees();loadActivity()}
   else document.querySelectorAll("[data-permission]").forEach(el=>{if(u.permissions?.[el.dataset.permission]!==true)el.hidden=true});
-  if(u.role==="admin"||u.permissions?.analytics){loadStats();loadFinanceReports();loadExpenses();}
+  if(u.role==="admin"||u.permissions?.analytics){loadStats();loadFinanceReports();loadExpenses();loadBusinessInsights();}
   if(u.role==="admin"||u.permissions?.orders)loadOrders();
   if(u.role==="admin"||u.permissions?.customers){loadCustomers();loadGuestCustomers();}
   if(u.role==="admin"||u.permissions?.gifts)loadGifts();

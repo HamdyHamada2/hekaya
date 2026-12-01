@@ -230,6 +230,57 @@ html[data-hk-theme="light"] .studio-progress{background:linear-gradient(145deg,#
 @media(prefers-reduced-motion:reduce){.studio-progress-track i{transition:none}}
 </style>
 
+<style id="studio-template-library-style">
+#studio-template-library{margin:18px 0 8px;padding:20px;border:1px solid rgba(200,164,92,.24);border-radius:22px;background:linear-gradient(145deg,rgba(200,164,92,.07),rgba(28,25,20,.72))}
+#studio-template-library .stl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#studio-template-library h3{margin:0;color:var(--gold);font-size:20px}
+#studio-template-library .stl-head p{margin:4px 0 12px;color:var(--mu);font-size:14px}
+#studio-template-library .stl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:12px 0}
+#studio-template-library .stl-filters{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 10px;scrollbar-width:thin}
+#studio-template-library .stl-filter{flex:none;border:1px solid rgba(200,164,92,.22);border-radius:999px;padding:7px 13px;background:transparent;color:var(--mu);font:600 13px Tajawal;cursor:pointer}
+#studio-template-library .stl-filter[aria-pressed=true]{background:rgba(200,164,92,.16);border-color:var(--gold);color:var(--gold)}
+#studio-template-library .stl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+#studio-template-library .stl-card{position:relative;overflow:hidden;min-height:158px;border:1px solid rgba(200,164,92,.18);border-radius:17px;padding:14px;background:var(--stl-bg);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+#studio-template-library .stl-card strong{font-size:16px}
+#studio-template-library .stl-card p{margin:5px 0 0;font-size:12px;line-height:1.6;color:rgba(255,255,255,.82)}
+#studio-template-library .stl-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#studio-template-library .stl-apply,#studio-template-library .stl-fav{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 11px;background:rgba(0,0,0,.16);color:#fff;font:600 12px Tajawal;cursor:pointer}
+#studio-template-library .stl-fav{font-size:17px;padding:3px 10px}
+#studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
+#studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
+@media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
+
+#studio-template-library .stl-sample{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.2);font-size:12px;line-height:1.65;color:rgba(255,255,255,.94);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#studio-template-library .stl-card{transition:transform .22s,border-color .22s,box-shadow .22s}
+#studio-template-library .stl-card:hover{transform:translateY(-3px);border-color:rgba(233,214,160,.62);box-shadow:0 12px 30px rgba(0,0,0,.2)}
+@media(prefers-reduced-motion:reduce){#studio-template-library .stl-card{transition:none}#studio-template-library .stl-card:hover{transform:none}}
+</style>
+
+<style id="studio-color-directions-style">
+.studio-color-directions{margin:12px 0 18px;padding:14px;border:1px solid rgba(184,138,59,.24);border-radius:16px;background:rgba(184,138,59,.055)}
+.studio-color-directions>strong{display:block;color:var(--gold);font-size:15px}
+.studio-color-directions>p{margin:4px 0 12px;color:var(--mu);font-size:13px}
+.studio-color-swatches{display:flex;flex-wrap:wrap;gap:9px}
+.studio-color-swatch{width:74px;height:54px;border:2px solid transparent;border-radius:12px;position:relative;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);transition:transform .2s,border-color .2s}
+.studio-color-swatch span{position:absolute;inset:auto 0 0;padding:3px 2px;background:rgba(0,0,0,.42);color:#fff;font:11px Tajawal;border-radius:0 0 9px 9px}
+.studio-color-swatch[aria-pressed=true]{border-color:var(--gold);transform:translateY(-2px);outline:2px solid rgba(184,138,59,.25);outline-offset:2px}
+.studio-color-status{display:block;margin-top:10px;color:var(--mu);font-size:12px;min-height:1.2em}
+@media(prefers-reduced-motion:reduce){.studio-color-swatch{transition:none}}
+</style>
+<style id="hekaya-gift-design-controls">
+.studio-gift-design{margin:14px 0;padding:17px;border:1px solid rgba(200,164,92,.22);border-radius:18px;background:rgba(200,164,92,.045);display:grid;gap:12px}
+.studio-gift-design strong{color:var(--gold)}
+.studio-gift-design .sgd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studio-gift-design label{font-size:14px;color:var(--mu)}
+.studio-gift-design select{min-width:0}
+.studio-gift-design small{color:var(--mu);font-size:12px}
+#b_pv{transition:border-radius .25s,box-shadow .25s}
+#b_pv.sgd-frame-gold{border:2px solid rgba(238,211,151,.9);box-shadow:inset 0 0 0 6px rgba(238,211,151,.13),0 18px 48px rgba(0,0,0,.2)}
+#b_pv.sgd-frame-ornate{border:4px double #e4c77f;outline:1px solid rgba(228,199,127,.3);outline-offset:-11px;box-shadow:inset 0 0 0 9px rgba(228,199,127,.09)}
+#b_pv.sgd-frame-soft{border:1px solid rgba(255,255,255,.38);border-radius:38px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.09),0 18px 48px rgba(0,0,0,.2)}
+@media(max-width:520px){.studio-gift-design .sgd-grid{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body class="studio-page">
 <script src="/shell.js"></script>
@@ -887,58 +938,7 @@ function treasureHTML(Q,F){
   var body='<div class="c"><div id="pz"><h1>🗝️ لعبة الكنز</h1><p id="qn"></p><h2 id="qq"></h2><input id="a" autocomplete="off"><br><button id="go">جاوب</button><p id="er" role="status"></p><ul id="rv"></ul></div><div id="fin" hidden><h1 id="t"></h1><img id="ph" hidden alt=""><div id="m"></div></div></div>';
   var j=function(v){return JSON.stringify(v).replace(/</g,"\\u003c")};
   var data="var Q="+j(Q)+",F="+j(F)+";var norm="+norm.toString()+";("+trRuntime.toString()+")()";
-  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لعبة الكنز</title><style>'+css+'</style>
-<style id="studio-template-library-style">
-#studio-template-library{margin:18px 0 8px;padding:20px;border:1px solid rgba(200,164,92,.24);border-radius:22px;background:linear-gradient(145deg,rgba(200,164,92,.07),rgba(28,25,20,.72))}
-#studio-template-library .stl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-#studio-template-library h3{margin:0;color:var(--gold);font-size:20px}
-#studio-template-library .stl-head p{margin:4px 0 12px;color:var(--mu);font-size:14px}
-#studio-template-library .stl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:12px 0}
-#studio-template-library .stl-filters{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 10px;scrollbar-width:thin}
-#studio-template-library .stl-filter{flex:none;border:1px solid rgba(200,164,92,.22);border-radius:999px;padding:7px 13px;background:transparent;color:var(--mu);font:600 13px Tajawal;cursor:pointer}
-#studio-template-library .stl-filter[aria-pressed=true]{background:rgba(200,164,92,.16);border-color:var(--gold);color:var(--gold)}
-#studio-template-library .stl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
-#studio-template-library .stl-card{position:relative;overflow:hidden;min-height:158px;border:1px solid rgba(200,164,92,.18);border-radius:17px;padding:14px;background:var(--stl-bg);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
-#studio-template-library .stl-card strong{font-size:16px}
-#studio-template-library .stl-card p{margin:5px 0 0;font-size:12px;line-height:1.6;color:rgba(255,255,255,.82)}
-#studio-template-library .stl-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#studio-template-library .stl-apply,#studio-template-library .stl-fav{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 11px;background:rgba(0,0,0,.16);color:#fff;font:600 12px Tajawal;cursor:pointer}
-#studio-template-library .stl-fav{font-size:17px;padding:3px 10px}
-#studio-template-library .stl-fav[aria-pressed=true]{color:#ffe5a0;border-color:#ffe5a0}
-#studio-template-library .stl-empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed rgba(200,164,92,.25);border-radius:14px}
-@media(max-width:560px){#studio-template-library{padding:15px}#studio-template-library .stl-tools{grid-template-columns:1fr}#studio-template-library .stl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-template-library .stl-card{min-height:168px;padding:11px}}
-
-#studio-template-library .stl-sample{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.2);font-size:12px;line-height:1.65;color:rgba(255,255,255,.94);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#studio-template-library .stl-card{transition:transform .22s,border-color .22s,box-shadow .22s}
-#studio-template-library .stl-card:hover{transform:translateY(-3px);border-color:rgba(233,214,160,.62);box-shadow:0 12px 30px rgba(0,0,0,.2)}
-@media(prefers-reduced-motion:reduce){#studio-template-library .stl-card{transition:none}#studio-template-library .stl-card:hover{transform:none}}
-</style>
-
-<style id="studio-color-directions-style">
-.studio-color-directions{margin:12px 0 18px;padding:14px;border:1px solid rgba(184,138,59,.24);border-radius:16px;background:rgba(184,138,59,.055)}
-.studio-color-directions>strong{display:block;color:var(--gold);font-size:15px}
-.studio-color-directions>p{margin:4px 0 12px;color:var(--mu);font-size:13px}
-.studio-color-swatches{display:flex;flex-wrap:wrap;gap:9px}
-.studio-color-swatch{width:74px;height:54px;border:2px solid transparent;border-radius:12px;position:relative;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);transition:transform .2s,border-color .2s}
-.studio-color-swatch span{position:absolute;inset:auto 0 0;padding:3px 2px;background:rgba(0,0,0,.42);color:#fff;font:11px Tajawal;border-radius:0 0 9px 9px}
-.studio-color-swatch[aria-pressed=true]{border-color:var(--gold);transform:translateY(-2px);outline:2px solid rgba(184,138,59,.25);outline-offset:2px}
-.studio-color-status{display:block;margin-top:10px;color:var(--mu);font-size:12px;min-height:1.2em}
-@media(prefers-reduced-motion:reduce){.studio-color-swatch{transition:none}}
-</style>
-<style id="hekaya-gift-design-controls">
-.studio-gift-design{margin:14px 0;padding:17px;border:1px solid rgba(200,164,92,.22);border-radius:18px;background:rgba(200,164,92,.045);display:grid;gap:12px}
-.studio-gift-design strong{color:var(--gold)}
-.studio-gift-design .sgd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.studio-gift-design label{font-size:14px;color:var(--mu)}
-.studio-gift-design select{min-width:0}
-.studio-gift-design small{color:var(--mu);font-size:12px}
-#b_pv{transition:border-radius .25s,box-shadow .25s}
-#b_pv.sgd-frame-gold{border:2px solid rgba(238,211,151,.9);box-shadow:inset 0 0 0 6px rgba(238,211,151,.13),0 18px 48px rgba(0,0,0,.2)}
-#b_pv.sgd-frame-ornate{border:4px double #e4c77f;outline:1px solid rgba(228,199,127,.3);outline-offset:-11px;box-shadow:inset 0 0 0 9px rgba(228,199,127,.09)}
-#b_pv.sgd-frame-soft{border:1px solid rgba(255,255,255,.38);border-radius:38px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.09),0 18px 48px rgba(0,0,0,.2)}
-@media(max-width:520px){.studio-gift-design .sgd-grid{grid-template-columns:1fr}}
-</style>
-</head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لعبة الكنز</title><style>'+css+'</style></head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
 }
 g("t_dl").onclick=async function(){
   var nm=V("t_n"),ms=g("t_m").value.trim(),st=[];

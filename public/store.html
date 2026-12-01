@@ -21,7 +21,7 @@
 <div class="store-tools">
   <label class="store-search">ابحث عن منتج<input id="productSearch" type="search" placeholder="اكتب اسم المنتج أو وصفه أو كوده…" autocomplete="off"></label>
   <label>التصنيف<select id="categoryFilter"><option value="">كل المنتجات</option></select></label>
-  <label>الترتيب<select id="productSort"><option value="featured">المميزة أولًا</option><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ-ي</option></select></label>
+  <label>الترتيب<select id="productSort"><option value="featured">المميزة أولًا</option><option value="popular">الأكثر طلبًا</option><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ-ي</option></select></label>
   <label>أقل سعر (ج.م)<input id="priceMin" type="number" min="0" step="50" placeholder="من"></label>
   <label>أعلى سعر (ج.م)<input id="priceMax" type="number" min="0" step="50" placeholder="إلى"></label>
   <label class="store-check"><input id="onlyAvailable" type="checkbox"> المتاح فقط</label>
@@ -158,7 +158,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     const min=$("#priceMin").value===""?null:Number($("#priceMin").value),max=$("#priceMax").value===""?null:Number($("#priceMax").value);
     const visible=products.filter(p=>(!selected||String(p.category_id||"")===selected)&&(!query||[p.name,p.description,p.sku,p.category_name].some(v=>String(v||"").toLocaleLowerCase("ar").includes(query)))&&(min===null||price(p)>=min)&&(max===null||price(p)<=max)&&(!$("#onlyAvailable").checked||available(p))&&(!$("#onlyFeatured").checked||p.featured)&&(!$("#onlyFavorites").checked||favorites.has(String(p.id))));
 
-    visible.sort((a,b)=>sort==="price-low"?price(a)-price(b):sort==="price-high"?price(b)-price(a):sort==="name"?a.name.localeCompare(b.name,"ar"):sort==="newest"?b.id-a.id:(Number(b.featured)-Number(a.featured)||b.id-a.id));
+    visible.sort((a,b)=>sort==="price-low"?price(a)-price(b):sort==="price-high"?price(b)-price(a):sort==="name"?a.name.localeCompare(b.name,"ar"):sort==="newest"?b.id-a.id:sort==="popular"?(Number(b.popularity||0)-Number(a.popularity||0)||Number(b.featured)-Number(a.featured)||b.id-a.id):(Number(b.featured)-Number(a.featured)||b.id-a.id));
     $("#productCount").textContent="عرض "+visible.length+" من "+products.length+" منتج";
     if(!visible.length){
       const empty=h("div",{class:"card store-empty"});

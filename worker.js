@@ -1063,6 +1063,14 @@ async function route(req, env, ctx) {
     let album; try { album = JSON.parse(albumRaw); } catch { return E("not_found",404); }
     if (album.kind !== "album" || album.id !== albumId) return E("not_found",404);
     const socialKey = "album-social:" + albumId;
+    async function notifyAlbumOwner(type, actor, message){
+      if(!album.userId)return;
+      const createdAt=Date.now(),id=newId(),prefix="user-notification:"+album.userId+":";
+      const note={id,type,albumId,title:String(album.title||"ألبوم ذكريات").slice(0,90),actor:String(actor||"مشارك").slice(0,40),message:String(message||"فيه نشاط جديد على ألبومك.").slice(0,180),createdAt,readAt:null,href:"/stories?id="+encodeURIComponent(albumId)};
+      await env.GIFTS.put(prefix+String(createdAt).padStart(13,"0")+":"+id,JSON.stringify(note),{expirationTtl:180*86400});
+      const existing=await env.GIFTS.list({prefix,limit:105});
+      if(existing.keys.length>100)for(const key of existing.keys.slice(0,existing.keys.length-100))await env.GIFTS.delete(key.name);
+    }
     async function readAlbumSocial(){
       let value={comments:[],reactions:[]};
       try{const raw=await env.GIFTS.get(socialKey);if(raw)value=JSON.parse(raw)}catch{}
@@ -1108,11 +1116,13 @@ async function route(req, env, ctx) {
         if(!comment)return E("bad_input");
         if(social.comments.length>=100)return E("comment_limit",409);
         social.comments.push({id:newId(),participant,text:comment,mediaIndex,createdAt:Date.now()});
+        await notifyAlbumOwner("comment",participant,"كتب تعليقًا جديدًا: "+comment.slice(0,100));
       }else{
         const allowedReactions=["❤️","✨","🥹","😂","🤗"];
         if(!allowedReactions.includes(incoming.reaction))return E("bad_input");
         social.reactions=social.reactions.filter(item=>!(String(item.participant).toLowerCase()===participant.toLowerCase()&&item.mediaIndex===mediaIndex));
         social.reactions.push({id:newId(),participant,reaction:incoming.reaction,mediaIndex,createdAt:Date.now()});
+        await notifyAlbumOwner("reaction",participant,"تفاعل مع ذكرى في ألبومك "+incoming.reaction);
       }
       const stored=JSON.stringify(social);
       if(stored.length>220000)return E("social_limit",413);
@@ -1136,6 +1146,7 @@ async function route(req, env, ctx) {
       await env.GIFTS.put(prefix + contributionId,JSON.stringify({
         id:contributionId,albumId,contributor,caption,mediaUrl,mediaType,createdAt
       }),{expirationTtl:90*86400});
+      await notifyAlbumOwner("contribution",contributor,"أرسل مساهمة جديدة للمراجعة: "+caption);
       return J({ok:true,pending:true,message:"تم إرسال مساهمتك لصاحب الألبوم للمراجعة."},201);
     }
     return E("bad_input");
@@ -1441,6 +1452,47 @@ async function route(req, env, ctx) {
       omittedCount,
       truncated:omittedCount>0 || listed.list_complete===false
     });
+  }
+
+  // Private in-app notifications. Each account can access only its own notification keys.
+  if (p === "/api/my/notifications" && m === "GET") {
+    needUser(user);
+    const prefix = "user-notification:" + user.id + ":";
+    const listed = await env.GIFTS.list({prefix,limit:200});
+    const notifications = [];
+    for (const key of listed.keys) {
+      const raw = await env.GIFTS.get(key.name);
+      if (!raw) continue;
+      try {
+        const item = JSON.parse(raw);
+        if (item && typeof item.id === "string") notifications.push(item);
+      } catch {}
+    }
+    notifications.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+    const visible = notifications.slice(0,60);
+    return J({notifications:visible,unreadCount:notifications.filter(item=>!item.readAt).length,truncated:listed.list_complete===false});
+  }
+  if (p === "/api/my/notifications/read" && m === "POST") {
+    needUser(user);
+    const body = await readBody(req,4000);
+    const wanted = Array.isArray(body.ids) ? new Set(body.ids.filter(id=>typeof id==="string").slice(0,60)) : null;
+    const markAll = body.all === true;
+    if (!markAll && (!wanted || !wanted.size)) return E("bad_input");
+    const prefix = "user-notification:" + user.id + ":";
+    const listed = await env.GIFTS.list({prefix,limit:200});
+    let updated = 0;
+    for (const key of listed.keys) {
+      const raw = await env.GIFTS.get(key.name);
+      if (!raw) continue;
+      try {
+        const item = JSON.parse(raw);
+        if (!item || item.readAt || (!markAll && !wanted.has(item.id))) continue;
+        item.readAt = Date.now();
+        await env.GIFTS.put(key.name,JSON.stringify(item),{expirationTtl:180*86400});
+        updated++;
+      } catch {}
+    }
+    return J({ok:true,updated});
   }
 
   // Owner-only custom album cover selection.

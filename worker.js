@@ -780,6 +780,30 @@ async function route(req, env, ctx) {
     return J({ ok: true });
   }
 
+  // ---- Hekaya AI message writer: no personal details are stored.
+  if (p === "/api/ai/gift-message" && m === "POST") {
+    await limit(env,"gift-message:"+ip(req),20,3600);
+    const b=await readBody(req,4000),prompt=str(b.prompt,3,800),tone=str(b.tone||"warm",2,30);
+    if(!prompt)return E("bad_message_request");
+    const templates={
+      romantic:"وجودك في حياتي بيخلّي أبسط التفاصيل أجمل. الهدية دي صغيرة قدام مكانتك عندي، بس اخترتها وأنا بفكر في ابتسامتك. كل سنة وإنت أجمل حكاية في أيامي. ❤️",
+      heartfelt:"في ناس وجودها لوحده هدية، وإنت من الناس دي. حبيت أقدملك حاجة بسيطة تفكّرك دايمًا إنك غالي ومهم، وإن كل لحظة حلوة معاك بتفضل في القلب. ❤️",
+      friendly:"علشان اللحظات الحلوة تستاهل تتكرر، اخترتلك الهدية دي بكل حب. أتمنى ترسم على وشك ابتسامة وتفضل ذكرى جميلة بينا. ✨",
+      formal:"أتمنى أن تنال هذه الهدية إعجابك، وأن تحمل لك معها خالص التقدير والمودة. كل الأمنيات بأيام مليئة بالفرح والنجاح."
+    };
+    let message=templates[tone]||templates.heartfelt,engine="template";
+    if(env.OPENAI_API_KEY){
+      try{
+        const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:env.OPENAI_MODEL||"gpt-4.1-mini",temperature:0.8,messages:[
+          {role:"system",content:"اكتب رسالة إهداء عربية مصرية طبيعية ومؤثرة، قصيرة من 35 إلى 70 كلمة، تناسب وصف المستخدم والنبرة المطلوبة. لا تخترع أسماء أو أحداث أو وعودًا. أعد نص الرسالة فقط دون مقدمات أو علامات اقتباس."},
+          {role:"user",content:JSON.stringify({occasionAndRecipient:prompt,tone})}
+        ]})});
+        if(response.ok){const data=await response.json(),candidate=data.choices?.[0]?.message?.content?.trim();if(candidate&&candidate.length<=1200){message=candidate;engine="ai"}}
+      }catch(error){console.error("gift message AI fallback",error)}
+    }
+    return J({message,engine});
+  }
+
   // ---- Hekaya AI gift assistant: recommendations are grounded in the live catalog.
   if (p === "/api/ai/gift-assistant" && m === "POST") {
     await limit(env,"gift-ai:"+ip(req),12,3600);

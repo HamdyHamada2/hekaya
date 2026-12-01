@@ -1074,8 +1074,8 @@ async function route(req, env, ctx) {
       : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 1500000;
     if (!contributor || !caption || !validMedia) return E("bad_input");
     const prefix = "album-contribution:" + albumId + ":";
-    const pending = await env.GIFTS.list({prefix,limit:40});
-    if (pending.keys.length >= 30) return E("pending_full",409);
+    const pending = await env.GIFTS.list({prefix,limit:20});
+    if (pending.keys.length >= 12) return E("pending_full",409);
     const contributionId = newId(), createdAt = Date.now();
     await env.GIFTS.put(prefix + contributionId,JSON.stringify({
       id:contributionId,albumId,contributor,caption,mediaUrl,mediaType,createdAt

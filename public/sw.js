@@ -1,4 +1,4 @@
-const CACHE="hekaya-static-v8";
+const CACHE="hekaya-static-v9";
 const ASSETS=["/site.css","/shell.js","/app.js","/stories.html","/icon.svg","/manifest.webmanifest"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

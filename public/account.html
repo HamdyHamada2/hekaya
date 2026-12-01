@@ -528,7 +528,7 @@ async function loadOrders(){
        const time=document.createElement("small");time.textContent=notificationTime(item.createdAt);
        copy.append(title,message,time);link.append(icon,copy);
        if(!item.readAt){const fresh=document.createElement("span");fresh.className="memory-notification-new";fresh.textContent="جديد";link.append(fresh)}
-       link.addEventListener("click",()=>{if(!item.readAt)fetch("/api/my/notifications/read",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:[item.id]})}).catch(()=>{})});
+       link.addEventListener("click",async event=>{if(item.readAt)return;event.preventDefault();try{await fetch("/api/my/notifications/read",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:[item.id]})})}catch{}location.href=link.href});
        notificationsList.append(link);
      });
    }catch(error){notificationsMeta.textContent="تعذر تحميل التنبيهات دلوقتي. جرّب تحديث الصفحة.";}

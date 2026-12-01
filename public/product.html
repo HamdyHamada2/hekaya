@@ -17,6 +17,7 @@
     .product-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
     .product-related a{color:inherit;text-decoration:none}
     .product-related img{width:100%;height:145px;object-fit:cover;border-radius:12px}
+    .hk-product-ai{border:1px solid rgba(200,164,92,.32);background:linear-gradient(145deg,rgba(200,164,92,.09),rgba(30,26,29,.8));border-radius:20px}.hk-ai-kicker{font-size:11px;letter-spacing:1.5px;color:var(--gold)}.hk-product-ai h2{margin:5px 0 12px}.hk-product-ai label{display:grid;gap:7px;margin:12px 0}.hk-product-ai input{width:100%}.hk-ai-use{padding:10px 12px;border:1px solid rgba(200,164,92,.2);border-radius:12px;margin:7px 0}.hk-ai-recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.hk-ai-rec{padding:10px;border:1px solid rgba(200,164,92,.2);border-radius:14px}.hk-ai-rec img{width:100%;height:125px;object-fit:cover;border-radius:10px}.hk-ai-rec a{display:block;margin-top:8px}
     @media(max-width:650px){.product-intro{grid-template-columns:1fr}.product-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
@@ -25,6 +26,12 @@
 <main class="w product-page">
   <p><a href="/store">← العودة للمتجر</a></p>
   <div id="productDetail" class="card">جاري تحميل المنتج…</div>
+  <section class="card hk-product-ai" style="margin-top:20px">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px"><div><span class="hk-ai-kicker">HEKAYA AI · PRODUCT ADVISOR</span><h2>خلّي حكاية تساعدك تختار ✨</h2></div><button class="btn o" id="productAdvisorRun" type="button">حلّل المنتج واقترح إضافات</button></div>
+    <label>إيه اللي محتاج تعرفه؟ <input id="productAdvisorQuestion" maxlength="500" placeholder="مثلاً: هل يناسب هدية تخرج؟ وإيه اللي ممكن يكمله؟"></label>
+    <div id="productAdvisorStatus" class="mu" role="status" aria-live="polite"></div>
+    <div id="productAdvisorResult" hidden></div>
+  </section>
   <section class="card" style="margin-top:20px">
     <h2>تقييمات وآراء العملاء</h2>
     <div id="productReviews" class="mu">جاري تحميل التقييمات…</div>
@@ -79,6 +86,20 @@
     }},"مشاركة المنتج");
     info.append(h("div",{class:"product-actions"},go,share));
     intro.append(galleryBox,info);box.append(intro);
+    const advisorButton=$("#productAdvisorRun"),advisorStatus=$("#productAdvisorStatus"),advisorResult=$("#productAdvisorResult");
+    advisorButton.onclick=async()=>{
+      advisorButton.disabled=true;advisorStatus.textContent="بنراجع تفاصيل المنتج والمنتجات المتاحة ونجهز اقتراحات مناسبة…";advisorResult.hidden=true;advisorResult.textContent="";
+      try{
+        const result=await api("/ai/product-advisor","POST",{product_id:p.id,question:$("#productAdvisorQuestion").value.trim()||"اقترح استخدامات مناسبة للمنتج وهدايا تكمله."});
+        advisorStatus.textContent=result.headline+(result.engine==="ai"?" · تحليل Hekaya AI":" · اقتراح ذكي من بيانات المتجر");
+        const uses=h("div",{});
+        (result.uses||[]).forEach(item=>uses.append(h("div",{class:"hk-ai-use"},item)));
+        const recs=h("div",{class:"hk-ai-recs"});
+        (result.recommendations||[]).forEach(item=>recs.append(h("article",{class:"hk-ai-rec"},item.image?h("img",{src:item.image,alt:item.name,loading:"lazy"}):null,h("b",{},item.name),h("p",{class:"mu"},item.reason),h("div",{class:"pr"},money(item.price)),h("a",{class:"btn o",href:"/product/"+(item.slug||item.id)},"عرض المنتج"))));
+        advisorResult.append(uses,recs);advisorResult.hidden=false;
+      }catch(error){advisorStatus.textContent=msg(error.message)||"تعذر تجهيز اقتراحات المنتج."}
+      finally{advisorButton.disabled=false}
+    };
     try{
       const r=await api("/products/"+p.id+"/reviews");
       reviews.textContent="";

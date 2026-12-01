@@ -1050,6 +1050,39 @@ async function route(req, env, ctx) {
   }
 
   // Hekaya shared moments stored in the test KV namespace
+  // Guest contribution links: bearer-token scoped to adding media only.
+  if ((x = p.match(/^\/api\/memory-collaboration\/([A-Za-z0-9_-]{16})$/)) && (m === "GET" || m === "POST")) {
+    const albumId = x[1];
+    const inviteToken = req.headers.get("X-Hekaya-Collab") || "";
+    const inviteRaw = await env.GIFTS.get("album-collab:" + albumId);
+    if (!inviteRaw || !inviteToken) return E("invite_invalid",403);
+    let invite; try { invite = JSON.parse(inviteRaw); } catch { return E("invite_invalid",403); }
+    if (!invite.active || !invite.expiresAt || invite.expiresAt <= Date.now() || !safeEq(await sha256hex(inviteToken), invite.tokenHash || "")) return E("invite_expired",410);
+    const albumRaw = await env.GIFTS.get("moment:" + albumId);
+    if (!albumRaw) return E("not_found",404);
+    let album; try { album = JSON.parse(albumRaw); } catch { return E("not_found",404); }
+    if (album.kind !== "album" || album.id !== albumId) return E("not_found",404);
+    if (m === "GET") return J({albumId,albumTitle:album.title,owner:album.owner,expiresAt:invite.expiresAt});
+    await limit(env,"album-contribution:"+albumId+":"+ip(req),5,3600);
+    const body = await readBody(req,1_600_000);
+    const contributor = str(body.contributor,2,40);
+    const caption = str(body.caption,2,120);
+    const mediaUrl = typeof body.media?.url === "string" ? body.media.url : "";
+    const mediaType = body.media?.type === "video" ? "video" : "image";
+    const validMedia = mediaType === "image"
+      ? /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 260000
+      : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) && mediaUrl.length <= 1500000;
+    if (!contributor || !caption || !validMedia) return E("bad_input");
+    const prefix = "album-contribution:" + albumId + ":";
+    const pending = await env.GIFTS.list({prefix,limit:40});
+    if (pending.keys.length >= 30) return E("pending_full",409);
+    const contributionId = newId(), createdAt = Date.now();
+    await env.GIFTS.put(prefix + contributionId,JSON.stringify({
+      id:contributionId,albumId,contributor,caption,mediaUrl,mediaType,createdAt
+    }),{expirationTtl:90*86400});
+    return J({ok:true,pending:true,message:"تم إرسال مساهمتك لصاحب الألبوم للمراجعة."},201);
+  }
+
   if (p === "/api/moments" && m === "POST") {
     await limit(env, "moments:" + ip(req), 8, 86400);
     const b = await readBody(req, 4_000_000);
@@ -1059,7 +1092,7 @@ async function route(req, env, ctx) {
     if (!kind || !title || !owner || !d || typeof d !== "object" || JSON.stringify(d).length > (kind === "album" ? 3_500_000 : 18000)) return E("bad_input");
     if (kind === "story" && (!Array.isArray(d.events) || !d.events.length || d.events.length > 30 || d.events.some(v => !str(v.date,1,30) || !str(v.text,2,300)))) return E("bad_input");
     if (kind === "future" && (!str(d.unlockAt,10,30) || !str(d.ciphertext,20,12000) || !str(d.iv,10,100) || (!Number.isFinite(Date.parse(d.unlockAt)) || Date.parse(d.unlockAt) <= Date.now()))) return E("bad_input");
-    if (kind === "album" && (d.year !== undefined && (!Number.isInteger(d.year) || d.year < 2000 || d.year > 2200) || !Array.isArray(d.items) || !d.items.length || d.items.length > 12 || d.items.some(v => { const mediaType = v?.type === "video" ? "video" : "image"; const mediaUrl = typeof v?.url === "string" ? v.url : ""; const validUrl = /^https:\/\//i.test(mediaUrl) || (mediaType === "image" ? /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl)); return !str(v?.caption,1,120) || mediaUrl.length > 1800000 || !validUrl; }) || (d.audioUrl && (!str(d.audioUrl,9,1000) || !/^https:\/\//i.test(d.audioUrl))))) return E("bad_input");
+    if (kind === "album" && (d.year !== undefined && (!Number.isInteger(d.year) || d.year < 2000 || d.year > 2200) || !Array.isArray(d.items) || !d.items.length || d.items.length > 24 || d.items.some(v => { const mediaType = v?.type === "video" ? "video" : "image"; const mediaUrl = typeof v?.url === "string" ? v.url : ""; const validUrl = /^https:\/\//i.test(mediaUrl) || (mediaType === "image" ? /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl)); return !str(v?.caption,1,120) || mediaUrl.length > 1800000 || !validUrl; }) || (d.audioUrl && (!str(d.audioUrl,9,1000) || !/^https:\/\//i.test(d.audioUrl))))) return E("bad_input");
     if (kind === "vouchers" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 20 || d.items.some(v => !str(v,2,160)))) return E("bad_input");
     if (kind === "countdown" && (!str(d.target,10,30) || (!Number.isFinite(Date.parse(d.target)) || Date.parse(d.target) <= Date.now()))) return E("bad_input");
     if (kind === "daily" && (!Array.isArray(d.items) || d.items.length < 2 || d.items.length > 31 || d.items.some(v => !str(v,2,500)))) return E("bad_input");
@@ -1096,6 +1129,92 @@ async function route(req, env, ctx) {
     return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data});
   }
   // Owner controls for private album access and expiring share links.
+  // Owner-only collaboration invite management and moderation queue.
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/collaboration$/)) && (m === "GET" || m === "POST")) {
+    needUser(user);
+    const albumId = x[1];
+    const raw = await env.GIFTS.get("moment:" + albumId);
+    if (!raw) return E("not_found",404);
+    let album; try { album = JSON.parse(raw); } catch { return E("not_found",404); }
+    if (album.userId !== user.id || album.kind !== "album") return E("forbidden",403);
+    const inviteKey = "album-collab:" + albumId;
+    if (m === "GET") {
+      let invite = null; try { invite = JSON.parse((await env.GIFTS.get(inviteKey)) || "null"); } catch {}
+      const listed = await env.GIFTS.list({prefix:"album-contribution:" + albumId + ":",limit:40});
+      const pending = [];
+      for (const key of listed.keys) {
+        const value = await env.GIFTS.get(key.name);
+        if (!value) continue;
+        try { const item = JSON.parse(value); pending.push(item); } catch {}
+      }
+      pending.sort((a,b)=>a.createdAt-b.createdAt);
+      return J({
+        enabled:!!(invite?.active && invite.expiresAt > Date.now()),
+        expiresAt:invite?.expiresAt || null,
+        pending,
+        pendingTruncated:listed.list_complete===false
+      });
+    }
+    const body = await readBody(req,4000);
+    if (body.action === "disable") {
+      const old = await env.GIFTS.get(inviteKey);
+      if (old) {
+        let invite; try { invite = JSON.parse(old); } catch { invite = {}; }
+        invite.active = false;
+        invite.revokedAt = Date.now();
+        delete invite.tokenHash;
+        await env.GIFTS.put(inviteKey,JSON.stringify(invite),{expirationTtl:90*86400});
+      }
+      return J({ok:true,enabled:false});
+    }
+    if (body.action !== "enable") return E("bad_input");
+    const requestedDays = Number(body.expiryDays || 7);
+    const expiryDays = [1,7,30].includes(requestedDays) ? requestedDays : 7;
+    const token = randToken(), expiresAt = Date.now() + expiryDays * 86400_000;
+    await env.GIFTS.put(inviteKey,JSON.stringify({
+      albumId,active:true,tokenHash:await sha256hex(token),expiresAt,createdAt:Date.now(),createdBy:user.id
+    }),{expirationTtl:expiryDays*86400});
+    return J({
+      ok:true,enabled:true,expiresAt,
+      inviteUrl:url.origin + "/stories?id=" + encodeURIComponent(albumId) + "#contribute=" + encodeURIComponent(token)
+    });
+  }
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/collaboration\/([A-Za-z0-9_-]{16})$/)) && m === "POST") {
+    needUser(user);
+    const albumId = x[1], contributionId = x[2];
+    const raw = await env.GIFTS.get("moment:" + albumId);
+    if (!raw) return E("not_found",404);
+    let album; try { album = JSON.parse(raw); } catch { return E("not_found",404); }
+    if (album.userId !== user.id || album.kind !== "album") return E("forbidden",403);
+    const contributionKey = "album-contribution:" + albumId + ":" + contributionId;
+    const contributionRaw = await env.GIFTS.get(contributionKey);
+    if (!contributionRaw) return E("contribution_not_found",404);
+    let contribution; try { contribution = JSON.parse(contributionRaw); } catch { return E("contribution_not_found",404); }
+    const body = await readBody(req,4000);
+    if (body.action === "reject") {
+      await env.GIFTS.delete(contributionKey);
+      return J({ok:true,action:"rejected"});
+    }
+    if (body.action !== "approve") return E("bad_input");
+    const items = Array.isArray(album.data?.items) ? album.data.items.slice() : [];
+    if (items.length >= 24) return E("album_full",409);
+    const media = {
+      url:contribution.mediaUrl,
+      type:contribution.mediaType === "video" ? "video" : "image",
+      caption:("من " + contribution.contributor + " · " + contribution.caption).slice(0,120)
+    };
+    items.push(media);
+    const nextData = {...(album.data || {}),items};
+    const nextAlbum = {...album,data:nextData};
+    if (JSON.stringify(nextAlbum).length > 3_500_000) return E("album_storage_limit",413);
+    await env.GIFTS.put("moment:" + albumId,JSON.stringify(nextAlbum),{expirationTtl:365*86400});
+    await env.GIFTS.put("user-moment:" + user.id + ":" + albumId,JSON.stringify({
+      id:album.id,kind:album.kind,title:album.title,owner:album.owner,createdAt:album.createdAt
+    }),{expirationTtl:365*86400});
+    await env.GIFTS.delete(contributionKey);
+    return J({ok:true,action:"approved",mediaCount:items.length});
+  }
+
   if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/privacy$/)) && m === "PUT") {
     needUser(user);
     const raw = await env.GIFTS.get("moment:" + x[1]);
@@ -1276,6 +1395,9 @@ async function route(req, env, ctx) {
     if (item.userId !== user.id && user.role !== "admin") return E("forbidden",403);
     await env.GIFTS.delete("moment:" + x[1]);
     if (item.userId) await env.GIFTS.delete("user-moment:" + item.userId + ":" + x[1]);
+    await env.GIFTS.delete("album-collab:" + x[1]);
+    const pending = await env.GIFTS.list({prefix:"album-contribution:" + x[1] + ":",limit:100});
+    for (const key of pending.keys) await env.GIFTS.delete(key.name);
     return J({ok:true});
   }
   // ---- quiz "how well do you know me" (KV only)

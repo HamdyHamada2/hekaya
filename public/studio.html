@@ -340,6 +340,21 @@ html[data-hk-theme="light"] .hkcs-field input,html[data-hk-theme="light"] .hkcs-
 .hkcs-cloud-placeholder{min-height:88px;display:grid;place-items:center;padding:10px;border:1px dashed rgba(229,199,125,.42);border-radius:9px;color:var(--muted);font-size:12px;line-height:1.7;text-align:center}
 .hkcs-cloud-note{font-size:12px;color:var(--mu);line-height:1.8;margin:8px 0 0}
 .hkcs-cloud-badge{display:inline-block;margin-inline-start:6px;padding:2px 8px;border:1px solid rgba(200,164,92,.25);border-radius:99px;color:var(--gold);font-size:11px}
+.hkcs-preview{touch-action:pan-y}
+.hkcs-layer{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);max-width:82%;white-space:pre-wrap;overflow-wrap:anywhere;cursor:grab;user-select:none;touch-action:none;text-shadow:0 3px 14px rgba(0,0,0,.32);line-height:1.35;padding:3px 7px;border:1px solid transparent;border-radius:8px}
+.hkcs-layer.is-selected{border:1px dashed var(--accent);background:rgba(0,0,0,.14);outline:2px solid rgba(229,199,125,.16)}
+.hkcs-layer:active{cursor:grabbing}
+.hkcs-layer-tools{margin-top:14px;padding:14px;border:1px solid rgba(200,164,92,.2);border-radius:16px;background:rgba(200,164,92,.035)}
+.hkcs-layer-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.hkcs-layer-toolbar button{border:1px solid rgba(200,164,92,.3);background:rgba(200,164,92,.08);color:var(--tx);border-radius:10px;padding:8px 11px;cursor:pointer;font:600 13px Tajawal}
+.hkcs-layer-toolbar button:hover{border-color:var(--gold)}
+.hkcs-layer-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hkcs-layer-controls label{display:grid;gap:5px;font-size:12px;color:var(--mu)}
+.hkcs-layer-controls input,.hkcs-layer-controls select{min-width:0;width:100%;accent-color:var(--gold)}
+.hkcs-layer-empty{font-size:12px;color:var(--mu);line-height:1.8}
+.hkcs-preview.has-layers{isolation:isolate}
+@media(max-width:560px){.hkcs-layer-controls{grid-template-columns:1fr 1fr}.hkcs-layer{max-width:75%;font-size:14px!important}}
+@media(prefers-reduced-motion:reduce){.hkcs-layer{transition:none}}
 </style>
 </head>
 <body class="studio-page">
@@ -396,6 +411,26 @@ html[data-hk-theme="light"] .hkcs-field input,html[data-hk-theme="light"] .hkcs-
 <label class="hkcs-field" id="hkcs-gift-value-field" hidden>قيمة الهدية<input id="hkcs-gift-value" maxlength="60" placeholder="مثال: 500 جنيه"></label>
 <label class="hkcs-field" id="hkcs-gift-code-field" hidden>كود الهدية<input id="hkcs-gift-code" maxlength="80" placeholder="اكتب كود الهدية أو القسيمة"></label>
 </div>
+<section class="hkcs-layer-tools" aria-labelledby="hkcs-layer-title">
+ <div class="hkcs-panel-head"><h3 id="hkcs-layer-title">عناصر التصميم الحرة</h3><span>اسحب العنصر داخل المعاينة لتحريكه</span></div>
+ <div class="hkcs-layer-toolbar">
+  <button type="button" id="hkcs-add-text">＋ نص حر</button>
+  <button type="button" id="hkcs-add-heart">♡ قلب</button>
+  <button type="button" id="hkcs-add-star">✦ نجمة</button>
+  <button type="button" id="hkcs-add-flower">❀ زهرة</button>
+  <button type="button" id="hkcs-add-divider">✧ فاصل زخرفي</button>
+ </div>
+ <p class="hkcs-layer-empty" id="hkcs-layer-empty">أضف نصًا أو رمزًا ثم اسحبه إلى المكان المناسب داخل التصميم. تقدر تغيّر حجمه ولونه ودورانه وتحفظ كل العناصر مع التصميم.</p>
+ <div id="hkcs-layer-controls" class="hkcs-layer-controls" hidden>
+  <label class="full">محتوى العنصر<input id="hkcs-layer-text" maxlength="100"></label>
+  <label>حجم العنصر<input id="hkcs-layer-size" type="range" min="12" max="64" step="1" value="24"></label>
+  <label>لون العنصر<input id="hkcs-layer-color" type="color" value="#e5c77d"></label>
+  <label>الدوران<input id="hkcs-layer-rotation" type="range" min="-180" max="180" step="1" value="0"></label>
+  <label>الموضع الأفقي<input id="hkcs-layer-x" type="range" min="5" max="95" step="1" value="50"></label>
+  <label>الموضع الرأسي<input id="hkcs-layer-y" type="range" min="5" max="95" step="1" value="50"></label>
+  <div class="full"><button type="button" class="btn o" id="hkcs-layer-delete">حذف العنصر المحدد</button></div>
+ </div>
+</section>
 <div class="hkcs-story-tools" id="hkcs-story-tools" hidden><label class="hkcs-field">صور القصة (حتى 6 صور)<input id="hkcs-images" type="file" accept="image/*" multiple><small>الصور بتتصغّر وتتضغط قبل حفظها على جهازك. تقدر تغيّر ترتيبها وتكتب تعليق لكل صورة.</small></label><div class="hkcs-slide-list" id="hkcs-slide-list"></div></div>
 <div class="hkcs-controls">
 <label class="hkcs-field">لغة التصميم<select id="hkcs-lang"><option value="ar">العربية · RTL</option><option value="en">English · LTR</option></select></label>
@@ -1581,7 +1616,7 @@ function saveFile(name,html,eid){
 var root=document.getElementById("hkcs");if(!root||root.dataset.ready==="1")return;root.dataset.ready="1";
 var $=function(k){return document.getElementById("hkcs-"+k);},DK="hekaya_creative_studio_draft_v1",CK="hekaya_creative_studio_copies_v1",FK="hekaya_creative_studio_favs_v1",timer=null,cloudTimer=null,cloudBusy=false,cloudPending=false,cloudAuthenticated=false,cloudDesigns=[],cloudSyncHold=false,showFav=false;
 var modes={message:"رسالة مميزة",card:"بطاقة مناسبة",invite:"دعوة إلكترونية",gift:"كارت هدية",story:"قصة بالصور"};
-var base={version:1,mode:"message",lang:"ar",title:"لحظة من القلب",recipient:"",intro:"إلى شخص يجعل للحياة معنى أجمل",body:"بعض اللحظات لا تحتاج إلى كلمات كثيرة، يكفي أنها جمعتنا وخلّت للحكاية معنى.",occasion:"حب ورومانسية",date:"",location:"",giftValue:"",giftCode:"",font:"tajawal",frame:"classic",theme:"gold",sign:"بكل الحب",slides:[]};
+var base={version:1,mode:"message",lang:"ar",title:"لحظة من القلب",recipient:"",intro:"إلى شخص يجعل للحياة معنى أجمل",body:"بعض اللحظات لا تحتاج إلى كلمات كثيرة، يكفي أنها جمعتنا وخلّت للحكاية معنى.",occasion:"حب ورومانسية",date:"",location:"",giftValue:"",giftCode:"",font:"tajawal",frame:"classic",theme:"gold",sign:"بكل الحب",slides:[],elements:[]};
 var s=Object.assign({},base);
 var T=[
 ["m1","message","رسالة من القلب","إلى أغلى الناس","وجودك في حياتي هو أجمل التفاصيل. في كل يوم أكتشف سببًا جديدًا يجعلني ممتنًا لأن حكايتنا جمعتنا.","To My Favorite Person","Your presence is one of the most beautiful parts of my life. Every day gives me another reason to be grateful our paths crossed.","A Message From the Heart"],
@@ -1620,6 +1655,56 @@ function render(){
  if(s.mode==="gift"){if(s.giftValue)p.append(node("div",s.giftValue,"hkcs-code"));if(s.giftCode)p.append(node("p",(s.lang==="en"?"Gift code: ":"كود الهدية: ")+s.giftCode,"hkcs-recipient"));}
  if(s.mode==="story"&&s.slides.length){var g=node("div",undefined,"hkcs-gallery");s.slides.forEach(function(x){var fig=node("figure");if(x.data){var im=document.createElement("img");im.src=x.data;im.alt=x.caption||"Hekaya memory";fig.append(im);}else{fig.append(node("div","الصورة الأصلية محفوظة على جهاز إنشاء القصة","hkcs-cloud-placeholder"));}var cap=node("figcaption",x.caption||"");fig.append(cap);g.append(fig);});p.append(g);}
  if(s.sign)p.append(node("div",s.sign,"hkcs-sign"));
+ renderLayers();
+}
+var selectedLayerId=null,dragLayer=null;
+function selectedLayer(){return s.elements.find(function(item){return item.id===selectedLayerId;})||null;}
+function layerControls(){
+ var item=selectedLayer(),panel=$("layer-controls");panel.hidden=!item;$("layer-empty").hidden=!!item;
+ if(!item)return;
+ $("layer-text").value=item.text||"";$("layer-size").value=item.size||24;$("layer-color").value=item.color||"#e5c77d";
+ $("layer-rotation").value=item.rotation||0;$("layer-x").value=item.x||50;$("layer-y").value=item.y||50;
+}
+function renderLayers(){
+ var p=$("preview");p.querySelectorAll(".hkcs-layer").forEach(function(el){el.remove();});
+ s.elements.forEach(function(item){
+  var el=node("div",item.text||"✦","hkcs-layer");el.dataset.layerId=item.id;
+  el.style.left=(item.x||50)+"%";el.style.top=(item.y||50)+"%";el.style.fontSize=(item.size||24)+"px";
+  el.style.color=item.color||"#e5c77d";el.style.transform="translate(-50%,-50%) rotate("+(item.rotation||0)+"deg)";
+  if(item.font==="amiri")el.style.fontFamily="Amiri,serif";else if(item.font==="aref")el.style.fontFamily='"Aref Ruqaa",serif';else el.style.fontFamily="Tajawal,sans-serif";
+  if(item.id===selectedLayerId)el.classList.add("is-selected");
+  el.addEventListener("pointerdown",function(ev){
+   ev.preventDefault();ev.stopPropagation();selectedLayerId=item.id;
+   p.querySelectorAll(".hkcs-layer").forEach(function(x){x.classList.toggle("is-selected",x===el);});
+   layerControls();var rect=p.getBoundingClientRect();dragLayer={id:item.id,el:el,rect:rect,pointer:ev.pointerId};
+   try{el.setPointerCapture(ev.pointerId);}catch(e){}
+  });
+  el.addEventListener("pointermove",function(ev){
+   if(!dragLayer||dragLayer.id!==item.id||dragLayer.pointer!==ev.pointerId)return;
+   var rect=p.getBoundingClientRect(),x=Math.max(5,Math.min(95,((ev.clientX-rect.left)/rect.width)*100)),y=Math.max(5,Math.min(95,((ev.clientY-rect.top)/rect.height)*100));
+   el.style.left=x+"%";el.style.top=y+"%";item.x=Math.round(x);item.y=Math.round(y);
+   $("layer-x").value=item.x;$("layer-y").value=item.y;
+  });
+  function stop(ev){if(!dragLayer||dragLayer.id!==item.id)return;dragLayer=null;queue();}
+  el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
+  p.append(el);
+ });
+ p.classList.toggle("has-layers",s.elements.length>0);layerControls();
+}
+function addLayer(type){
+ sync();if(s.elements.length>=20){note("الحد الأقصى 20 عنصرًا حرًا في التصميم.");return;}
+ var values={text:"اكتب عبارتك هنا",heart:"♡",star:"✦",flower:"❀",divider:"✧  ━━━━━  ✧"};
+ var item={id:id(),type:type,text:values[type]||"✦",x:50,y:50,size:type==="text"?25:36,color:"#e5c77d",rotation:0,font:s.font};
+ s.elements.push(item);selectedLayerId=item.id;render();queue();note("أضفنا العنصر. اسحبه داخل المعاينة وحدد حجمه ولونه.");
+ if(type==="text"){$("layer-text").focus();$("layer-text").select();}
+}
+function updateSelectedLayer(key,value){
+ var item=selectedLayer();if(!item)return;
+ item[key]=key==="text"?String(value).slice(0,100):Number(value);
+ if(key==="color")item.color=value;
+ if(key==="text"){var el=$("preview").querySelector('[data-layer-id="'+item.id+'"]');if(el)el.textContent=item.text;}
+ else if(key==="x"||key==="y"||key==="size"||key==="rotation"||key==="color"){renderLayers();}
+ queue();
 }
 function renderSlides(){
  var host=$("slide-list");host.textContent="";
@@ -1632,7 +1717,7 @@ function renderSlides(){
   row.append(im,inp,actions);host.append(row);
  });
 }
-function apply(data){s=Object.assign({},base,data||{});if(!Array.isArray(s.slides))s.slides=[];["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var key=k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k,x=$(k);if(x)x.value=s[key]||"";});modeUI();visibility();renderSlides();render();templates();copies();}
+function apply(data){s=Object.assign({},base,data||{});if(!Array.isArray(s.slides))s.slides=[];if(!Array.isArray(s.elements))s.elements=[];["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var key=k==="gift-value"?"giftValue":k==="gift-code"?"giftCode":k,x=$(k);if(x)x.value=s[key]||"";});modeUI();visibility();renderSlides();render();templates();copies();}
 function templates(){
  var q=$("search").value.trim().toLocaleLowerCase(),fav=read(FK,[]),grid=$("template-grid");grid.textContent="";
  var list=T.filter(function(t){return t[1]===s.mode&&(!q||(t.join(" ").toLocaleLowerCase().indexOf(q)>-1))&&(!showFav||fav.indexOf(t[0])>-1);});
@@ -1770,6 +1855,10 @@ function compress(file){
 root.querySelectorAll("[data-hkcs-mode]").forEach(function(b){b.onclick=function(){sync();s.mode=b.dataset.hkcsMode;modeUI();visibility();templates();render();queue();};});
 ["title","recipient","intro","body","occasion","date","location","gift-value","gift-code","lang","font","frame","theme","sign"].forEach(function(k){var x=$(k);if(x){x.addEventListener("input",function(){sync();render();queue();});x.addEventListener("change",function(){sync();visibility();render();templates();queue();});}});
 $("search").addEventListener("input",templates);
+ $("add-text").onclick=function(){addLayer("text")};$("add-heart").onclick=function(){addLayer("heart")};$("add-star").onclick=function(){addLayer("star")};$("add-flower").onclick=function(){addLayer("flower")};$("add-divider").onclick=function(){addLayer("divider")};
+ [["text","text"],["size","size"],["color","color"],["rotation","rotation"],["x","x"],["y","y"]].forEach(function(pair){var input=$("layer-"+pair[0]);input.addEventListener("input",function(){updateSelectedLayer(pair[1],input.value);});});
+ $("layer-delete").onclick=function(){if(!selectedLayer())return;s.elements=s.elements.filter(function(item){return item.id!==selectedLayerId;});selectedLayerId=null;render();queue();note("تم حذف العنصر المحدد.");};
+
 $("favorites").onclick=function(){showFav=!showFav;$("favorites").setAttribute("aria-pressed",String(showFav));$("favorites").textContent=showFav?"★ عرض كل القوالب":"☆ المفضلة فقط";templates();};
 $("images").onchange=async function(){var files=Array.from($("images").files||[]);if(files.length+s.slides.length>6){note("الحد الأقصى 6 صور.");$("images").value="";return;}$("images").disabled=true;note("بنضغط الصور ونجهز القصة…");try{var added=await Promise.all(files.map(compress)),all=s.slides.concat(added),size=all.reduce(function(n,x){return n+x.data.length;},0);if(size>1400000)throw Error("إجمالي الصور كبير؛ قلّل العدد أو اختار صور أصغر.");s.slides=all;renderSlides();render();queue();note("اتضافت الصور للقصة ✓");}catch(e){note(e.message||"تعذر إضافة الصور.");}finally{$("images").disabled=false;$("images").value="";}};
 $("save-draft").onclick=function(){clearTimeout(timer);saveDraft();};$("cloud-save").onclick=function(){saveCloud(null,false,false);};

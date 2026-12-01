@@ -1059,7 +1059,7 @@ async function route(req, env, ctx) {
     if (!kind || !title || !owner || !d || typeof d !== "object" || JSON.stringify(d).length > (kind === "album" ? 3_500_000 : 18000)) return E("bad_input");
     if (kind === "story" && (!Array.isArray(d.events) || !d.events.length || d.events.length > 30 || d.events.some(v => !str(v.date,1,30) || !str(v.text,2,300)))) return E("bad_input");
     if (kind === "future" && (!str(d.unlockAt,10,30) || !str(d.ciphertext,20,12000) || !str(d.iv,10,100) || (!Number.isFinite(Date.parse(d.unlockAt)) || Date.parse(d.unlockAt) <= Date.now()))) return E("bad_input");
-    if (kind === "album" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 12 || d.items.some(v => !str(v.caption,1,120) || !str(v.url,10,250000) || !(/^https:\/\//i.test(v.url) || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.url))) || (d.audioUrl && (!str(d.audioUrl,9,1000) || !/^https:\/\//i.test(d.audioUrl))))) return E("bad_input");
+    if (kind === "album" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 12 || d.items.some(v => { const mediaType = v?.type === "video" ? "video" : "image"; const mediaUrl = typeof v?.url === "string" ? v.url : ""; const validUrl = /^https:\/\//i.test(mediaUrl) || (mediaType === "image" ? /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mediaUrl) : /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(mediaUrl)); return !str(v?.caption,1,120) || mediaUrl.length > 1800000 || !validUrl; }) || (d.audioUrl && (!str(d.audioUrl,9,1000) || !/^https:\/\//i.test(d.audioUrl))))) return E("bad_input");
     if (kind === "vouchers" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 20 || d.items.some(v => !str(v,2,160)))) return E("bad_input");
     if (kind === "countdown" && (!str(d.target,10,30) || (!Number.isFinite(Date.parse(d.target)) || Date.parse(d.target) <= Date.now()))) return E("bad_input");
     if (kind === "daily" && (!Array.isArray(d.items) || d.items.length < 2 || d.items.length > 31 || d.items.some(v => !str(v,2,500)))) return E("bad_input");
@@ -1081,6 +1081,27 @@ async function route(req, env, ctx) {
     }
     return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data});
   }
+  if (p === "/api/my/memories/recap" && m === "GET") {
+    needUser(user);
+    const year = Number(url.searchParams.get("year") || new Date().getFullYear());
+    if (!Number.isInteger(year) || year < 2000 || year > 2200) return E("bad_input");
+    const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});
+    const albums = []; let photos = 0, videos = 0, media = 0;
+    for (const key of listed.keys) {
+      const metaRaw = await env.GIFTS.get(key.name); if (!metaRaw) continue;
+      let meta; try { meta = JSON.parse(metaRaw); } catch { continue; }
+      if (meta.kind !== "album" || !meta.createdAt || new Date(meta.createdAt).getFullYear() !== year) continue;
+      const raw = await env.GIFTS.get("moment:" + meta.id); if (!raw) continue;
+      let album; try { album = JSON.parse(raw); } catch { continue; }
+      const items = Array.isArray(album.data?.items) ? album.data.items : [];
+      const videoCount = items.filter(v => v?.type === "video" || /^data:video\//i.test(v?.url || "") || /\.(mp4|webm)(?:[?#]|$)/i.test(v?.url || "")).length;
+      const photoCount = items.length - videoCount; media += items.length; videos += videoCount; photos += photoCount;
+      albums.push({id:meta.id,title:meta.title,createdAt:meta.createdAt,mediaCount:items.length,photoCount,videoCount,highlights:items.slice(0,3).map(v => String(v.caption || "").slice(0,120))});
+    }
+    albums.sort((a,b)=>b.createdAt-a.createdAt);
+    return J({year,albumCount:albums.length,mediaCount:media,photoCount:photos,videoCount:videos,albums:albums.slice(0,40),truncated:albums.length>40||listed.list_complete===false});
+  }
+
   if (p === "/api/my/moments" && m === "GET") {
     needUser(user);
     const listed = await env.GIFTS.list({prefix:"user-moment:" + user.id + ":",limit:100});

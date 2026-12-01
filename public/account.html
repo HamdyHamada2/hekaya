@@ -444,7 +444,7 @@ async function loadOrders(){
  }
  function showFilmOpening(isEnd){
    stopFilmTimer();filmPlaying=false;
-   filmMediaWrap.hidden=true;filmMediaWrap.replaceChildren();filmOpening.hidden=false;
+   filmMediaWrap.hidden=true;filmMediaWrap.replaceChildren();filmOpening.hidden=false;filmSound.hidden=true;
    filmOpening.replaceChildren();
    const mark=document.createElement("span");mark.className="mark";mark.textContent=isEnd?"✧":"✦";
    const heading=document.createElement("h2");heading.textContent=isEnd?"والحكاية لسه مكملة":"كل لحظة ليها حكاية";
@@ -474,7 +474,7 @@ async function loadOrders(){
    filmCounter.textContent="اللحظة "+(filmIndex+1)+" من "+filmSlides.length;
    filmSlideTitle.textContent=slide.albumTitle||"ألبوم ذكريات";
    filmCaption.textContent=slide.caption||"لحظة تستحق الحفظ ❤️";
-   filmStart.hidden=true;filmPrev.hidden=false;filmPlay.hidden=false;filmNext.hidden=false;filmNext.textContent=filmIndex===filmSlides.length-1?"النهاية":"التالي";
+   filmStart.hidden=true;filmPrev.hidden=false;filmPlay.hidden=false;filmNext.hidden=false;filmSound.hidden=!slide.audioUrl;filmNext.textContent=filmIndex===filmSlides.length-1?"النهاية":"التالي";
    filmPlay.textContent=filmPlaying?"إيقاف مؤقت":"متابعة الفيلم";
    updateFilmProgress();updateFilmAudio(slide);
    if(filmPlaying){

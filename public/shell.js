@@ -280,24 +280,33 @@
       "/quiz": ["Your time together", "Every question brings you closer", "Play, discover each other’s answers and create a new memory."],
       "/stories": ["A space for memories", "Keep the details worth remembering", "Bring your story, future letters and photo albums together."]
     };
-    const data = lang === "en" ? (enIntros[path] || intros[path]) : intros[path], main = document.querySelector("main.w,main");
-    if (data && main && !main.querySelector(":scope > .hk-page-intro")) {
-      const first = main.firstElementChild;
-      const ownHero = first && (["hero","story-hero","quiz-hero","studio-hero"].some(c => first.classList.contains(c)) || !!first.querySelector(".hero,.story-hero,.quiz-hero,.studio-hero"));
-      if (!ownHero) {
-        const intro = el("section","hk-page-intro");
-        intro.innerHTML = "<small></small><strong></strong><span></span>";
-        intro.querySelector("small").textContent = data[0];
-        intro.querySelector("strong").textContent = data[1];
-        intro.querySelector("span").textContent = data[2];
-        main.insertBefore(intro, first || null);
+    const main = document.querySelector("main.w,main");
+    let introNode = null;
+    function renderIntro(language) {
+      const data = language === "en" ? (enIntros[path] || intros[path]) : intros[path];
+      if (!data || !main) return;
+      if (!introNode) {
+        const first = main.firstElementChild;
+        const ownHero = first && (["hero","story-hero","quiz-hero","studio-hero"].some(c => first.classList.contains(c)) || !!first.querySelector(".hero,.story-hero,.quiz-hero,.studio-hero"));
+        if (ownHero) return;
+        introNode = main.querySelector(":scope > .hk-page-intro");
+        if (!introNode) {
+          introNode = el("section","hk-page-intro");
+          introNode.innerHTML = "<small></small><strong></strong><span></span>";
+          main.insertBefore(introNode, first || null);
+        }
       }
+      introNode.querySelector("small").textContent = data[0];
+      introNode.querySelector("strong").textContent = data[1];
+      introNode.querySelector("span").textContent = data[2];
     }
+    renderIntro(lang);
+    document.addEventListener("hk:lang", function(event) { renderIntro(event.detail === "en" ? "en" : "ar"); });
     const region = el("div","hk-toast-region");
     region.setAttribute("aria-live","polite");
     region.setAttribute("aria-atomic","true");
     document.body.appendChild(region);
-    window.HK.notify = function(message, kind) {
+    window.__hkNotify = function(message, kind) {
       const toast = el("div","hk-toast");
       toast.dataset.kind = kind === "error" ? "error" : kind === "success" ? "success" : "info";
       toast.textContent = String(message || "");
@@ -318,6 +327,7 @@
       render(); apply(); document.dispatchEvent(new CustomEvent("hk:lang", { detail: l }));
     },
     add(d) { Object.assign(D.ar, d.ar || {}); Object.assign(D.en, d.en || {}); if (inited) { render(); apply(); } },
+    notify(message, kind) { if (typeof window.__hkNotify === "function") window.__hkNotify(message, kind); },
     setUser(u) { const a = !!(u && (u.role === "admin" || u.role === "employee")); if (a !== admin) { admin = a; if (inited) render(); } },
   };
 

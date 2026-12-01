@@ -1214,6 +1214,75 @@ async function route(req, env, ctx) {
     }
     return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,data:item.data});
   }
+  // Owner-only album media ordering. The payload is a permutation of existing item indexes.
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/order$/)) && m === "PUT") {
+    needUser(user);
+    const albumId=x[1],raw=await env.GIFTS.get("moment:"+albumId);
+    if(!raw)return E("not_found",404);
+    let album;try{album=JSON.parse(raw)}catch{return E("not_found",404)}
+    if(album.userId!==user.id||album.kind!=="album")return E("forbidden",403);
+    const body=await readBody(req,4000),items=Array.isArray(album.data?.items)?album.data.items:[],order=body.order;
+    if(!Array.isArray(order)||order.length!==items.length||order.length>24||!order.every(Number.isInteger)||new Set(order).size!==items.length||order.some(i=>i<0||i>=items.length))return E("bad_order",400);
+    const newPosition=new Map(order.map((oldIndex,newIndex)=>[oldIndex,newIndex]));
+    album.data=album.data||{};
+    album.data.items=order.map(index=>items[index]);
+    if(Number.isInteger(album.data.coverIndex)&&newPosition.has(album.data.coverIndex))album.data.coverIndex=newPosition.get(album.data.coverIndex);
+    const socialKey="album-social:"+albumId;
+    try{
+      const socialRaw=await env.GIFTS.get(socialKey);
+      if(socialRaw){
+        const social=JSON.parse(socialRaw);
+        for(const entry of [...(Array.isArray(social.comments)?social.comments:[]),...(Array.isArray(social.reactions)?social.reactions:[])]){
+          if(Number.isInteger(entry.mediaIndex)&&entry.mediaIndex>=0&&newPosition.has(entry.mediaIndex))entry.mediaIndex=newPosition.get(entry.mediaIndex);
+        }
+        await env.GIFTS.put(socialKey,JSON.stringify(social),{expirationTtl:365*86400});
+      }
+    }catch{}
+    album.updatedAt=Date.now();
+    await env.GIFTS.put("moment:"+albumId,JSON.stringify(album),{expirationTtl:365*86400});
+    return J({ok:true,order,coverIndex:album.data.coverIndex??null});
+  }
+
+  // Owner creates a private, expiring link for one media item without exposing the whole album.
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/item-share$/)) && m === "POST") {
+    needUser(user);
+    const albumId=x[1],raw=await env.GIFTS.get("moment:"+albumId);
+    if(!raw)return E("not_found",404);
+    let album;try{album=JSON.parse(raw)}catch{return E("not_found",404)}
+    if(album.userId!==user.id||album.kind!=="album")return E("forbidden",403);
+    const body=await readBody(req,4000),items=Array.isArray(album.data?.items)?album.data.items:[],index=Number(body.mediaIndex),item=items[index];
+    if(!Number.isInteger(index)||index<0||index>=items.length||!item||typeof item.url!=="string")return E("bad_media_index",400);
+    const requestedDays=Number(body.expiryDays||7),expiryDays=[1,7,30,90].includes(requestedDays)?requestedDays:7;
+    const token=randToken(),tokenHash=await sha256hex(token),mediaHash=await sha256hex(JSON.stringify({url:item.url,type:item.type||"",caption:item.caption||""}));
+    const shareKey="album-item-share:"+albumId+":"+mediaHash;
+    const expiresAt=Date.now()+expiryDays*86400_000;
+    await env.GIFTS.put(shareKey,JSON.stringify({albumId,mediaHash,tokenHash,expiresAt,createdAt:Date.now()}),{expirationTtl:expiryDays*86400});
+    return J({ok:true,expiresAt,shareUrl:url.origin+"/stories?memory="+encodeURIComponent(albumId)+"#item="+encodeURIComponent(token)});
+  }
+
+  // Public bearer-token endpoint returns exactly one shared media item.
+  if ((x = p.match(/^\/api\/memory-item\/([A-Za-z0-9_-]{16})$/)) && m === "GET") {
+    const albumId=x[1],token=req.headers.get("X-Hekaya-Item")||"";
+    if(!token||token.length<30||token.length>100)return E("item_share_invalid",403);
+    const tokenHash=await sha256hex(token),prefix="album-item-share:"+albumId+":";
+    const listed=await env.GIFTS.list({prefix,limit:40});
+    let share=null;
+    for(const key of listed.keys){const value=await env.GIFTS.get(key.name);if(!value)continue;try{const candidate=JSON.parse(value);if(candidate.expiresAt>Date.now()&&safeEq(candidate.tokenHash||"",tokenHash)){share=candidate;break}}catch{}}
+    if(!share)return E("item_share_expired",410);
+    const raw=await env.GIFTS.get("moment:"+albumId);
+    if(!raw)return E("not_found",404);
+    let album;try{album=JSON.parse(raw)}catch{return E("not_found",404)}
+    if(album.kind!=="album"||album.id!==albumId)return E("not_found",404);
+    const items=Array.isArray(album.data?.items)?album.data.items:[];
+    let selected=null,index=-1;
+    for(let i=0;i<items.length;i++){
+      const candidate=items[i],fingerprint=await sha256hex(JSON.stringify({url:candidate?.url||"",type:candidate?.type||"",caption:candidate?.caption||""}));
+      if(safeEq(fingerprint,share.mediaHash)){selected=candidate;index=i;break}
+    }
+    if(!selected)return E("item_share_revoked",410);
+    return J({id:albumId,title:album.title,owner:album.owner,index,item:selected,expiresAt:share.expiresAt});
+  }
+
   // Owner controls for private album access and expiring share links.
   // Owner-only collaboration invite management and moderation queue.
   if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/collaboration$/)) && (m === "GET" || m === "POST")) {
@@ -1344,6 +1413,8 @@ async function route(req, env, ctx) {
       item.privacy = "private";
       delete item.shareTokenHash;
       delete item.shareExpiresAt;
+      const itemShareKeys=await env.GIFTS.list({prefix:"album-item-share:"+x[1]+":",limit:1000});
+      for(const key of itemShareKeys.keys)await env.GIFTS.delete(key.name);
       const collaborationKey="album-collab:"+x[1];
       const collaborationRaw=await env.GIFTS.get(collaborationKey);
       if(collaborationRaw){
@@ -1587,6 +1658,8 @@ async function route(req, env, ctx) {
     await env.GIFTS.delete("moment:" + x[1]);
     if (item.userId) await env.GIFTS.delete("user-moment:" + item.userId + ":" + x[1]);
     await env.GIFTS.delete("album-collab:" + x[1]);
+    const itemShareKeys=await env.GIFTS.list({prefix:"album-item-share:"+x[1]+":",limit:1000});
+    for(const key of itemShareKeys.keys)await env.GIFTS.delete(key.name);
     await env.GIFTS.delete("album-social:" + x[1]);
     const pending = await env.GIFTS.list({prefix:"album-contribution:" + x[1] + ":",limit:100});
     for (const key of pending.keys) await env.GIFTS.delete(key.name);

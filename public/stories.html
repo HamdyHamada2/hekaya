@@ -59,6 +59,22 @@
 @media(max-width:520px){.story-hero{min-height:205px;margin-top:16px;padding:28px 16px}.types{gap:9px}.type{min-height:145px;padding:14px}.type i{width:44px;height:44px;font-size:25px}.type b{font-size:16px}.type span{font-size:12px}.album{gap:9px}.album .item{padding:7px}.panel{border-radius:19px}}
 @media(prefers-reduced-motion:reduce){.type:after,.voucher{transition:none}}
 
+
+/* Shared memories contribution invitation */
+.story-contribution{max-width:720px;margin:22px auto;padding:clamp(20px,4vw,34px);border:1px solid rgba(240,217,160,.22);border-radius:24px;background:radial-gradient(ellipse at 100% 0,rgba(212,169,108,.14),transparent 65%),linear-gradient(145deg,rgba(38,32,36,.96),rgba(23,21,25,.98));box-shadow:0 18px 48px rgba(0,0,0,.18)}
+.story-contribution .eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.16em}
+.story-contribution h2{margin:6px 0 8px;color:var(--gold);font-size:clamp(25px,4vw,34px)}
+.story-contribution p{line-height:1.8;color:var(--mu)}
+.story-contribution form{display:grid;gap:12px;margin-top:18px}
+.story-contribution label{display:grid;gap:7px;font-weight:600}
+.story-contribution input,.story-contribution textarea{width:100%;min-width:0;border:1px solid rgba(240,217,160,.2);border-radius:13px;background:rgba(10,9,11,.38);color:var(--tx);padding:12px;font:inherit}
+.story-contribution textarea{min-height:100px}
+.story-contribution input[type=file]{padding:10px}
+.story-contribution .btn{width:100%;min-height:48px}
+.story-contribution-status{min-height:24px;color:var(--gold);font-size:13px}
+html[data-hk-theme="light"] .story-contribution{background:radial-gradient(ellipse at 100% 0,rgba(195,153,83,.13),transparent 65%),linear-gradient(145deg,#fffdf8,#f4ecdf);border-color:rgba(126,94,56,.22)}
+html[data-hk-theme="light"] .story-contribution input,html[data-hk-theme="light"] .story-contribution textarea{background:#fffaf2;color:#342a20;border-color:rgba(126,94,56,.22)}
+@media(prefers-reduced-motion:reduce){.story-contribution{scroll-behavior:auto}}
 </style></head><body class="story-page"><div id="hdr"></div><main class="w">
 <header class="hero"><div class="hint">HEKAYA · OUR LITTLE UNIVERSE</div><h1>كل حكاية تستاهل تعيش ✨</h1><p>مساحة تجمع تفاصيلكم ورسائلكم واللحظات اللي بتحبوا تفتكروها. اصنعوا حاجة تخصكم وشاركوها برابط واحد.</p></header>
 <div id="creator"><h2>اختاروا الحكاية اللي عايزين تصنعوها</h2><div class="types" id="types">
@@ -117,6 +133,48 @@ else if(v.kind==="vouchers"){p.append(el("p","اختار كوبون وافتحه
 else if(v.kind==="countdown"){p.append(el("h2",v.data.eventName||"المناسبة المنتظرة"));let c=el("div",undefined,"countdown");p.append(c);let target=Date.parse(v.data.target);let tick=()=>{let ms=Math.max(0,target-Date.now()),days=Math.floor(ms/86400000);ms%=86400000;let vals=[days,Math.floor(ms/3600000),Math.floor(ms%3600000/60000),Math.floor(ms%60000/1000)],labels=["يوم","ساعة","دقيقة","ثانية"];c.innerHTML="";vals.forEach((n,i)=>{let d=el("div");d.append(el("b",String(n)),el("span",labels[i]));c.append(d)})};tick();setInterval(tick,1000)}
 else if(v.kind==="daily")p.append(el("p","مفاجأة اليوم "+v.day+" من "+v.total,"hint"),el("div",v.reveal,"item"));
 box.append(p)}catch(err){box.textContent=err.message}}
-fields();showMine();let chosen=params.get("new");if(defs[chosen]){kind=chosen;document.querySelectorAll("button[data-k]").forEach(x=>{x.classList.toggle("active",x.dataset.k===kind);x.setAttribute("aria-pressed",String(x.dataset.k===kind))});fields()}if(params.get("id"))view(params.get("id"));
+
+async function showContributionInvite(id,token){
+ $("#creator").classList.add("hidden");$("#mine").classList.add("hidden");
+ const next=document.querySelector(".story-next-steps");if(next)next.classList.add("hidden");
+ const box=$("#viewer");box.classList.remove("hidden");box.textContent="بنتأكد من صلاحية دعوة المشاركة…";
+ const endpoint="/api/memory-collaboration/"+encodeURIComponent(id);
+ const headers={"X-Hekaya-Collab":token};
+ try{
+   const response=await fetch(endpoint,{headers,cache:"no-store"});
+   const invitation=await response.json();
+   if(!response.ok)throw Error(response.status===410?"انتهت صلاحية الدعوة أو أوقف صاحب الألبوم المشاركة.":response.status===403?"رابط الدعوة غير صالح. اطلب رابطًا جديدًا من صاحب الألبوم.":"الألبوم أو الدعوة غير متاحين.");
+   box.replaceChildren();
+   const panel=el("article",undefined,"story-contribution");
+   panel.append(el("div","HEKAYA · SHARED MEMORIES","eyebrow"));
+   panel.append(el("h2","ضيف ذكريتك في "+invitation.albumTitle));
+   panel.append(el("p","صاحب الألبوم: "+invitation.owner+" · الدعوة صالحة حتى "+new Date(invitation.expiresAt).toLocaleString("ar-EG")));
+   panel.append(el("p","شارك بصورة أو فيديو وتعليق من قلبك. مساهمتك هتروح لصاحب الألبوم للمراجعة، ومش هتظهر في الألبوم إلا بعد موافقته."));
+   const form=document.createElement("form");
+   const nameLabel=el("label","اسمك");const nameInput=document.createElement("input");nameInput.maxLength=40;nameInput.required=true;nameInput.autocomplete="name";nameInput.placeholder="اكتب اسمك";nameLabel.append(nameInput);
+   const captionLabel=el("label","حكاية اللحظة");const captionInput=document.createElement("textarea");captionInput.maxLength=120;captionInput.required=true;captionInput.placeholder="اكتب تعليق صغير يخلّي الذكرى تعيش…";captionLabel.append(captionInput);
+   const fileLabel=el("label","الصورة أو الفيديو");const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept="image/*,video/mp4,video/webm";fileInput.required=true;fileLabel.append(fileInput);
+   const hint=el("small","الصور تُضغط تلقائيًا، والفيديوهات MP4/WebM بحد أقصى 1.1 ميجابايت.","hint");
+   const submit=el("button","إرسال لصاحب الألبوم ❤️","btn");submit.type="submit";
+   const status=el("div",undefined,"story-contribution-status");status.setAttribute("role","status");
+   form.append(nameLabel,captionLabel,fileLabel,hint,submit,status);
+   form.addEventListener("submit",async event=>{
+     event.preventDefault();
+     const file=fileInput.files&&fileInput.files[0];
+     if(!file){status.textContent="اختار صورة أو فيديو الأول.";return}
+     submit.disabled=true;status.textContent="بنجهّز مساهمتك…";
+     try{
+       const prepared=file.type.startsWith("image/")?await compressPhoto(file):await readVideo(file);
+       const payload={contributor:nameInput.value.trim(),caption:captionInput.value.trim(),media:{url:prepared.url,type:prepared.type}};
+       const sent=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-Hekaya-Collab":token},body:JSON.stringify(payload)});
+       const result=await sent.json();
+       if(!sent.ok)throw Error(result.error==="rate_limited"?"وصلت للحد المؤقت للمساهمات. جرّب بعد شوية.":result.error==="pending_full"?"صندوق المراجعة ممتلئ حاليًا. تواصل مع صاحب الألبوم.":"تعذر إرسال المساهمة. راجع الملف وحاول تاني.");
+       form.reset();submit.disabled=true;status.textContent="وصلت مساهمتك لصاحب الألبوم ✅ هتظهر بعد موافقته.";
+     }catch(error){status.textContent=error.message||"حصل خطأ أثناء إرسال المساهمة.";submit.disabled=false}
+   });
+   panel.append(form);box.append(panel);
+ }catch(error){box.textContent=error.message||"تعذر فتح دعوة المشاركة."}
+}
+fields();showMine();let chosen=params.get("new");if(defs[chosen]){kind=chosen;document.querySelectorAll("button[data-k]").forEach(x=>{x.classList.toggle("active",x.dataset.k===kind);x.setAttribute("aria-pressed",String(x.dataset.k===kind))});fields()}const contributionToken=new URLSearchParams(location.hash.slice(1)).get("contribute");if(params.get("id")&&contributionToken)showContributionInvite(params.get("id"),contributionToken);else if(params.get("id"))view(params.get("id"));
 })();
 </script></body></html>

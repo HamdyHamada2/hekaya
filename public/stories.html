@@ -95,6 +95,12 @@ html[data-hk-theme="light"] .story-contribution input,html[data-hk-theme="light"
 html[data-hk-theme="light"] .story-shared-community{background:rgba(157,113,57,.035);border-color:rgba(126,94,56,.2)}
 html[data-hk-theme="light"] .story-shared-item{background:#fffaf2;border-color:rgba(126,94,56,.17)}
 @media(max-width:480px){.story-shared-grid{grid-template-columns:1fr}.story-shared-reactions .btn{flex:1 1 42px}}
+
+.album-single-memory{display:grid;gap:14px;max-width:860px;margin:24px auto;padding:clamp(16px,3vw,28px);border:1px solid rgba(240,217,160,.2);border-radius:24px;background:radial-gradient(ellipse at 100% 0,rgba(212,169,108,.12),transparent 60%),rgba(18,16,20,.94)}
+.album-single-memory h1{margin:0;color:var(--gold);font-size:clamp(27px,5vw,42px)}
+.album-single-memory-media{display:block;width:100%;max-height:72dvh;aspect-ratio:4/3;object-fit:contain;background:#080709;border-radius:17px}
+.album-single-memory-caption{font-size:16px;line-height:1.9;color:var(--tx);white-space:pre-wrap}
+.album-single-memory-meta{color:var(--mu);font-size:12px}
 </style></head><body class="story-page"><div id="hdr"></div><main class="w">
 <header class="hero"><div class="hint">HEKAYA · OUR LITTLE UNIVERSE</div><h1>كل حكاية تستاهل تعيش ✨</h1><p>مساحة تجمع تفاصيلكم ورسائلكم واللحظات اللي بتحبوا تفتكروها. اصنعوا حاجة تخصكم وشاركوها برابط واحد.</p></header>
 <div id="creator"><h2>اختاروا الحكاية اللي عايزين تصنعوها</h2><div class="types" id="types">
@@ -165,6 +171,24 @@ else if(v.kind==="countdown"){p.append(el("h2",v.data.eventName||"المناسب
 else if(v.kind==="daily")p.append(el("p","مفاجأة اليوم "+v.day+" من "+v.total,"hint"),el("div",v.reveal,"item"));
 box.append(p)}catch(err){box.textContent=err.message}}
 
+async function showSingleMemory(id,token){
+  $("#creator").classList.add("hidden");$("#mine").classList.add("hidden");
+  const next=document.querySelector(".story-next-steps");if(next)next.classList.add("hidden");
+  const box=$("#viewer");box.classList.remove("hidden");box.textContent="بنفتح الذكرى الخاصة…";
+  try{
+    const response=await fetch("/api/memory-item/"+encodeURIComponent(id),{headers:{"X-Hekaya-Item":token},cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw Error(response.status===410?"انتهت صلاحية رابط الذكرى أو لم تعد متاحة.":"الرابط غير صالح أو الذكرى غير موجودة.");
+    const item=data.item||{},isVideo=item.type==="video"||/^data:video\//i.test(item.url||"")||/\.(mp4|webm)(?:[?#]|$)/i.test(item.url||"");
+    box.replaceChildren();
+    const panel=el("article",undefined,"album-single-memory");
+    panel.append(el("div","حكاية من القلب · HEKAYA","hint"),el("h1",data.title||"ذكرى تستحق أن تُحفظ"),el("p","من "+(data.owner||"صاحب الحكاية"),"album-single-memory-meta"));
+    const media=document.createElement(isVideo?"video":"img");media.className="album-single-memory-media";media.src=item.url||"";media.referrerPolicy="no-referrer";
+    if(isVideo){media.controls=true;media.playsInline=true;media.preload="metadata"}else{media.alt=item.caption||data.title||"ذكرى خاصة";media.loading="eager"}
+    panel.append(media,el("p",item.caption||"لحظة جميلة من حكاية تستحق أن تعيش.","album-single-memory-caption"),el("p","رابط خاص بذكرى واحدة · قد تنتهي صلاحيته تلقائيًا","album-single-memory-meta"));
+    box.append(panel);
+  }catch(error){box.textContent=error.message||"تعذر فتح الذكرى الخاصة."}
+}
 async function showContributionInvite(id,token){
  $("#creator").classList.add("hidden");$("#mine").classList.add("hidden");
  const next=document.querySelector(".story-next-steps");if(next)next.classList.add("hidden");
@@ -292,6 +316,6 @@ async function showContributionInvite(id,token){
  }catch(error){box.textContent=error.message||"تعذر فتح دعوة المشاركة."}
 }
 
-fields();showMine();let chosen=params.get("new");if(defs[chosen]){kind=chosen;document.querySelectorAll("button[data-k]").forEach(x=>{x.classList.toggle("active",x.dataset.k===kind);x.setAttribute("aria-pressed",String(x.dataset.k===kind))});fields()}if(params.get("id"))view(params.get("id"));
+fields();showMine();let chosen=params.get("new");if(defs[chosen]){kind=chosen;document.querySelectorAll("button[data-k]").forEach(x=>{x.classList.toggle("active",x.dataset.k===kind);x.setAttribute("aria-pressed",String(x.dataset.k===kind))});fields()}const sharedMemoryId=params.get("memory"),sharedMemoryToken=new URLSearchParams(location.hash.slice(1)).get("item");if(sharedMemoryId&&sharedMemoryToken)showSingleMemory(sharedMemoryId,sharedMemoryToken);else if(params.get("id"))view(params.get("id"));
 })();
 </script></body></html>

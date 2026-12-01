@@ -61,6 +61,30 @@
       cta_t: "Ready to create your moment?", cta_d: "Start now. It takes only minutes.", cta_btn: "Create your gift",
     },
   };
+  Object.assign(D.ar, {
+    home_up_title:"مناسبات جاية تستاهل التحضير",home_up_sub:"ابدأ بدري، وخلي المفاجأة جاهزة في وقتها.",
+    home_bday_t:"عيد ميلاد",home_bday_d:"رسالة شخصية وهدية بتصميمك",home_bday_go:"جهّز المفاجأة ←",
+    home_anniv_t:"خطوبة أو ذكرى",home_anniv_d:"احتفلوا ببداية أو محطة جديدة",home_anniv_go:"اصنع لحظتك ←",
+    home_occasion_t:"مناسبة خاصة",home_occasion_d:"سجّل موعدكم وابدأ العد التنازلي",home_occasion_go:"أضف مناسبة ←",
+    home_inspire_title:"حكايات صغيرة تلهم لحظات كبيرة",home_inspire_sub:"أفكار بسيطة تقدر تحوّلها لذكرى تخصكم.",
+    home_tag1:"01 · أول تفصيلة",home_title1:"رسالة عن أول مرة",home_copy1:"احكي عن تفصيلة صغيرة لسه فاكرها: كلمة، مكان، أو ضحكة.",home_link1:"وثّق الحكاية ←",
+    home_tag2:"02 · وقتكم",home_title2:"موعد من غير مناسبة",home_copy2:"جهّز كوبون لخروجة أو نشاط تختاروه سوا، وخلي اليوم مفاجأة.",home_link2:"اصنع كوبون مشاعر ←",
+    home_tag3:"03 · بعدين",home_title3:"كلمة للمستقبل",home_copy3:"اكتب رسالة تفتح في يوم مهم، وسيب لنفسك فرصة تفاجئ حد بتحبه.",home_link3:"اكتب رسالة مستقبلية ←",
+    home_featured_title:"اختيارات من المتجر",home_featured_sub:"هدايا مختارة تضيف للحظة معنى ملموس.",home_all_products:"كل المنتجات ↗",
+    home_resume_tag:"نكمل من حيث توقّفنا",home_resume_title:"آخر تجربة ليك مستنياك",home_resume_copy:"ارجع لمسودتك أو افتح ذكرياتك المحفوظة.",home_resume_btn:"استكمل تجربتك"
+  });
+  Object.assign(D.en, {
+    home_up_title:"Moments worth preparing for",home_up_sub:"Start early and have your surprise ready on time.",
+    home_bday_t:"Birthday",home_bday_d:"A personal message and a gift made by you",home_bday_go:"Prepare a surprise ←",
+    home_anniv_t:"Engagement or anniversary",home_anniv_d:"Celebrate a beginning or a meaningful milestone",home_anniv_go:"Create your moment ←",
+    home_occasion_t:"A special occasion",home_occasion_d:"Save your date and start the countdown",home_occasion_go:"Add an occasion ←",
+    home_inspire_title:"Little stories inspire big moments",home_inspire_sub:"Simple ideas you can turn into memories of your own.",
+    home_tag1:"01 · The first detail",home_title1:"A note about the first time",home_copy1:"Recall one little detail: a word, a place, or a laugh.",home_link1:"Save your story ←",
+    home_tag2:"02 · Your time",home_title2:"A date without a reason",home_copy2:"Create a coupon for an outing or an activity to enjoy together.",home_link2:"Create a feelings voucher ←",
+    home_tag3:"03 · Someday",home_title3:"A letter to the future",home_copy3:"Write a letter that unlocks on a meaningful day.",home_link3:"Write a future letter ←",
+    home_featured_title:"Featured from the store",home_featured_sub:"Thoughtful gifts that make a moment tangible.",home_all_products:"All products ↗",
+    home_resume_tag:"Pick up where you left off",home_resume_title:"Your last experience is waiting",home_resume_copy:"Return to your draft or open your saved memories.",home_resume_btn:"Continue your experience"
+  });
   let lang = "ar";
   try { const s = localStorage.getItem("hk_lang"); if (s === "en" || s === "ar") lang = s; } catch (e) {}
   const t = (k) => (D[lang] && D[lang][k]) || D.ar[k] || k;

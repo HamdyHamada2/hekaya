@@ -1333,6 +1333,13 @@ async function route(req, env, ctx) {
       item.privacy = "private";
       delete item.shareTokenHash;
       delete item.shareExpiresAt;
+      const collaborationKey="album-collab:"+x[1];
+      const collaborationRaw=await env.GIFTS.get(collaborationKey);
+      if(collaborationRaw){
+        let collaboration;try{collaboration=JSON.parse(collaborationRaw)}catch{collaboration={}}
+        collaboration.active=false;collaboration.revokedAt=Date.now();delete collaboration.tokenHash;
+        await env.GIFTS.put(collaborationKey,JSON.stringify(collaboration),{expirationTtl:90*86400});
+      }
       await env.GIFTS.put("moment:" + x[1], JSON.stringify(item), {expirationTtl:365*86400});
       await env.GIFTS.put("user-moment:" + user.id + ":" + x[1], JSON.stringify({id:item.id,kind:item.kind,title:item.title,owner:item.owner,createdAt:item.createdAt}), {expirationTtl:365*86400});
       return J({ok:true,privacy:"private",shareUrl:null,expiresAt:null});
@@ -1503,6 +1510,7 @@ async function route(req, env, ctx) {
     await env.GIFTS.delete("moment:" + x[1]);
     if (item.userId) await env.GIFTS.delete("user-moment:" + item.userId + ":" + x[1]);
     await env.GIFTS.delete("album-collab:" + x[1]);
+    await env.GIFTS.delete("album-social:" + x[1]);
     const pending = await env.GIFTS.list({prefix:"album-contribution:" + x[1] + ":",limit:100});
     for (const key of pending.keys) await env.GIFTS.delete(key.name);
     return J({ok:true});

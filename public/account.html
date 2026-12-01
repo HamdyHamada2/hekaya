@@ -525,8 +525,37 @@ async function loadOrders(){
      const months=Array.isArray(data.activeMonths)?data.activeMonths:[],monthName=month=>new Intl.DateTimeFormat("ar-EG",{month:"long"}).format(new Date(2026,Math.max(0,Number(month)-1),1));
      if(months.length){const maxAlbums=Math.max(1,...months.map(item=>Number(item.count)||0));months.forEach(item=>{const row=document.createElement("div");row.className="memory-insight-row";const name=document.createElement("span");name.textContent=monthName(item.month);const count=document.createElement("b");count.textContent=String(item.count)+" ألبوم";row.append(name,count);monthsCard.append(row)})}else{const empty=document.createElement("p");empty.className="mu";empty.textContent="هنعرض هنا الشهور اللي احتفظت فيها بألبوماتك.";monthsCard.append(empty)}
      insightPanel.append(contributorsCard,monthsCard);yearResult.append(insightPanel);
+     if(data.yearStory){
+       const story=document.createElement("section");story.className="memory-insight-card";story.style.marginTop="12px";
+       const storyTitle=document.createElement("h4");storyTitle.textContent="حكاية السنة ✨";
+       const storyText=document.createElement("p");storyText.textContent=data.yearStory;storyText.style.lineHeight="1.9";
+       story.append(storyTitle,storyText);yearResult.append(story);
+     }
+     const occasions=Array.isArray(data.occasionGroups)?data.occasionGroups:[];
+     if(occasions.length){
+       const occasionPanel=document.createElement("section");occasionPanel.className="memory-insight-card";occasionPanel.style.marginTop="12px";
+       const heading=document.createElement("h4");heading.textContent="ذكرياتك حسب المناسبة";
+       const chips=document.createElement("div");chips.className="memory-album-people";
+       occasions.forEach(group=>{
+         const chip=document.createElement("span");chip.className="memory-album-person";
+         chip.textContent=group.label+" · "+group.count+" ألبوم";chips.append(chip);
+       });
+       occasionPanel.append(heading,chips);yearResult.append(occasionPanel);
+     }
+     const highlights=Array.isArray(data.highlightAlbums)?data.highlightAlbums:[];
+     if(highlights.length){
+       const highlightPanel=document.createElement("section");highlightPanel.className="memory-insight-card";highlightPanel.style.marginTop="12px";
+       const heading=document.createElement("h4");heading.textContent="محطات تستحق الرجوع لها";
+       highlights.forEach(item=>{
+         const line=document.createElement("p");line.style.margin="8px 0";
+         const link=document.createElement("a");link.href="/stories?id="+encodeURIComponent(item.id);link.textContent=item.title||"ألبوم ذكريات";link.style.color="var(--gold)";
+         const detail=document.createElement("span");detail.className="mu";detail.textContent=" · "+item.mediaCount+" وسائط · "+item.occasionLabel;
+         line.append(link,detail);highlightPanel.append(line);
+       });
+       yearResult.append(highlightPanel);
+     }
      if(!data.albumCount){const empty=document.createElement("p");empty.className="mu";empty.textContent="السنة دي لسه مستنية أول ذكرى ليك. ابدأ ألبوم جديد وخلي اللحظة تعيش ❤️";yearResult.append(empty);}
-     (data.albums||[]).forEach(album=>{const card=document.createElement("div");card.className="card";card.style.margin="10px 0";const title=document.createElement("b");title.textContent=album.title||"ألبوم ذكريات";const meta=document.createElement("p");meta.className="mu";meta.textContent=new Date(album.createdAt).toLocaleDateString("ar-EG")+" · "+album.mediaCount+" وسائط · "+album.photoCount+" صور · "+album.videoCount+" فيديو";const link=document.createElement("a");link.className="btn o";link.href="/stories?id="+encodeURIComponent(album.id);link.textContent="استرجع الألبوم";card.append(title,meta,link);if(Array.isArray(album.contributors)&&album.contributors.length){const people=document.createElement("div");people.className="memory-album-people";album.contributors.forEach(person=>{const tag=document.createElement("span");tag.className="memory-album-person";tag.textContent=person.name+" · "+person.count;people.append(tag)});card.append(people)}if(Array.isArray(album.highlights)&&album.highlights.length){const caption=document.createElement("p");caption.className="mu";caption.textContent="من لحظاته: "+album.highlights.filter(Boolean).join(" · ");card.append(caption)}yearResult.append(card)});
+     (data.albums||[]).forEach(album=>{const card=document.createElement("div");card.className="card";card.style.margin="10px 0";const title=document.createElement("b");title.textContent=album.title||"ألبوم ذكريات";const meta=document.createElement("p");meta.className="mu";meta.textContent=new Date(album.createdAt).toLocaleDateString("ar-EG")+" · "+album.mediaCount+" وسائط · "+album.photoCount+" صور · "+album.videoCount+" فيديو";const link=document.createElement("a");link.className="btn o";link.href="/stories?id="+encodeURIComponent(album.id);link.textContent="استرجع الألبوم";card.append(title,meta,link);if(album.occasionLabel){const occasion=document.createElement("span");occasion.className="memory-album-person";occasion.textContent=album.occasionLabel;occasion.style.display="inline-block";occasion.style.margin="6px 0";card.append(occasion)}if(Array.isArray(album.contributors)&&album.contributors.length){const people=document.createElement("div");people.className="memory-album-people";album.contributors.forEach(person=>{const tag=document.createElement("span");tag.className="memory-album-person";tag.textContent=person.name+" · "+person.count;people.append(tag)});card.append(people)}if(Array.isArray(album.highlights)&&album.highlights.length){const caption=document.createElement("p");caption.className="mu";caption.textContent="من لحظاته: "+album.highlights.filter(Boolean).join(" · ");card.append(caption)}yearResult.append(card)});
      if(data.truncated){const note=document.createElement("p");note.className="mu";note.textContent="نعرض أحدث 40 ألبومًا في الصندوق؛ باقي ألبومات السنة ما زالت محفوظة.";yearResult.append(note);}
    }catch(e){yearResult.textContent="صندوق الذكريات متاح بعد تسجيل الدخول، أو حاول مرة تانية.";}
    finally{yearButton.disabled=false;}

@@ -692,7 +692,7 @@ g("b_dl").onclick=async function(){
   if(!nm||!ms){g("b_e").textContent="اكتب الاسم والرسالة أولًا.";return}
   g("b_e").textContent="";g("b_dl").disabled=true;
   try{
-    var html=await giftHTML({title:"إلى "+nm+" "+x.e,msg:ms,photo:PH,music:AU,a:x.a,b:x.b},pw);
+    var html=await giftHTML({title:"إلى "+nm+" "+x.e,msg:ms,photo:PH,music:AU,a:x.a,b:x.b,frame:(document.getElementById("b_frame")||{}).value||"gold",font:(document.getElementById("b_font")||{}).value||"tajawal"},pw);
     var dl=null;try{dl=window.claude&&await claude.use("downloads")}catch(e){}
     if(!dl){g("b_e").textContent="تحميل الملف غير متاح في هذا العرض. افتح الصفحة من Claude.";return}
     await dl.save({filename:"gift.html",data:html});
@@ -908,6 +908,19 @@ function treasureHTML(Q,F){
 .studio-color-swatch[aria-pressed=true]{border-color:var(--gold);transform:translateY(-2px);outline:2px solid rgba(184,138,59,.25);outline-offset:2px}
 .studio-color-status{display:block;margin-top:10px;color:var(--mu);font-size:12px;min-height:1.2em}
 @media(prefers-reduced-motion:reduce){.studio-color-swatch{transition:none}}
+</style>
+<style id="hekaya-gift-design-controls">
+.studio-gift-design{margin:14px 0;padding:17px;border:1px solid rgba(200,164,92,.22);border-radius:18px;background:rgba(200,164,92,.045);display:grid;gap:12px}
+.studio-gift-design strong{color:var(--gold)}
+.studio-gift-design .sgd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studio-gift-design label{font-size:14px;color:var(--mu)}
+.studio-gift-design select{min-width:0}
+.studio-gift-design small{color:var(--mu);font-size:12px}
+#b_pv{transition:border-radius .25s,box-shadow .25s}
+#b_pv.sgd-frame-gold{border:2px solid rgba(238,211,151,.9);box-shadow:inset 0 0 0 6px rgba(238,211,151,.13),0 18px 48px rgba(0,0,0,.2)}
+#b_pv.sgd-frame-ornate{border:4px double #e4c77f;outline:1px solid rgba(228,199,127,.3);outline-offset:-11px;box-shadow:inset 0 0 0 9px rgba(228,199,127,.09)}
+#b_pv.sgd-frame-soft{border:1px solid rgba(255,255,255,.38);border-radius:38px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.09),0 18px 48px rgba(0,0,0,.2)}
+@media(max-width:520px){.studio-gift-design .sgd-grid{grid-template-columns:1fr}}
 </style>
 </head><body>'+body+'<scr'+'ipt>'+data+'</scr'+'ipt></body></html>';
 }
@@ -1264,7 +1277,7 @@ g("b_lk").onclick=async function(){
   if(pw.length<6){g("b_e").textContent="للإرسال برابط لازم كلمة سر 6 حروف على الأقل.";return}
   g("b_lk").disabled=true;g("b_e").textContent="جاري إنشاء الرابط…";
   try{
-    var E=await enc({title:"إلى "+nm+" "+x.e,msg:ms,photo:PH,music:AU,voice:VO},pw);
+    var E=await enc({title:"إلى "+nm+" "+x.e,msg:ms,photo:PH,music:AU,voice:VO,frame:(document.getElementById("b_frame")||{}).value||"gold",font:(document.getElementById("b_font")||{}).value||"tajawal"},pw);
     var r=await fetch("/api/gifts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({E:E,a:x.a,b:x.b,U:ud?new Date(ud).getTime():0})});
     if(r.status===413)throw new Error("big");
     if(r.status===429)throw new Error("rate");
@@ -1426,6 +1439,19 @@ function saveFile(name,html,eid){
   search.addEventListener("input",function(){query=search.value.trim().toLocaleLowerCase();render()});
   favBtn.onclick=function(){active=active==="saved"?"all":"saved";favBtn.textContent=active==="saved"?"عرض كل القوالب":"☆ عرض المفضلة";renderFilters();render()};
   renderFilters();render();
+})();
+</script>
+<script id="hekaya-gift-design-script">
+(function(){
+ var form=document.getElementById("bf"),preview=document.getElementById("b_pv");
+ if(!form||!preview||document.getElementById("studio-gift-design"))return;
+ var panel=document.createElement("div");panel.id="studio-gift-design";panel.className="studio-gift-design";
+ panel.innerHTML='<strong>اللمسة الأخيرة لهديتك ✨</strong><div class="sgd-grid"><label>إطار الرسالة<select id="b_frame"><option value="gold">إطار ذهبي فاخر</option><option value="ornate">إطار ملكي مزخرف</option><option value="soft">إطار ناعم</option></select></label><label>الخط العربي<select id="b_font"><option value="tajawal">تاجوال — عصري وواضح</option><option value="amiri">أميري — كلاسيكي</option><option value="aref">عارف رقعة — رومانسي</option></select></label></div><small>اختياراتك هتظهر في الهدية النهائية سواء ملف أو رابط.</small>';
+ var color=document.getElementById("studio-color-directions");
+ (color||form.querySelector("#b_t").parentNode).insertAdjacentElement("afterend",panel);
+ var frame=panel.querySelector("#b_frame"),font=panel.querySelector("#b_font");
+ function paint(){preview.classList.remove("sgd-frame-gold","sgd-frame-ornate","sgd-frame-soft");preview.classList.add("sgd-frame-"+frame.value);var stack=font.value==="amiri"?"Amiri,serif":font.value==="aref"?"'Aref Ruqaa',serif":"Tajawal,sans-serif";var msg=document.getElementById("b_pm");if(msg)msg.style.fontFamily=stack;var title=document.getElementById("b_pt");if(title)title.style.fontFamily=stack;}
+ frame.addEventListener("change",paint);font.addEventListener("change",paint);paint();
 })();
 </script>
 </body>

@@ -485,7 +485,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     box.className="mu";box.textContent="جاري البحث عن الطلب…";submit.disabled=true;
     try{
       const result=await api("/guest/orders/lookup","POST",{order_id:Number($("#guestTrackId").value),phone:$("#guestTrackPhone").value});
-      const o=result.order;
+      const o=result.order,giftBox=o.gift_box||null;
       const statuses={new:"تم استلام الطلب",paid:"تم تأكيد الدفع",preparing:"جاري تجهيز الطلب",shipped:"خرج للتوصيل",done:"تم التسليم",cancelled:"تم إلغاء الطلب"};
       const payment=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ بالكامل":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
       box.textContent="";
@@ -494,6 +494,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
         h("div",{class:o.status==="cancelled"?"err":"ok"},"حالة الطلب: "+(statuses[o.status]||o.status)),
         h("div",{class:"mu"},"حالة الدفع: "+payment),
         h("div",{class:"mu"},"المنتجات: "+o.items.map(i=>i.name+" × "+i.qty).join("، ")),
+        giftBox?h("div",{class:"card",style:"border-color:rgba(181,139,53,.4)"},h("b",{},"🎁 "+giftBox.title),h("div",{class:"mu"},"التغليف: "+giftBox.wrapping+(giftBox.occasion?" · "+giftBox.occasion:"")),giftBox.message?h("p",{style:"white-space:pre-wrap"},"رسالة الصندوق: "+giftBox.message):null):null,
         o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+o.refunded_total+" ج.م"):null);
       if(o.shipping_provider||o.tracking_number)box.append(h("div",{class:"mu"},"الشحن: "+(o.shipping_provider||"غير محدد")+(o.tracking_number?" · رقم التتبع: "+o.tracking_number:"")),
         o.tracking_url?h("a",{class:"btn o",href:o.tracking_url,target:"_blank",rel:"noopener noreferrer"},"تتبع الشحنة"):null);
@@ -511,9 +512,11 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
       orders.forEach(o=>{
         const statusIndex=o.status==="paid"?0:steps.indexOf(o.status);
         const paymentLabel=o.payment_status==="paid"?"تم الدفع بنجاح":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
+        const giftBox=o.items.find(item=>item.gift_box)?.gift_box||null;
+        const giftBoxCard=giftBox?h("div",{class:"card",style:"border-color:rgba(181,139,53,.4)"},h("b",{},"🎁 "+giftBox.title),h("div",{class:"mu"},"التغليف: "+giftBox.wrapping+(giftBox.occasion?" · "+giftBox.occasion:"")),giftBox.message?h("p",{style:"white-space:pre-wrap"},"رسالة الصندوق: "+giftBox.message):null):null;
         const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" · "+o.total+" ج.م"),
           h("div",{class:"mu"},date(o.created_at)),
-          h("div",{},o.items.map(i=>i.name+" × "+i.qty).join("، ")),o.refunded_total?h("div",{class:"mu"},"تم رد "+o.refunded_total+" ج.م من قيمة الطلب"):null,
+          h("div",{},o.items.map(i=>i.name+" × "+i.qty).join("، ")),giftBoxCard,o.refunded_total?h("div",{class:"mu"},"تم رد "+o.refunded_total+" ج.م من قيمة الطلب"):null,
           h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),
           h("div",{class:"order-status"},steps.map((k,i)=>h("span",{class:statusIndex>=i&&statusIndex>=0?"active":""},labels[k]))),
           o.status==="cancelled"?h("p",{class:"err"},"تم إلغاء الطلب."):null
@@ -539,6 +542,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
       $("#co").hidden=true;$("#cart").textContent="";
       const d=$("#done");d.hidden=false;d.textContent="";
       d.append(h("h2",{},"تم استلام طلبك ✅"),h("p",{},"رقم الطلب: #"+r.order_id+" — الإجمالي "+r.total+" ج.م"+(r.discount?" (بعد خصم "+r.discount+" ج.م)":"")));
+      if(r.gift_box)d.append(h("div",{class:"card",style:"border-color:rgba(181,139,53,.4)"},h("b",{},"🎁 صندوق الهدية: "+r.gift_box.title),h("div",{class:"mu"},"التغليف: "+r.gift_box.wrapping),r.gift_box.message?h("p",{style:"white-space:pre-wrap"},"رسالتك داخل الصندوق: "+r.gift_box.message):null));
       if(r.wallet){
         const w=h("select",{},[["vodafone","فودافون كاش"],["orange","أورانج كاش"],["etisalat","اتصالات كاش"],["we","WE Pay"],["instapay","انستاباي"],["other","محفظة أخرى"]].map(([v,t])=>h("option",{value:v},t)));
         const ref=h("input",{placeholder:"رقم العملية (اختياري)",maxlength:"40",dir:"ltr"});

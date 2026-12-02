@@ -22,7 +22,7 @@
     <div class="gift-ai-copy"><span class="gift-ai-kicker">HEKAYA AI · CUSTOMER CARE</span><h2 id="storeSupportTitle">اسأل حكاية ❤️</h2><p class="mu">مساعدك في فهم المتجر، استكشاف المنتجات، ومعرفة خطوات استخدام الموقع. بيرد من المعلومات المتاحة فقط.</p></div>
     <div class="gift-ai-controls" style="align-items:flex-end">
       <label style="flex:1;min-width:min(100%,240px)">اكتب سؤالك<textarea id="storeSupportQuestion" rows="2" maxlength="700" placeholder="مثلاً: إزاي أتابع طلبي؟ أو عايز أعرف أبدأ أصنع هدية منين…"></textarea></label>
-      <button class="btn" id="storeSupportSend" type="button">اسأل حكاية ✦</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn o" id="storeSupportVoice" type="button" hidden aria-label="إملاء السؤال صوتيًا">🎙️ تحدث</button><button class="btn" id="storeSupportSend" type="button">اسأل حكاية ✦</button></div>
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">
       <button class="btn o support-suggestion" type="button" data-question="إزاي أتابع طلبي؟">متابعة الطلب</button>
@@ -31,7 +31,7 @@
     </div>
     <div id="storeSupportStatus" class="mu" role="status" aria-live="polite"></div>
     <div id="storeSupportAnswer" class="card" hidden style="margin-top:10px;line-height:1.9;white-space:pre-wrap"></div>
-    <p class="mu">لخصوصيتك، لا ترسل كلمات مرور أو بيانات بطاقات أو رموز تحقق. المساعد لا يطّلع على طلباتك الشخصية ولا ينفّذ تغييرات عليها.</p>
+    <p class="mu">لخصوصيتك، لا ترسل كلمات مرور أو بيانات بطاقات أو رموز تحقق. المساعد لا يطّلع على طلباتك الشخصية ولا ينفّذ تغييرات عليها. عند استخدام الإملاء الصوتي، يحوّل المتصفح صوتك إلى نص؛ لن نرفع تسجيلًا صوتيًا إلى خادم حكاية.</p>
   </section>
 <div class="store-tools">
   <label class="store-search">ابحث عن منتج<input id="productSearch" type="search" placeholder="اكتب اسم المنتج أو وصفه أو كوده…" autocomplete="off"></label>
@@ -243,6 +243,25 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     }catch(error){
       supportStatus.textContent=error.message==="rate_limited"?"وصلت للحد المؤقت للأسئلة. جرّب تاني بعد شوية.":msg(error.message)||"تعذر الوصول للمساعد حاليًا.";
     }finally{supportSend.disabled=false}
+  }
+  const supportVoice=$("#storeSupportVoice");
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SpeechRecognition&&supportVoice){
+    supportVoice.hidden=false;
+    supportVoice.onclick=()=>{
+      const recognition=new SpeechRecognition();
+      recognition.lang="ar-EG";recognition.interimResults=false;recognition.maxAlternatives=1;
+      supportVoice.disabled=true;supportStatus.textContent="اتكلم دلوقتي…";
+      recognition.onresult=event=>{
+        const transcript=event.results?.[0]?.[0]?.transcript||"";
+        if(transcript)supportQuestion.value=(supportQuestion.value.trim()+" "+transcript).trim();
+        supportStatus.textContent=transcript?"تم تحويل كلامك لنص. راجعه قبل الإرسال.":"ما التقطتش كلام واضح، جرّب تاني.";
+        supportQuestion.focus();
+      };
+      recognition.onerror=event=>{supportStatus.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام الميكروفون علشان تستخدم الإملاء الصوتي.":"تعذر التقاط الصوت. تقدر تكتب سؤالك بدلًا من كده."};
+      recognition.onend=()=>{supportVoice.disabled=false};
+      try{recognition.start()}catch(error){supportVoice.disabled=false;supportStatus.textContent="الإملاء الصوتي غير متاح حاليًا."}
+    };
   }
   supportSend.onclick=askStoreSupport;
   supportQuestion.addEventListener("keydown",event=>{if(event.key==="Enter"&&(event.ctrlKey||event.metaKey)){event.preventDefault();askStoreSupport()}});

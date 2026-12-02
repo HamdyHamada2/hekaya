@@ -115,6 +115,27 @@
    return (product?.name||"منتج")+(variant?" · "+variant.name:"");
   });
  }
+ function prepareLegacyBox(boxData){
+  const productIds=(boxData.productIds||[]).map(Number);
+  let selectedCount=0;
+  document.querySelectorAll("#gxProducts .gx-product").forEach(card=>{
+   const check=card.querySelector('input[type="checkbox"]');
+   if(!check)return;
+   const selected=productIds.includes(Number(check.value));
+   check.checked=selected;
+   const select=card.querySelector(".gx-variant-select");
+   if(select){select.disabled=!selected;select.value=""}
+   if(selected)selectedCount++;
+  });
+  if(!selectedCount){$("#gxSaveStatus").textContent="منتجات الصندوق القديم لم تعد متاحة كلها. راجع المنتجات المتاحة وأنشئ صندوقًا محدّثًا.";return}
+  $("#gxBoxTitle").value=boxData.title||"هدية من القلب";
+  $("#gxWrapping").value=boxData.wrapping||"classic";
+  $("#gxBoxMessage").value=boxData.message||"";
+  $("#gxReveal").value=boxData.reveal||"letter";
+  updateTotal();
+  $("#gxSaveStatus").textContent="حمّلنا منتجات الصندوق القديم. اختار اللون أو المقاس لكل منتج، ثم احفظ التصميم الجديد قبل إضافته للسلة.";
+  $("#gxProducts").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+ }
  function addBoxToCart(boxData){
   try{
    const items=Array.isArray(boxData.items)&&boxData.items.length?boxData.items:(boxData.productIds||[]).map(productId=>({productId,variantId:null}));
@@ -148,8 +169,10 @@
    const info=document.createElement("div"),items=boxItemSummary(b);
    info.innerHTML="<b>"+esc(b.title)+"</b><div class='gx-muted'>"+items.length+" منتجات · "+esc(b.wrapping)+" · "+esc(items.join("، "))+"</div>";
    const actions=document.createElement("div");actions.className="gx-row";
-   const buy=document.createElement("button");buy.className="btn";buy.type="button";buy.textContent="أضف الصندوق للسلة";
-   buy.onclick=()=>addBoxToCart(b);
+   const legacy=!Array.isArray(b.items)||!b.items.length;
+   const needsVariant=legacy&&(b.productIds||[]).some(productId=>productVariants(products.find(p=>Number(p.id)===Number(productId))).length>0);
+   const buy=document.createElement("button");buy.className="btn";buy.type="button";buy.textContent=needsVariant?"استكمال اختياراته":"أضف الصندوق للسلة";
+   buy.onclick=()=>needsVariant?prepareLegacyBox(b):addBoxToCart(b);
    const del=document.createElement("button");del.className="btn o";del.type="button";del.textContent="حذف";
    del.onclick=()=>{state.boxes=state.boxes.filter(x=>x.id!==b.id);renderBoxes()};
    actions.append(buy,del);row.append(info,actions);box.append(row);

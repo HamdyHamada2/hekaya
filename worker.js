@@ -2870,7 +2870,7 @@ async function createOrder(req, env, user, ctx) {
     const wrapping = ["classic","romantic","minimal","luxury"].includes(source?.wrapping) ? source.wrapping : null;
     const reveal = ["letter","countdown","scratch","direct"].includes(source?.reveal) ? source.reveal : null;
     const message = typeof source?.message === "string" && source.message.length <= 500 ? source.message.trim() : null;
-    const selected = Array.isArray(source?.items) ? source.items.slice(0, 10) : [];
+    const selected = Array.isArray(source?.items) ? source.items : [];
     if (!source || typeof source !== "object" || Array.isArray(source) || !title || !wrapping || !reveal || message === null || !selected.length || selected.length > 10) return E("bad_gift_box");
     const normalized = [];
     for (const entry of selected) {

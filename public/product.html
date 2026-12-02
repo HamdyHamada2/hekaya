@@ -84,7 +84,14 @@
       const url=location.href;
       try{if(navigator.share)await navigator.share({title:p.name,url});else{await navigator.clipboard.writeText(url);share.textContent="تم نسخ الرابط ✓"}}catch(e){}
     }},"مشاركة المنتج");
-    info.append(h("div",{class:"product-actions"},go,share));
+    const optionRows=Array.isArray(p.variants)?p.variants:[];
+    const plannerAvailable=optionRows.length
+      ? optionRows.some(v=>v.stock_tracked?Number(v.stock_quantity)>0:(p.stock_tracked?Number(p.stock_quantity)>0:true))
+      : (!p.stock_tracked||Number(p.stock_quantity)>0);
+    const actions=[go];
+    if(plannerAvailable)actions.push(h("a",{class:"btn o",href:"/gift-experience?product="+p.id},"ضمّه لصندوق هديتك ✨"));
+    actions.push(share);
+    info.append(h("div",{class:"product-actions"},actions));
     intro.append(galleryBox,info);box.append(intro);
     const advisorButton=$("#productAdvisorRun"),advisorStatus=$("#productAdvisorStatus"),advisorResult=$("#productAdvisorResult");
     advisorButton.onclick=async()=>{

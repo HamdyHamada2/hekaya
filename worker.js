@@ -503,8 +503,15 @@ async function route(req, env, ctx) {
     const boxes = Array.isArray(b.boxes) ? b.boxes.slice(0, 10).map(item => {
       if (!item || typeof item !== "object") return null;
       const productIds = Array.isArray(item.productIds) ? [...new Set(item.productIds.filter(v => Number.isInteger(v) && v > 0))].slice(0, 10) : [];
+      const items = Array.isArray(item.items) ? item.items.slice(0, 10).map(entry => {
+        const productId = Number(entry?.productId);
+        const variantId = entry?.variantId == null || entry.variantId === "" ? null : Number(entry.variantId);
+        if (!Number.isInteger(productId) || productId < 1 || (variantId !== null && (!Number.isInteger(variantId) || variantId < 1))) return null;
+        return { productId, variantId };
+      }).filter(Boolean) : [];
       return { id: str(item.id || "", 8, 40) || randToken().slice(0, 12),
         title: str(item.title || "صندوق هدية", 2, 70) || "صندوق هدية", productIds,
+        items,
         wrapping: ["classic","romantic","minimal","luxury"].includes(item.wrapping) ? item.wrapping : "classic",
         message: str(item.message || "", 0, 500) || "", reveal: ["letter","countdown","scratch","direct"].includes(item.reveal) ? item.reveal : "letter",
         updatedAt: Date.now() };
@@ -1102,7 +1109,7 @@ async function route(req, env, ctx) {
     return J({order:{id:order.id,total:order.total,status:order.status,payment_status:order.payment_status,method:order.method,
       shipping_provider:order.shipping_provider,tracking_number:order.tracking_number,tracking_url:order.tracking_url,
       shipped_at:order.shipped_at,delivered_at:order.delivered_at,created_at:order.created_at,refunded_total:order.refunded_total,
-      items:items.map(item=>({name:String(item.name||"منتج"),qty:Number(item.qty||0)}))}});
+      items:items.map(item=>({name:String(item.name||"منتج"),qty:Number(item.qty||0)})),gift_box:items.find(item=>item.gift_box)?.gift_box||null}});
   }
   if (p === "/api/my/orders" && m === "GET") {
     needUser(user);
@@ -2852,11 +2859,32 @@ async function createOrder(req, env, user, ctx) {
   if (method === "online" && !paymobReady(env)) return E("online_unavailable");
   if (method === "wallet") return E("wallet_unavailable");
   const { lines, inventoryLines, total: subtotal } = await priceItems(env, b.items);
+  let giftBox = null;
+  if (b.gift_box != null) {
+    const source = b.gift_box;
+    const title = str(source?.title, 2, 70);
+    const wrapping = ["classic","romantic","minimal","luxury"].includes(source?.wrapping) ? source.wrapping : null;
+    const reveal = ["letter","countdown","scratch","direct"].includes(source?.reveal) ? source.reveal : null;
+    const message = typeof source?.message === "string" && source.message.length <= 500 ? source.message.trim() : null;
+    const selected = Array.isArray(source?.items) ? source.items.slice(0, 10) : [];
+    if (!source || typeof source !== "object" || Array.isArray(source) || !title || !wrapping || !reveal || message === null || !selected.length || selected.length > 10) return E("bad_gift_box");
+    const normalized = [];
+    for (const entry of selected) {
+      const productId = Number(entry?.product_id);
+      const variantId = entry?.variant_id == null || entry.variant_id === "" ? null : Number(entry.variant_id);
+      if (!Number.isInteger(productId) || productId < 1 || (variantId !== null && (!Number.isInteger(variantId) || variantId < 1))) return E("bad_gift_box");
+      const line = lines.find(item => item.id === productId && (item.variant_id ?? null) === variantId);
+      if (!line) return E("bad_gift_box");
+      normalized.push({ id: line.id, name: line.name, variant_id: line.variant_id ?? null, variant_name: line.variant_name || "", qty: 1 });
+    }
+    giftBox = { title, wrapping, message, reveal, occasion: str(source.occasion || "", 0, 80) || "", items: normalized };
+  }
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal, lines);
   const total = subtotal - cp.discount;
   const customerEmail=typeof b.email==="string"&&b.email.trim()?b.email.trim().toLowerCase():(user?.email||"");
   if(customerEmail&&(customerEmail.length>254||!EMAIL.test(customerEmail)))return E("bad_input");
-  const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(lines), total, method, cp.code, cp.discount, Date.now(), customerEmail];
+  const persistedLines = giftBox ? lines.map(line => ({ ...line, gift_box: giftBox })) : lines;
+  const orderValues = [user ? user.id : null, name, phone, address, JSON.stringify(persistedLines), total, method, cp.code, cp.discount, Date.now(), customerEmail];
   let r;
   if (cp.code) {
     const now = Date.now();
@@ -2897,7 +2925,7 @@ async function createOrder(req, env, user, ctx) {
     return E("out_of_stock", 409);
   }
   await auditActivity(env,user||{role:"guest"},"order.created","order",id,{total,subtotal,discount:cp.discount,method});
-  const base = { order_id: id, subtotal, discount: cp.discount, total };
+  const base = { order_id: id, subtotal, discount: cp.discount, total, ...(giftBox ? { gift_box: giftBox } : {}) };
   if (method === "wallet") {
     const token = randToken();
     await env.DB.prepare("INSERT INTO receipts(order_id,token_hash) VALUES(?,?)").bind(id, await sha256hex(token)).run();

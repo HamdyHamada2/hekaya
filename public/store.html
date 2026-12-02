@@ -143,7 +143,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
 <script>
 (async function(){
   mountHeader();
-  let cfg={},products=[],cart={},applied=null;
+  let cfg={},products=[],cart={},applied=null,pendingGiftBox=null;
   try{cart=JSON.parse(localStorage.getItem("hk_cart")||"{}")}catch(e){}
   const save=()=>{try{localStorage.setItem("hk_cart",JSON.stringify(cart))}catch(e){}};
   let categories=[];
@@ -151,6 +151,10 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
   if(cfg.online)$("#m_online").hidden=false;
   // Manual wallet transfers are disabled so private wallet details are never exposed to customers.
   products.forEach(p=>{try{p.variantList=JSON.parse(p.variants||"[]")}catch(e){p.variantList=[]}p.variantList.forEach(v=>{try{v.options=typeof v.options==="string"?JSON.parse(v.options||"{}"):v.options||{}}catch(e){v.options={}}})});
+  try{
+    pendingGiftBox=JSON.parse(localStorage.getItem("hk_pending_gift_box")||"null");
+    if(!pendingGiftBox||!Array.isArray(pendingGiftBox.items)||!pendingGiftBox.items.length)pendingGiftBox=null;
+  }catch(e){pendingGiftBox=null}
   const productForKey=key=>products.find(p=>String(p.id)===String(key).split(":")[0]);
   const variantForKey=(p,key)=>{const id=String(key).split(":")[1];return id&&p?p.variantList.find(v=>String(v.id)===id):null};
   const cartKey=(p,v)=>String(p.id)+(v?":"+v.id:"");
@@ -284,6 +288,16 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
   function renderCart(){
     const box=$("#cart");box.textContent="";const ids=Object.keys(cart),sub=subtotal();
     $("#cartCount").textContent=ids.reduce((n,id)=>n+cart[id],0);
+    if(pendingGiftBox){
+      const giftCard=h("div",{class:"card gift-box-cart-note"});
+      const names=pendingGiftBox.items.map(item=>{const product=products.find(p=>Number(p.id)===Number(item.product_id));const variant=product&&item.variant_id?product.variantList.find(v=>Number(v.id)===Number(item.variant_id)):null;return (product?.name||"منتج")+(variant?" · "+variant.name:"")});
+      giftCard.append(h("b",{},"🎁 "+(pendingGiftBox.title||"صندوق هدية")),
+        h("div",{class:"mu"},"تغليف: "+({classic:"كلاسيكي أنيق",romantic:"رومانسي",minimal:"بسيط وهادئ",luxury:"فاخر ذهبي"}[pendingGiftBox.wrapping]||"مخصص")),
+        names.length?h("div",{class:"mu"},"المحتويات: "+names.join("، ")):null,
+        pendingGiftBox.message?h("p",{class:"mu"},"رسالة الصندوق: "+pendingGiftBox.message):null,
+        h("button",{class:"btn o",type:"button",onclick:()=>{pendingGiftBox=null;try{localStorage.removeItem("hk_pending_gift_box")}catch(e){}renderCart()}},"إزالة تخصيص الصندوق"));
+      box.append(giftCard);
+    }
     if(applied&&applied.subtotal!==sub){applied=null;$("#c_cmsg").className="err";$("#c_cmsg").textContent=ids.length?"السلة اتغيرت، اضغط تطبيق على الكوبون تاني.":""}
     ids.forEach(key=>{const p=productForKey(key),v=variantForKey(p,key),q=cart[key],unit=priceFor(p,v),max=maxFor(p,v);
       box.append(h("div",{class:"card row"},h("b",{},p.name+(v?" · "+v.name:"")),h("span",{class:"mu"},q+" × "+unit),
@@ -296,8 +310,11 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     $("#co").hidden=!ids.length;
   }
   function openCart(){ $("#cartPanel").classList.add("open"); }
+
   function closeCart(){ $("#cartPanel").classList.remove("open"); }
   $("#cartToggle").onclick=openCart; $("#cartClose").onclick=closeCart;
+  const giftBoxQuery=new URLSearchParams(location.search).get("giftBox");
+  if(pendingGiftBox&&giftBoxQuery&&giftBoxQuery===String(pendingGiftBox.id)){openCart();}
   function variantOptions(v){
     if(v&&v.options&&typeof v.options==="object")return v.options;
     try{return JSON.parse(v?.options||"{}")}catch(e){return {}}
@@ -515,8 +532,8 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     e.preventDefault();$("#c_err").textContent="";$("#c_go").disabled=true;
     try{
       const method=document.querySelector('input[name=m]:checked').value;
-      const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,email:$("#c_email").value.trim(),...(selectedAddressId?{address_id:Number(selectedAddressId)}:{}),method,items:items(),coupon:$("#c_code").value.trim()||undefined});
-      cart={};save();applied=null;
+      const r=await api("/orders","POST",{name:$("#c_name").value,phone:$("#c_phone").value,address:$("#c_addr").value,email:$("#c_email").value.trim(),...(selectedAddressId?{address_id:Number(selectedAddressId)}:{}),method,items:items(),coupon:$("#c_code").value.trim()||undefined,...(pendingGiftBox?{gift_box:pendingGiftBox}:{})});
+      cart={};save();applied=null;pendingGiftBox=null;try{localStorage.removeItem("hk_pending_gift_box")}catch(e){}
       if(r.pay_url){location.href=r.pay_url;return}
       if(r.order_id)loadMyOrders();
       $("#co").hidden=true;$("#cart").textContent="";

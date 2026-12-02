@@ -504,7 +504,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
         h("div",{class:o.status==="cancelled"?"err":"ok"},"حالة الطلب: "+(statuses[o.status]||o.status)),
         h("div",{class:"mu"},"حالة الدفع: "+payment),
         h("div",{class:"mu"},"المنتجات: "+o.items.map(i=>i.name+" × "+i.qty).join("، ")),
-        giftBox?h("div",{class:"card",style:"border-color:rgba(181,139,53,.4)"},h("b",{},"🎁 "+giftBox.title),h("div",{class:"mu"},"التغليف: "+giftBox.wrapping+(giftBox.occasion?" · "+giftBox.occasion:"")),giftBox.message?h("p",{style:"white-space:pre-wrap"},"رسالة الصندوق: "+giftBox.message):null):null,
+        giftBox?h("div",{class:"card",style:"border-color:rgba(181,139,53,.4)"},h("b",{},"🎁 "+giftBox.title),h("div",{class:"mu"},"التغليف: "+(giftBox.wrapping_label||giftBox.wrapping)+" · طريقة الكشف: "+(giftBox.reveal_label||giftBox.reveal)+(giftBox.occasion?" · "+giftBox.occasion:"")),giftBox.message?h("p",{style:"white-space:pre-wrap"},"رسالة الصندوق: "+giftBox.message):null):null,
         o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+o.refunded_total+" ج.م"):null);
       if(o.shipping_provider||o.tracking_number)box.append(h("div",{class:"mu"},"الشحن: "+(o.shipping_provider||"غير محدد")+(o.tracking_number?" · رقم التتبع: "+o.tracking_number:"")),
         o.tracking_url?h("a",{class:"btn o",href:o.tracking_url,target:"_blank",rel:"noopener noreferrer"},"تتبع الشحنة"):null);

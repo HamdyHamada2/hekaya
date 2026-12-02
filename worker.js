@@ -2881,7 +2881,9 @@ async function createOrder(req, env, user, ctx) {
       if (!line) return E("bad_gift_box");
       normalized.push({ id: line.id, name: line.name, variant_id: line.variant_id ?? null, variant_name: line.variant_name || "", qty: 1 });
     }
-    giftBox = { title, wrapping, message, reveal, occasion: str(source.occasion || "", 0, 80) || "", items: normalized };
+    const wrappingLabels = { classic:"كلاسيكي أنيق", romantic:"رومانسي", minimal:"بسيط وهادئ", luxury:"فاخر ذهبي" };
+    const revealLabels = { letter:"رسالة أولًا", countdown:"عد تنازلي", scratch:"اكشف المفاجأة", direct:"كشف مباشر" };
+    giftBox = { title, wrapping, wrapping_label:wrappingLabels[wrapping], message, reveal, reveal_label:revealLabels[reveal], occasion: str(source.occasion || "", 0, 80) || "", items: normalized };
   }
   const cp = await priceWithCoupon(env, user, b.coupon, subtotal, lines);
   const total = subtotal - cp.discount;

@@ -55,7 +55,10 @@
  const id=()=> "gx"+Math.random().toString(36).slice(2,12);
  function profileFromForm(){return {recipientName:$("#gxName").value.trim(),relationship:$("#gxRelation").value,interests:$("#gxInterests").value.trim(),favoriteColors:$("#gxColors").value.trim(),notes:$("#gxNotes").value.trim()}}
  function renderOccasions(){const box=$("#gxOccasions");box.textContent="";if(!state.occasions.length){box.textContent="لسه مفيش مناسبات محفوظة.";return}state.occasions.forEach(o=>{const d=new Date(o.date+"T00:00:00"),days=Math.ceil((d-new Date(new Date().toDateString()))/86400000);const row=document.createElement("div");row.className="gx-item";const info=document.createElement("div");info.innerHTML="<b>"+esc(o.title)+"</b><div class='gx-muted'>"+esc(o.date)+" · "+(days<0?"مرّت المناسبة":days===0?"المناسبة النهارده":"متبقي "+days+" يوم")+(days>=0&&days<=o.reminderDays?" · وقت التذكير":"")+" · تذكير قبل "+o.reminderDays+" يوم</div>"+(o.recipient?"<div class='gx-muted'>"+esc(o.recipient)+"</div>":"");const del=document.createElement("button");del.className="btn o";del.type="button";del.textContent="حذف";del.onclick=()=>{state.occasions=state.occasions.filter(x=>x.id!==o.id);renderOccasions()};row.append(info,del);box.append(row)})}
- function productVariants(p){return Array.isArray(p.variants)?p.variants:[]}
+ function productVariants(p){
+  if(Array.isArray(p?.variants))return p.variants;
+  try{const parsed=JSON.parse(p?.variants||"[]");return Array.isArray(parsed)?parsed:[]}catch(e){return []}
+ }
  function variantAvailable(p,v){return v.stock_tracked?Number(v.stock_quantity)>0:(p.stock_tracked?Number(p.stock_quantity)>0:true)}
  function variantPrice(p,v){return v&&v.price!=null?Number(v.price):Number(p.price||0)}
  function renderProducts(){

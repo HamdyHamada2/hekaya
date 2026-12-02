@@ -169,7 +169,10 @@
   const linkedProduct=[...document.querySelectorAll("#gxProducts input[type=checkbox]")].find(input=>Number(input.value)===incomingProductId);
   if(linkedProduct){
    linkedProduct.checked=true;
-   linkedProduct.closest(".gx-product")?.classList.add("gx-product-linked");
+   const linkedCard=linkedProduct.closest(".gx-product");
+   linkedCard?.classList.add("gx-product-linked");
+   const linkedVariantSelect=linkedCard?.querySelector(".gx-variant-select");
+   if(linkedVariantSelect)linkedVariantSelect.disabled=false;
    updateTotal();
    saveStatus("وصلنا المنتج من صفحة تفاصيله، واتضاف تلقائيًا لصندوق هديتك. تقدر تختار منتجات تانية قبل حفظ التصميم.");
   }else{

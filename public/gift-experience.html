@@ -133,7 +133,7 @@
   $("#gxBoxMessage").value=boxData.message||"";
   $("#gxReveal").value=boxData.reveal||"letter";
   updateTotal();
-  $("#gxSaveStatus").textContent="حمّلنا منتجات الصندوق القديم. اختار اللون أو المقاس لكل منتج، ثم احفظ التصميم الجديد قبل إضافته للسلة.";
+  $("#gxSaveStatus").textContent=selectedCount<productIds.length?"حمّلنا المنتجات المتاحة من الصندوق القديم. بعض المنتجات لم تعد متاحة؛ اختار بدائل لها، وحدد الألوان والمقاسات ثم احفظ التصميم الجديد.":"حمّلنا منتجات الصندوق القديم. اختار اللون أو المقاس لكل منتج، ثم احفظ التصميم الجديد قبل إضافته للسلة.";
   $("#gxProducts").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
  }
  function addBoxToCart(boxData){
@@ -170,7 +170,7 @@
    info.innerHTML="<b>"+esc(b.title)+"</b><div class='gx-muted'>"+items.length+" منتجات · "+esc(b.wrapping)+" · "+esc(items.join("، "))+"</div>";
    const actions=document.createElement("div");actions.className="gx-row";
    const legacy=!Array.isArray(b.items)||!b.items.length;
-   const needsVariant=legacy&&(b.productIds||[]).some(productId=>productVariants(products.find(p=>Number(p.id)===Number(productId))).length>0);
+   const needsVariant=legacy&&(b.productIds||[]).some(productId=>{const product=products.find(p=>Number(p.id)===Number(productId));return !product||productVariants(product).length>0});
    const buy=document.createElement("button");buy.className="btn";buy.type="button";buy.textContent=needsVariant?"استكمال اختياراته":"أضف الصندوق للسلة";
    buy.onclick=()=>needsVariant?prepareLegacyBox(b):addBoxToCart(b);
    const del=document.createElement("button");del.className="btn o";del.type="button";del.textContent="حذف";

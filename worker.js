@@ -96,6 +96,10 @@ function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
     if(!order||!order.email)return;
     let items=[];try{items=JSON.parse(order.items||"[]")}catch{}
     const itemHtml=items.map(item=>"<li>"+escapeEmailHtml(item.name)+" × "+Number(item.qty||0)+"</li>").join("");
+    const giftBox=items.find(item=>item.gift_box)?.gift_box||null;
+    const giftBoxHtml=giftBox
+      ? "<div style=\"margin:18px 0;padding:14px;border:1px solid #c8a45c;border-radius:12px\"><h3>تفاصيل صندوق الهدية: "+escapeEmailHtml(giftBox.title)+"</h3><p>التغليف: "+escapeEmailHtml(giftBox.wrapping)+"</p>"+(giftBox.occasion?"<p>المناسبة: "+escapeEmailHtml(giftBox.occasion)+"</p>":"")+(giftBox.message?"<p>الرسالة المرفقة: "+escapeEmailHtml(giftBox.message)+"</p>":"")+"<ul>"+(Array.isArray(giftBox.items)?giftBox.items.map(item=>"<li>"+escapeEmailHtml(item.name)+(item.variant_name?" · "+escapeEmailHtml(item.variant_name):"")+"</li>").join(""):"")+"</ul></div>"
+      : "";
     const tracking=order.tracking_number
       ? "<p>رقم التتبع: <b>"+escapeEmailHtml(order.tracking_number)+"</b>"+(order.shipping_provider?" · "+escapeEmailHtml(order.shipping_provider):"")+"</p>"
       +(order.tracking_url?"<p><a href=\""+escapeEmailHtml(order.tracking_url)+"\">تتبع الشحنة</a></p>":"")
@@ -112,7 +116,7 @@ function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
       "<p>رقم الطلب: <b>#"+order.id+"</b></p>"+
       "<p>الحالة: "+escapeEmailHtml(ORDER_STATUS_EMAIL_LABELS[order.status]||order.status)+" · الدفع: "+escapeEmailHtml(order.payment_status)+"</p>"+
       "<p>إجمالي الطلب: <b>"+Number(order.total).toLocaleString("ar-EG")+" ج.م</b></p>"+
-      "<ul>"+itemHtml+"</ul>"+tracking+accountLink+
+      "<ul>"+itemHtml+"</ul>"+giftBoxHtml+tracking+accountLink+
       "<p>شكرًا لاختيارك حكاية حب ❤️</p></div>";
     await sendMail(env,{to:order.email,subject:headline+" · الطلب #"+order.id+" | حكاية حب",html});
   })().catch(error=>console.error("order notification failed",error));

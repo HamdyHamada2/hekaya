@@ -458,7 +458,9 @@ async function loadOrders(){
     if(!r.orders.length)box.textContent="مفيش طلبات لسه.";
     r.orders.forEach(o=>{
       const paymentLabel=o.payment_status==="paid"?"تم الدفع":o.payment_status==="refunded"?"تم رد المبلغ":o.payment_status==="failed"?"تعذر الدفع":o.method==="cod"?"الدفع عند الاستلام":"بانتظار الدفع";
-      const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)),h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+o.refunded_total+" ج.م"):null);
+      const giftBox=o.items.find(item=>item.gift_box)?.gift_box||null;
+      const giftBoxCard=giftBox?h("div",{class:"card",style:"margin:10px 0;border-color:rgba(181,139,53,.4)"},h("b",{},"🎁 "+giftBox.title),h("div",{class:"mu"},"التغليف: "+giftBox.wrapping+(giftBox.occasion?" · "+giftBox.occasion:"")),giftBox.message?h("p",{style:"white-space:pre-wrap"},"رسالتك داخل الصندوق: "+giftBox.message):null):null;
+      const card=h("div",{class:"card"},h("b",{},"طلب #"+o.id+" — "+o.total+" ج.م"),h("div",{class:"mu"},date(o.created_at)+" · "+(SL[o.status]||o.status)),h("div",{class:o.payment_status==="paid"?"ok":"mu"},paymentLabel),h("div",{},o.items.map(i=>i.name+" ×"+i.qty).join("، ")),giftBoxCard,o.refunded_total?h("div",{class:"mu"},"المبلغ المرتجع: "+o.refunded_total+" ج.م"):null);
       if(o.shipping_provider||o.tracking_number){
         card.append(h("div",{class:"mu"},"الشحن: "+(o.shipping_provider||"غير محدد")+(o.tracking_number?" · رقم التتبع: "+o.tracking_number:"")),
           o.tracking_url?h("a",{href:o.tracking_url,target:"_blank",rel:"noopener noreferrer",class:"btn o"},"تتبع الشحنة"):null);

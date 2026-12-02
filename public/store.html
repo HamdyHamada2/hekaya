@@ -165,6 +165,15 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     if(!p||(String(key).includes(":")&&!v)||(p.variantList.length&&!v)||maxFor(p,v)<=0)delete cart[key];
     else cart[key]=Math.min(Number(cart[key])||1,maxFor(p,v));
   }
+  function validatePendingGiftBox(){
+    if(!pendingGiftBox)return;
+    const complete=pendingGiftBox.items.every(item=>{
+      const key=String(item.product_id)+(item.variant_id?":"+item.variant_id:"");
+      return Number(cart[key]||0)>0;
+    });
+    if(!complete){pendingGiftBox=null;try{localStorage.removeItem("hk_pending_gift_box")}catch(e){}}
+  }
+  validatePendingGiftBox();
   const grid=$("#grid"),categorySelect=$("#categoryFilter");
   let favorites=new Set();try{favorites=new Set(JSON.parse(localStorage.getItem("hk_favorite_products")||"[]").map(String))}catch{}
   const saveFavorites=()=>{try{localStorage.setItem("hk_favorite_products",JSON.stringify([...favorites]))}catch{}};
@@ -286,6 +295,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
   const items=()=>Object.entries(cart).map(([key,qty])=>{const p=productForKey(key),v=variantForKey(p,key);return {id:p.id,...(v?{variant_id:v.id}:{}),qty}});
   function subtotal(){return Object.entries(cart).reduce((sum,[key,q])=>{const p=productForKey(key),v=variantForKey(p,key);return sum+priceFor(p,v)*q},0)}
   function renderCart(){
+    validatePendingGiftBox();
     const box=$("#cart");box.textContent="";const ids=Object.keys(cart),sub=subtotal();
     $("#cartCount").textContent=ids.reduce((n,id)=>n+cart[id],0);
     if(pendingGiftBox){
@@ -302,7 +312,7 @@ html[data-hk-theme="light"] .cart-launch{background:linear-gradient(120deg,rgba(
     ids.forEach(key=>{const p=productForKey(key),v=variantForKey(p,key),q=cart[key],unit=priceFor(p,v),max=maxFor(p,v);
       box.append(h("div",{class:"card row"},h("b",{},p.name+(v?" · "+v.name:"")),h("span",{class:"mu"},q+" × "+unit),
         h("button",{class:"btn o",type:"button",onclick:()=>{cart[key]=Math.min(max,q+1);save();renderCart()}},"+"),
-        h("button",{class:"btn o",type:"button",onclick:()=>{if(q<=1)delete cart[key];else cart[key]=q-1;save();renderCart()}},"−")))});
+        h("button",{class:"btn o",type:"button",onclick:()=>{if(q<=1)delete cart[key];else cart[key]=q-1;validatePendingGiftBox();save();renderCart()}},"−")))});
     if(!ids.length)box.append(h("p",{class:"mu"},"السلة فاضية."));
     else{box.append(h("p",{},"المجموع: "+sub+" ج.م"));
       if(applied)box.append(h("p",{class:"ok"},"خصم ("+applied.code+"): −"+applied.discount+" ج.م"));

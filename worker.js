@@ -98,7 +98,7 @@ function queueOrderNotice(ctx, env, orderId, headline, detail = "") {
     const itemHtml=items.map(item=>"<li>"+escapeEmailHtml(item.name)+" × "+Number(item.qty||0)+"</li>").join("");
     const giftBox=items.find(item=>item.gift_box)?.gift_box||null;
     const giftBoxHtml=giftBox
-      ? "<div style=\"margin:18px 0;padding:14px;border:1px solid #c8a45c;border-radius:12px\"><h3>تفاصيل صندوق الهدية: "+escapeEmailHtml(giftBox.title)+"</h3><p>التغليف: "+escapeEmailHtml(giftBox.wrapping)+"</p>"+(giftBox.occasion?"<p>المناسبة: "+escapeEmailHtml(giftBox.occasion)+"</p>":"")+(giftBox.message?"<p>الرسالة المرفقة: "+escapeEmailHtml(giftBox.message)+"</p>":"")+"<ul>"+(Array.isArray(giftBox.items)?giftBox.items.map(item=>"<li>"+escapeEmailHtml(item.name)+(item.variant_name?" · "+escapeEmailHtml(item.variant_name):"")+"</li>").join(""):"")+"</ul></div>"
+      ? "<div style=\"margin:18px 0;padding:14px;border:1px solid #c8a45c;border-radius:12px\"><h3>تفاصيل صندوق الهدية: "+escapeEmailHtml(giftBox.title)+"</h3><p>التغليف: "+escapeEmailHtml(giftBox.wrapping_label||giftBox.wrapping)+"</p><p>طريقة الكشف: "+escapeEmailHtml(giftBox.reveal_label||giftBox.reveal)+"</p>"+(giftBox.occasion?"<p>المناسبة: "+escapeEmailHtml(giftBox.occasion)+"</p>":"")+(giftBox.message?"<p>الرسالة المرفقة: "+escapeEmailHtml(giftBox.message)+"</p>":"")+"<ul>"+(Array.isArray(giftBox.items)?giftBox.items.map(item=>"<li>"+escapeEmailHtml(item.name)+(item.variant_name?" · "+escapeEmailHtml(item.variant_name):"")+"</li>").join(""):"")+"</ul></div>"
       : "";
     const tracking=order.tracking_number
       ? "<p>رقم التتبع: <b>"+escapeEmailHtml(order.tracking_number)+"</b>"+(order.shipping_provider?" · "+escapeEmailHtml(order.shipping_provider):"")+"</p>"

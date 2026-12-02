@@ -514,14 +514,27 @@ async function route(req, env, ctx) {
     return J({ ok: true, data });
   }
 
-  // AI surprise planner: all suggested products come from the real available catalog.
+  // AI surprise planner: recommend only products with at least one genuinely available option.
   if (p === "/api/ai/surprise-plan" && m === "POST") {
     await limit(env, "surprise-plan:" + ip(req), 8, 3600);
     const b = await readBody(req, 5000), prompt = str(b.prompt, 3, 700);
     const budget = b.budget == null || b.budget === "" ? null : Number(b.budget);
     if (!prompt || (budget !== null && (!Number.isFinite(budget) || budget < 50 || budget > 100000))) return E("bad_surprise_request");
-    const products = await env.DB.prepare("SELECT id,name,description,price,image,slug FROM products WHERE active=1 AND (stock_tracked=0 OR stock_quantity>0) AND (? IS NULL OR price<=?) ORDER BY featured DESC,id DESC LIMIT 30").bind(budget,budget).all();
-    const selected = products.results.slice(0, 5);
+    const rows = await env.DB.prepare("SELECT p.id,p.name,p.description,p.price,p.image,p.slug,p.stock_tracked,p.stock_quantity,(SELECT json_group_array(json_object('id',v.id,'name',v.name,'price',v.price,'stock_tracked',v.stock_tracked,'stock_quantity',v.stock_quantity)) FROM product_variants v WHERE v.product_id=p.id AND v.active=1) AS variants FROM products p WHERE p.active=1 ORDER BY p.featured DESC,p.id DESC LIMIT 100").all();
+    const availableProducts = [];
+    for (const row of rows.results) {
+      let variants = [];
+      try { variants = JSON.parse(row.variants || "[]"); } catch {}
+      const isAvailable = variant => variant.stock_tracked ? Number(variant.stock_quantity) > 0 : (row.stock_tracked ? Number(row.stock_quantity) > 0 : true);
+      const availableVariants = variants.filter(isAvailable);
+      if (variants.length && !availableVariants.length) continue;
+      if (!variants.length && row.stock_tracked && Number(row.stock_quantity) <= 0) continue;
+      const prices = availableVariants.length ? availableVariants.map(variant => variant.price == null ? Number(row.price) : Number(variant.price)) : [Number(row.price)];
+      const price = Math.min(...prices);
+      if (!Number.isFinite(price) || (budget !== null && price > budget)) continue;
+      availableProducts.push({ id:row.id, name:row.name, description:String(row.description || "").slice(0,180), price, image:row.image, slug:row.slug });
+    }
+    const selected = availableProducts.slice(0, 5);
     let plan = "ابدأ بتفصيلة شخصية مرتبطة بالشخص أو المناسبة، ثم قدّم الهدية في تغليف مناسب، واختم برسالة قصيرة صادقة.\n\nقبل المفاجأة: جهّز المكان وحدد وقتًا هادئًا.\nلحظة التقديم: ابدأ برسالة أو تلميح بسيط ثم اكشف الهدية.\nبعدها: اترك مساحة للحظة وصورة تذكارية إن كان الطرف الآخر يحب ذلك.";
     let engine = "guided";
     if (env.OPENAI_API_KEY) {

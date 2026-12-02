@@ -112,6 +112,12 @@
 
   function build() {
     const head = document.head;
+    if (!document.getElementById("hk-journey-styles")) {
+      const journeyStyles = el("style");
+      journeyStyles.id = "hk-journey-styles";
+      journeyStyles.textContent = `.hk-journey{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1.8fr);gap:14px;align-items:center;margin:0 0 22px;padding:15px clamp(14px,2.5vw,24px);border:1px solid rgba(225,198,145,.2);border-radius:20px;background:radial-gradient(ellipse at 100% 0,rgba(212,169,108,.1),transparent 55%),linear-gradient(135deg,rgba(37,32,34,.94),rgba(22,21,25,.94));box-shadow:0 14px 34px rgba(0,0,0,.12)}.hk-journey-copy{display:grid;gap:3px}.hk-journey-copy small{color:var(--gold);font-size:11px;letter-spacing:.12em}.hk-journey-copy strong{font-size:16px}.hk-journey-copy span{font-size:12px;color:var(--mu);line-height:1.6}.hk-journey-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.hk-journey-step{display:flex;align-items:center;gap:7px;min-width:0;padding:9px 10px;border:1px solid rgba(225,198,145,.13);border-radius:13px;color:var(--mu);text-decoration:none;background:rgba(255,255,255,.018);transition:background .2s,border-color .2s,transform .2s}.hk-journey-step:hover{transform:translateY(-2px);border-color:rgba(225,198,145,.38);color:var(--tx)}.hk-journey-step i{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:50%;font:600 10px Inter,sans-serif;font-style:normal;background:rgba(225,198,145,.09);color:var(--gold)}.hk-journey-step span{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hk-journey-step.is-active{border-color:rgba(225,198,145,.58);background:rgba(225,198,145,.09);color:var(--tx);box-shadow:inset 0 0 0 1px rgba(225,198,145,.08)}.hk-journey-step.is-active i{background:linear-gradient(135deg,#e8d49a,#c8a45c);color:#201a12}.hk-journey-step[aria-current=step]{pointer-events:none}@media(max-width:760px){.hk-journey{grid-template-columns:1fr;gap:10px;padding:13px}.hk-journey-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.hk-journey-step{padding:8px}.hk-journey-step span{white-space:normal}}@media(prefers-reduced-motion:reduce){.hk-journey-step{transition:none}.hk-journey-step:hover{transform:none}}`;
+      head.appendChild(journeyStyles);
+    }
     if (!document.querySelector('link[data-hk-fonts]')) {
       const l = el("link"); l.rel = "stylesheet"; l.setAttribute("data-hk-fonts", "1");
       l.href = "https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Tajawal:wght@400;500;700&display=swap";
@@ -175,7 +181,7 @@
     tabs.innerHTML = MOBILE_LINKS.map((x) => '<a href="' + x[0] + '"' + (isOn(x[0]) ? ' class="on" aria-current="page"' : "") + ">" + svg(IC[x[2]]) + "<span>" + t(x[1]) + "</span></a>").join("") + (admin ? '<a href="/admin"' + (path === "/admin" ? ' class="on" aria-current="page"' : "") + ">" + svg(IC.star) + "<span>" + t("nav_admin") + "</span></a>" : "");
     tabs.style.gridTemplateColumns = "repeat(" + (MOBILE_LINKS.length + (admin ? 1 : 0)) + ", minmax(0, 1fr))";
     foot.innerHTML = '<div class="hk-fin"><div class="hk-logo" style="font-size:20px">' + LOGO + "<span>" + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + "</span></div><div>" + t("foot_tag") + "</div>" +
-      '<div class="hk-flinks"><a href="/create">' + t("nav_studio") + '</a><a href="/stories">' + t("nav_stories") + '</a><a href="/stories?new=future">' + t("nav_future") + '</a><a href="/stories?new=album">' + t("nav_album") + '</a><a href="/studio">' + t("nav_tools") + '</a><a href="/store">' + t("nav_store") + '</a><a href="/quiz">' + t("nav_quiz") + '</a><a href="/wheel">' + t("nav_offers") + '</a><a href="/account">' + t("nav_account") + "</a>" + (admin ? '<a href="/admin">' + t("nav_admin") + "</a>" : "") + "</div>" +
+      '<div class="hk-flinks"><a href="/create">' + t("nav_studio") + '</a><a href="/gift-experience">' + t("nav_gift_experience") + '</a><a href="/stories">' + t("nav_stories") + '</a><a href="/stories?new=future">' + t("nav_future") + '</a><a href="/stories?new=album">' + t("nav_album") + '</a><a href="/studio">' + t("nav_tools") + '</a><a href="/store">' + t("nav_store") + '</a><a href="/quiz">' + t("nav_quiz") + '</a><a href="/wheel">' + t("nav_offers") + '</a><a href="/account">' + t("nav_account") + "</a>" + (admin ? '<a href="/admin">' + t("nav_admin") + "</a>" : "") + "</div>" +
       "<div>" + t("foot_priv") + "</div><div class=\"hk-flinks\"><a href=\"/privacy\">" + (lang === "ar" ? "الخصوصية" : "Privacy") + "</a><a href=\"/terms\">" + (lang === "ar" ? "الشروط" : "Terms") + "</a></div><div dir=\"ltr\">© 2026 " + (lang === "ar" ? "حكاية حب" : "Hekaya Hob") + " — " + t("foot_rights") + " · Eng: Hamdy Hamada</div></div>";
     const langButton = document.getElementById("hk-lang");
     if (langButton) langButton.onclick = () => HK.setLang(lang === "ar" ? "en" : "ar");
@@ -205,6 +211,7 @@
     ["/quiz","search_group_discover","لعبة اعرفني","Know me game","أسئلة لعبة تحدي","quiz"],
     ["/wheel","search_group_discover","عجلة الحظ والعروض","Lucky wheel & offers","خصم كوبون جائزة","wheel"],
     ["/store","search_group_discover","المتجر والهدايا","Gift store","منتجات شراء هدية","store"],
+    ["/gift-experience","search_group_create","مخطط هديتي","Gift planner","مناسبة ميزانية صندوق هدية مفاجأة","gift"],
     ["/account","search_group_account","حسابي وهداياي","My account & gifts","طلباتي هداياي محفوظات","account"]
   ];
   function renderSearchResults() {
@@ -302,6 +309,17 @@
     }
     renderIntro(lang);
     document.addEventListener("hk:lang", function(event) { renderIntro(event.detail === "en" ? "en" : "ar"); });
+    const journeyStep = path === "/gift-experience" ? 0
+      : (path === "/store" || path.startsWith("/product/")) ? 1
+      : (path === "/stories" || path === "/account") ? 3 : -1;
+    if (main && journeyStep >= 0 && !main.querySelector(":scope > .hk-journey")) {
+      const journey = el("section","hk-journey");
+      journey.setAttribute("aria-label","مسار الهدية");
+      journey.innerHTML = '<div class="hk-journey-copy"><small>HEKAYA GIFT JOURNEY</small><strong>من أول فكرة لذكرى تفضل</strong><span>كل خطوة بتكمل اللي قبلها، وتقدر ترجع لأي مرحلة وقت ما تحب.</span></div><nav class="hk-journey-steps" aria-label="خطوات رحلة الهدية"><a class="hk-journey-step" href="/gift-experience"><i>01</i><span>خطّط</span></a><a class="hk-journey-step" href="/store"><i>02</i><span>اختار الهدية</span></a><a class="hk-journey-step" href="/create"><i>03</i><span>خصّص المفاجأة</span></a><a class="hk-journey-step" href="/stories"><i>04</i><span>احفظ الذكرى</span></a></nav>';
+      const steps = journey.querySelectorAll(".hk-journey-step");
+      if (steps[journeyStep]) { steps[journeyStep].classList.add("is-active"); steps[journeyStep].setAttribute("aria-current","step"); }
+      main.insertBefore(journey, main.firstElementChild || null);
+    }
     const region = el("div","hk-toast-region");
     region.setAttribute("aria-live","polite");
     region.setAttribute("aria-atomic","true");

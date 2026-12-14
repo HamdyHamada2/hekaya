@@ -1,0 +1,25 @@
+name: Hekaya development checks
+
+on:
+  push:
+    branches: [hekaya-upgrade]
+  pull_request:
+    branches: [hekaya-upgrade]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-album-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker and service worker syntax
+        run: |
+          node --check worker.js
+          node --check public/sw.js
+      - name: Check inline scripts and album feature contracts
+        run: npm run check

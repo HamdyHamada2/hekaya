@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 function inlineScripts(path) {
   const html = fs.readFileSync(path, "utf8");
   const scripts = [];
-  const re = /<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi;
+  const re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
   for (const match of html.matchAll(re)) {
     const source = match[1].trim();
     if (!source) continue;

@@ -1920,6 +1920,26 @@ async function route(req, env, ctx) {
     return J({ok:true,updated});
   }
 
+  // Owner-only album metadata editor: title, memory year and optional audio URL.
+  if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/metadata$/)) && m === "PUT") {
+    needUser(user);
+    const albumId=x[1],raw=await env.GIFTS.get("moment:"+albumId);
+    if(!raw)return E("not_found",404);
+    let album;try{album=JSON.parse(raw)}catch{return E("not_found",404)}
+    if(album.userId!==user.id||album.kind!=="album")return E("forbidden",403);
+    const body=await readBody(req,5000);
+    const title=str(body.title,2,90),year=Number(body.year),audioUrl=typeof body.audioUrl==="string"?body.audioUrl.trim():"";
+    if(!title||!Number.isInteger(year)||year<2000||year>2200)return E("bad_input",400);
+    if(audioUrl&&(!/^https:\/\//i.test(audioUrl)||audioUrl.length>1000))return E("bad_audio_url",400);
+    album.title=title;album.data=album.data||{};album.data.year=year;album.data.audioUrl=audioUrl;
+    album.updatedAt=Date.now();
+    await env.GIFTS.put("moment:"+albumId,JSON.stringify(album),{expirationTtl:365*86400});
+    const metaKey="user-moment:"+user.id+":"+albumId;
+    const metaRaw=await env.GIFTS.get(metaKey);
+    if(metaRaw){let meta;try{meta=JSON.parse(metaRaw)}catch{meta={id:albumId,kind:"album"}};meta.title=title;await env.GIFTS.put(metaKey,JSON.stringify(meta),{expirationTtl:365*86400})}
+    return J({ok:true,title,year,audioUrl});
+  }
+
   // Owner-only custom album cover selection.
   if ((x = p.match(/^\/api\/my\/moments\/([A-Za-z0-9_-]{16})\/cover$/)) && m === "PUT") {
     needUser(user);

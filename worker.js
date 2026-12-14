@@ -1416,7 +1416,7 @@ async function route(req, env, ctx) {
     const id = newId(), createdAt = Date.now();
     const record = {id,kind,title,owner,data:d,createdAt,userId:user?.id||null};
     let shareUrl = null, shareExpiresAt = null;
-    if (kind === "album" && user?.id) {
+    if (kind === "album") {
       const privacy = b.privacy === "private" ? "private" : "link";
       record.privacy = privacy;
       if (privacy === "link") {
@@ -1437,8 +1437,8 @@ async function route(req, env, ctx) {
     const raw = await env.GIFTS.get("moment:" + x[1]);
     if (!raw) return E("not_found",404);
     const item = JSON.parse(raw), now = Date.now();
-    if (item.kind === "album" && item.userId) {
-      const isOwner = user?.id === item.userId;
+    if (item.kind === "album" && (item.userId || item.privacy)) {
+      const isOwner = !!item.userId && user?.id === item.userId;
       if (!isOwner) {
         // Fail closed: legacy owner albums without an explicit, tokenized link are private.
         if (item.privacy !== "link" || !item.shareTokenHash) return E("private_album",403);

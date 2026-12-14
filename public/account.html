@@ -750,7 +750,7 @@ async function loadOrders(){
    if(albumToolsDialog)return;
    albumToolsDialog=document.createElement("dialog");albumToolsDialog.className="memory-tools-dialog";albumToolsDialog.setAttribute("aria-labelledby","memoryToolsTitle");
    const shell=timelineNode("div","memory-tools-shell"),head=timelineNode("div","memory-tools-head"),headCopy=timelineNode("div",""),close=timelineNode("button","btn o","إغلاق");
-   const title=timelineNode("h3","","ترتيب ذكريات الألبوم"),subtitle=timelineNode("p","","اسحب الذكرى لترتيبها، أو استخدم أزرار التحريك. يمكنك إنشاء رابط خاص لكل ذكرى.");title.id="memoryToolsTitle";close.type="button";close.addEventListener("click",()=>albumToolsDialog.close());headCopy.append(title,subtitle);head.append(headCopy,close);
+   const title=timelineNode("h3","","إدارة ألبوم الذكريات"),subtitle=timelineNode("p","","رتّب الوسائط، شارك ذكرى منفردة، وعدّل عنوان الألبوم وسنته وموسيقاه.");title.id="memoryToolsTitle";close.type="button";close.addEventListener("click",()=>albumToolsDialog.close());const editMeta=timelineNode("button","btn o","تعديل بيانات الألبوم");editMeta.type="button";editMeta.addEventListener("click",editAlbumMetadata);headCopy.append(title,subtitle,editMeta);head.append(headCopy,close);
    albumToolsList=timelineNode("div","memory-tools-list");albumToolsList.setAttribute("aria-label","ترتيب وسائط الألبوم");
    albumToolsStatus=timelineNode("div","memory-tools-status");albumToolsStatus.setAttribute("role","status");
    const footer=timelineNode("div","memory-timeline-actions"),cancel=timelineNode("button","btn o","إلغاء التغييرات");albumToolsSave=timelineNode("button","btn","حفظ الترتيب");cancel.type="button";albumToolsSave.type="button";cancel.addEventListener("click",()=>{if(albumToolsAlbum)renderAlbumToolsItems(albumToolsAlbum.data.items.map((item,index)=>({item,originalIndex:index})));albumToolsStatus.textContent="رجعنا للترتيب المحفوظ."});albumToolsSave.addEventListener("click",saveAlbumToolsOrder);footer.append(cancel,albumToolsSave);
@@ -783,6 +783,21 @@ async function loadOrders(){
    ensureAlbumToolsDialog();albumToolsStatus.textContent="بنحمّل محتويات الألبوم…";albumToolsList.replaceChildren();albumToolsSave.disabled=true;albumToolsAlbum=album;
    if(!albumToolsDialog.open)albumToolsDialog.showModal();
    try{const response=await fetch("/api/moments/"+encodeURIComponent(album.id),{credentials:"same-origin",cache:"no-store"}),data=await response.json();if(!response.ok)throw Error(data.error||"تعذر تحميل الألبوم.");if(data.kind!=="album"||!Array.isArray(data.data?.items))throw Error("الألبوم ده لا يحتوي على معرض وسائط.");albumToolsAlbum={id:album.id,title:data.title,data:data.data};renderAlbumToolsItems(data.data.items.map((item,index)=>({item,originalIndex:index})));albumToolsStatus.textContent="اسحب البطاقات لتغيير الترتيب، أو استخدم الأسهم. رابط المشاركة يعرض الذكرى المختارة فقط."}catch(error){albumToolsStatus.textContent=error.message||"حصل خطأ أثناء تحميل الألبوم."}
+ }
+ async function editAlbumMetadata(){
+   if(!albumToolsAlbum)return;
+   const current=albumToolsAlbum;
+   const title=prompt("عنوان الألبوم:",current.title||"");if(title===null)return;
+   const year=prompt("سنة الذكريات:",String(current.data?.year||new Date().getFullYear()));if(year===null)return;
+   const audioUrl=prompt("رابط الموسيقى أو الصوت (HTTPS) — اتركه فارغًا للحذف:",current.data?.audioUrl||"");if(audioUrl===null)return;
+   albumToolsStatus.textContent="بنحفظ بيانات الألبوم…";
+   try{
+     const response=await fetch("/api/my/moments/"+encodeURIComponent(current.id)+"/metadata",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:title.trim(),year:Number(year),audioUrl:audioUrl.trim()})});
+     const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحديث بيانات الألبوم.");
+     current.title=result.title;current.data.year=result.year;current.data.audioUrl=result.audioUrl;
+     albumToolsStatus.textContent="تم تحديث العنوان والسنة والموسيقى بنجاح ✓";
+     timelineRefresh.click();
+   }catch(error){albumToolsStatus.textContent=error.message||"تعذر حفظ بيانات الألبوم."}
  }
  async function saveAlbumToolsOrder(){
    if(!albumToolsAlbum||!albumToolsCurrent)return;albumToolsSave.disabled=true;albumToolsSave.textContent="بنحفظ الترتيب…";

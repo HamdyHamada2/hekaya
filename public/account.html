@@ -1109,7 +1109,42 @@ async function loadOrders(){
      communityOwnerBox.append(communityHeading,communityStatus,communityStats,communityComments);
      loadOwnerCommunity();
    }
-   card.append(title,meta,row);if(privacyBox)card.append(privacyBox);if(collaborationBox)card.append(collaborationBox);if(communityOwnerBox)card.append(communityOwnerBox);box.append(card);
+   let albumOrderBox=null;
+   if(item.remote&&item.kind==="album"){
+     albumOrderBox=document.createElement("section");albumOrderBox.className="memory-order-control";
+     const orderTitle=document.createElement("strong");orderTitle.textContent="🖼️ ترتيب صور وفيديوهات الألبوم";
+     const orderHint=document.createElement("p");orderHint.className="memory-privacy-status";orderHint.textContent="حمّل محتويات الألبوم، ثم استخدم الأسهم لترتيب الذكريات. الغلاف والتعليقات والتفاعلات هتتحافظ على ارتباطها بالعنصر.";
+     const orderList=document.createElement("div");orderList.className="memory-order-list";
+     const orderStatus=document.createElement("p");orderStatus.className="memory-privacy-status";orderStatus.textContent="بنحمّل ترتيب الذكريات…";
+     const saveOrder=document.createElement("button");saveOrder.type="button";saveOrder.className="btn o";saveOrder.textContent="حفظ الترتيب الجديد";saveOrder.disabled=true;
+     let order=[];
+     fetch("/api/moments/"+encodeURIComponent(item.id),{credentials:"same-origin",cache:"no-store"}).then(response=>response.json().then(data=>({response,data}))).then(({response,data})=>{
+       if(!response.ok||!Array.isArray(data.data?.items))throw Error("تعذر تحميل عناصر الألبوم.");
+       order=data.data.items.map((_,index)=>index);
+       const cover=Number.isInteger(data.data.coverIndex)?data.data.coverIndex:0;
+       const renderOrder=()=>{
+         orderList.replaceChildren();
+         order.forEach((originalIndex,position)=>{
+           const mediaItem=data.data.items[originalIndex],row=document.createElement("div");row.className="memory-order-row";
+           const thumb=document.createElement(mediaItem.type==="video"?"video":"img");thumb.src=mediaItem.url;thumb.className="memory-order-thumb";thumb.referrerPolicy="no-referrer";
+           if(mediaItem.type==="video"){thumb.muted=true;thumb.playsInline=true;thumb.preload="metadata"}else thumb.alt=mediaItem.caption||"ذكرى";
+           const details=document.createElement("div");details.className="memory-order-details";
+           const caption=document.createElement("strong");caption.textContent=(position+1)+". "+(mediaItem.caption||"ذكرى بدون تعليق");
+           const note=document.createElement("small");note.textContent=originalIndex===cover?"غلاف الألبوم":"عنصر في الألبوم";
+           const controls=document.createElement("div");controls.className="memory-order-actions";
+           const up=document.createElement("button"),down=document.createElement("button");up.type=down.type="button";up.className=down.className="btn o";up.textContent="↑";down.textContent="↓";up.disabled=position===0;down.disabled=position===order.length-1;
+           up.setAttribute("aria-label","تقديم الذكرى");down.setAttribute("aria-label","تأخير الذكرى");
+           up.onclick=()=>{[order[position-1],order[position]]=[order[position],order[position-1]];renderOrder();saveOrder.disabled=false};
+           down.onclick=()=>{[order[position+1],order[position]]=[order[position],order[position+1]];renderOrder();saveOrder.disabled=false};
+           controls.append(up,down);details.append(caption,note,controls);row.append(thumb,details);orderList.append(row);
+         });
+       };
+       renderOrder();orderStatus.textContent="تقدر تغيّر الترتيب قبل الحفظ.";saveOrder.disabled=false;
+       saveOrder.onclick=async()=>{saveOrder.disabled=true;orderStatus.textContent="بنحفظ الترتيب…";try{const saved=await fetch("/api/my/moments/"+encodeURIComponent(item.id)+"/order",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({order}),credentials:"same-origin"});const result=await saved.json();if(!saved.ok)throw Error(result.error||"تعذر حفظ الترتيب.");orderStatus.textContent="تم حفظ ترتيب الذكريات بنجاح ✓";saveOrder.disabled=true}catch(error){orderStatus.textContent=error.message||"تعذر حفظ الترتيب.";saveOrder.disabled=false}};
+     }).catch(error=>{orderStatus.textContent=error.message||"تعذر تحميل ترتيب الألبوم.";saveOrder.hidden=true});
+     albumOrderBox.append(orderTitle,orderHint,orderList,saveOrder,orderStatus);
+   }
+   card.append(title,meta,row);if(privacyBox)card.append(privacyBox);if(albumOrderBox)card.append(albumOrderBox);if(collaborationBox)card.append(collaborationBox);if(communityOwnerBox)card.append(communityOwnerBox);box.append(card);
  });
 })();
 </script></body></html>

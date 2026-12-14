@@ -183,6 +183,26 @@ html[dir=ltr] .journey-card:hover .journey-link b{transform:translateX(4px)}
 @media(max-width:420px){#start-journey{padding:20px 14px;border-radius:23px}.journey-grid{gap:9px}.journey-card{min-height:226px;padding:13px 11px;border-radius:17px}.journey-card-top small{font-size:9px;padding:3px 6px}.journey-symbol{width:42px;height:42px;font-size:22px}.journey-card>strong{font-size:17px}.journey-card>span:not(.journey-card-top):not(.journey-symbol):not(.journey-link){font-size:12px;line-height:1.65}.journey-link{font-size:11px;gap:4px}}
 @media(prefers-reduced-motion:reduce){.journey-card,.journey-link b{transition:none}.journey-card:hover{transform:none}}
 
+
+/* Mobile-first hero balance: keep the promise visible before the illustration */
+@media(max-width:759px){
+ .hero{gap:8px;padding:20px 0 8px}
+ .hero h1{font-size:clamp(36px,10vw,48px);line-height:1.22;margin:10px 0}
+ .lead{font-size:16px;line-height:1.75}
+ .home-mood{margin-top:8px;font-size:14px}
+ .hero .cta{gap:9px;margin-top:16px}
+ .hero .cta .btn{flex:1;min-width:0;padding:12px 14px;font-size:15px}
+ .trust{gap:8px 12px;margin-top:14px;font-size:12px}
+ .stage{max-width:270px;margin:-5px auto 0}
+ .sec{padding:34px 0}
+}
+@media(max-width:380px){
+ .hero .cta{flex-direction:column}
+ .hero .cta .btn{width:100%}
+ .stage{max-width:238px}
+ .trust{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.stage .lid,.stage .gcard,.stage .bow,.stage .sp{animation:none}}
 </style>
 </head>
 <body data-i18n-page>

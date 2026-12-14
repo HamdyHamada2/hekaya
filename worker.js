@@ -1412,10 +1412,26 @@ async function route(req, env, ctx) {
     if (kind === "vouchers" && (!Array.isArray(d.items) || !d.items.length || d.items.length > 20 || d.items.some(v => !str(v,2,160)))) return E("bad_input");
     if (kind === "countdown" && (!str(d.target,10,30) || (!Number.isFinite(Date.parse(d.target)) || Date.parse(d.target) <= Date.now()))) return E("bad_input");
     if (kind === "daily" && (!Array.isArray(d.items) || d.items.length < 2 || d.items.length > 31 || d.items.some(v => !str(v,2,500)))) return E("bad_input");
+    if (kind === "album" && b.privacy === "private" && !user?.id) return E("login_required",401);
     const id = newId(), createdAt = Date.now();
-    await env.GIFTS.put("moment:" + id, JSON.stringify({id,kind,title,owner,data:d,createdAt,userId:user?.id||null}), {expirationTtl:365*86400});
+    const record = {id,kind,title,owner,data:d,createdAt,userId:user?.id||null};
+    let shareUrl = null, shareExpiresAt = null;
+    if (kind === "album" && user?.id) {
+      const privacy = b.privacy === "private" ? "private" : "link";
+      record.privacy = privacy;
+      if (privacy === "link") {
+        const requestedDays = Number(b.expiryDays || 30);
+        const expiryDays = [1,7,30,90,365].includes(requestedDays) ? requestedDays : 30;
+        const shareToken = randToken();
+        shareExpiresAt = Date.now() + expiryDays * 86400_000;
+        record.shareTokenHash = await sha256hex(shareToken);
+        record.shareExpiresAt = shareExpiresAt;
+        shareUrl = url.origin + "/stories?id=" + encodeURIComponent(id) + "#share=" + encodeURIComponent(shareToken);
+      }
+    }
+    await env.GIFTS.put("moment:" + id, JSON.stringify(record), {expirationTtl:365*86400});
     if (user?.id) await env.GIFTS.put("user-moment:" + user.id + ":" + id, JSON.stringify({id,kind,title,owner,createdAt}), {expirationTtl:365*86400});
-    return J({id,url:"/stories?id="+id},201);
+    return J({id,url:"/stories?id="+id,shareUrl,privacy:record.privacy||null,expiresAt:shareExpiresAt},201);
   }
   if ((x = p.match(/^\/api\/moments\/([A-Za-z0-9_-]{16})$/)) && m === "GET") {
     const raw = await env.GIFTS.get("moment:" + x[1]);
@@ -1424,15 +1440,11 @@ async function route(req, env, ctx) {
     if (item.kind === "album" && item.userId) {
       const isOwner = user?.id === item.userId;
       if (!isOwner) {
-        if (item.privacy === "private") return E("private_album",403);
-        if (item.privacy && item.privacy !== "link") return E("private_album",403);
-        if (item.shareTokenHash) {
-          if (item.shareExpiresAt && item.shareExpiresAt <= now) return E("share_expired",410);
-          const suppliedShare = req.headers.get("X-Hekaya-Share") || url.searchParams.get("share") || "";
-          if (!suppliedShare || !safeEq(await sha256hex(suppliedShare), item.shareTokenHash)) return E("private_album",403);
-        } else if (item.privacy === "link") {
-          return E("private_album",403);
-        }
+        // Fail closed: legacy owner albums without an explicit, tokenized link are private.
+        if (item.privacy !== "link" || !item.shareTokenHash) return E("private_album",403);
+        if (item.shareExpiresAt && item.shareExpiresAt <= now) return E("share_expired",410);
+        const suppliedShare = req.headers.get("X-Hekaya-Share") || url.searchParams.get("share") || "";
+        if (!suppliedShare || !safeEq(await sha256hex(suppliedShare), item.shareTokenHash)) return E("private_album",403);
       }
     }
     if (item.kind === "future" && Date.parse(item.data.unlockAt) > now) return J({id:item.id,kind:item.kind,title:item.title,owner:item.owner,locked:true,unlockAt:item.data.unlockAt});
@@ -1984,7 +1996,7 @@ async function route(req, env, ctx) {
       if (item.userId !== user.id) continue;
       moments.push({
         ...meta,
-        privacy:item.kind === "album" ? (item.privacy === "private" ? "private" : "link") : null,
+        privacy:item.kind === "album" ? (item.privacy === "link" && item.shareTokenHash ? "link" : "private") : null,
         shareExpiresAt:Number(item.shareExpiresAt || 0) || null
       });
     }

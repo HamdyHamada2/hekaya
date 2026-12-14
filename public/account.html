@@ -929,6 +929,13 @@ async function loadOrders(){
        const saved=JSON.parse(localStorage.getItem("hk_album_share_"+item.id)||"null");
        if(item.privacy==="link"&&item.shareExpiresAt>Date.now()&&saved&&saved.expiresAt===item.shareExpiresAt&&typeof saved.url==="string")showSavedShareLink(saved.url);
      }catch(e){}
+     function syncLocalAlbumUrl(nextUrl){
+       try{
+         const savedMoments=JSON.parse(localStorage.getItem("hk_moments")||"[]");
+         const savedAlbum=savedMoments.find(entry=>String(entry.id)===String(item.id));
+         if(savedAlbum){savedAlbum.url=nextUrl;localStorage.setItem("hk_moments",JSON.stringify(savedMoments))}
+       }catch(e){}
+     }
      savePrivacy.onclick=async()=>{
        const nextPrivacy=privacySelect.value;
        if(nextPrivacy==="private"&&!confirm("هتخلي الألبوم خاص وتلغي أي رابط مشاركة نشط. متأكد؟"))return;
@@ -939,9 +946,11 @@ async function loadOrders(){
          item.privacy=result.privacy;item.shareExpiresAt=result.expiresAt||null;
          if(result.privacy==="private"){
            try{localStorage.removeItem("hk_album_share_"+item.id)}catch(e){}
+           syncLocalAlbumUrl("/stories?id="+encodeURIComponent(item.id));
            privacyStatus.textContent="الألبوم خاص بحسابك فقط. تم إلغاء كل روابط المشاركة السابقة.";
          }else{
            try{localStorage.setItem("hk_album_share_"+item.id,JSON.stringify({url:result.shareUrl,expiresAt:result.expiresAt}))}catch(e){}
+           syncLocalAlbumUrl(result.shareUrl);
            privacyStatus.textContent="تم إنشاء رابط سري جديد صالح حتى "+new Date(result.expiresAt).toLocaleString("ar-EG")+". أي رابط سابق لم يعد يعمل.";
            showSavedShareLink(result.shareUrl);
          }
